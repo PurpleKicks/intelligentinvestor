@@ -1,0 +1,136 @@
+chain:
+  anchor: anchor_demand:oncology_nsclc
+  version: "1.0.0"
+  description: "US oncology NSCLC value chain from patient to radiopharma and chemo inputs."
+nodes:
+  - id: anchor_demand:oncology_nsclc
+    type: anchor_demand
+    label: "US NSCLC oncology market"
+    properties: {tam_usd_b: 35, growth_pct: 8, patients_m: 0.25}
+  - id: indication:nsclc
+    type: indication
+    label: "Non-small cell lung cancer"
+    properties: {prevalence_us_pct: 0.1, lines_of_therapy: 3}
+  - id: product:pembrolizumab
+    type: product
+    label: "pembrolizumab (Keytruda)"
+    properties: {modality: "mAb", route: "IV infusion", approval_status: "approved", manufacturer: "Merck"}
+  - id: product:platinum_chemo
+    type: product
+    label: "Platinum-based chemotherapy (cisplatin / carboplatin)"
+    properties: {modality: "small molecule", route: "IV infusion", approval_status: "approved"}
+  - id: product:lu177
+    type: product
+    label: "Lu-177 vipivotide tetraxetan (Pluvicto)"
+    properties: {modality: "radiopharmaceutical", route: "IV infusion", approval_status: "approved", manufacturer: "Novartis"}
+  - id: service:labeling_processing
+    type: service
+    label: "Radiopharmaceutical labeling and processing"
+    properties: {qualified_sites: 2, half_life_days: 6.7}
+  - id: equipment:reactor_irradiation
+    type: equipment
+    label: "Nuclear reactor irradiation (HFIR, HFR, BR2)"
+    properties: {capacity_tightness: 0.9, qualified_reactors: 4}
+  - id: material:yb176
+    type: material
+    label: "Yb-176 enriched target material"
+    properties: {concentration: 0.95, qualification_months: 18, country: "Russia/China"}
+  - id: material:lutetium
+    type: material
+    label: "Lutetium-177"
+    properties: {half_life_days: 6.7, concentration: 0.9}
+  - id: material:platinum
+    type: material
+    label: "Platinum (chemo catalyst and API input)"
+    properties: {concentration: 0.7, substitutability: 0.3, country: "South Africa/Russia"}
+  - id: company:MRK
+    type: company
+    label: "Merck & Co., Inc."
+    properties: {ticker: "MRK", archetype: "commercial_pharma", country: "US"}
+  - id: company:NVS
+    type: company
+    label: "Novartis AG (ADR)"
+    properties: {ticker: "NVS", archetype: "commercial_pharma", country: "CH"}
+  - id: company:BWXT
+    type: company
+    label: "BWX Technologies, Inc."
+    properties: {ticker: "BWXT", archetype: "upstream_supplier", country: "US"}
+edges:
+  - src: anchor_demand:oncology_nsclc
+    dst: indication:nsclc
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "NSCLC accounts for about 80-85% of all lung cancers.", locator: "NCI, NSCLC overview"}
+  - src: indication:nsclc
+    dst: product:pembrolizumab
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Keytruda (pembrolizumab) indicated for metastatic NSCLC.", locator: "FDA label, Keytruda"}
+  - src: indication:nsclc
+    dst: product:platinum_chemo
+    relation: treats
+    criticality: 0.8
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Platinum-based chemotherapy is a standard of care for NSCLC.", locator: "NCI, NSCLC treatment"}
+  - src: indication:nsclc
+    dst: product:lu177
+    relation: treats
+    criticality: 0.4
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto indicated for PSMA-positive mCRPC.", locator: "FDA label, Pluvicto"}
+  - src: product:lu177
+    dst: service:labeling_processing
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Radiopharmaceuticals require specialized labeling and processing sites.", locator: "FDA, radiopharmaceuticals"}
+  - src: service:labeling_processing
+    dst: equipment:reactor_irradiation
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.iaea.org/", quote: "Medical radioisotopes are produced in research reactors.", locator: "IAEA, radioisotope production"}
+  - src: equipment:reactor_irradiation
+    dst: material:yb176
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Yb-176 targets are irradiated to produce Lu-177.", locator: "USGS, rare earths"}
+  - src: material:yb176
+    dst: material:lutetium
+    relation: manufactures
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.iaea.org/", quote: "Lu-177 is produced by neutron irradiation of Yb-176.", locator: "IAEA, Lu-177 production"}
+  - src: product:platinum_chemo
+    dst: material:platinum
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Platinum-group metals are used in chemotherapy drugs.", locator: "USGS, platinum group metals"}
+  - src: company:MRK
+    dst: product:pembrolizumab
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/310158/", quote: "Keytruda is manufactured at Merck facilities.", locator: "Merck 10-K, Item 1, Manufacturing"}
+  - src: company:NVS
+    dst: product:lu177
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/91505/", quote: "Pluvicto is manufactured by Novartis.", locator: "Novartis 20-F, Radiopharmaceuticals"}
+  - src: company:BWXT
+    dst: equipment:reactor_irradiation
+    relation: operates_facility
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1495867/", quote: "BWXT operates nuclear reactor components and medical isotope production.", locator: "BWXT 10-K, Medical Isotopes"}
+  - src: material:yb176
+    dst: material:platinum
+    relation: substitutes
+    criticality: 0.1
+    confidence: 0.4
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "No qualified substitute for enriched Yb-176 targets in Lu-177 production.", locator: "USGS, rare earths"}

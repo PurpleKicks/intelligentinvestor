@@ -1,0 +1,208 @@
+version: "1.0.0"
+frequency: weekly
+n_states: 3
+covariance_type: diag
+n_iter: 300
+n_restarts: 3
+random_state: 42
+min_train_weeks: 156
+walk_forward_start: 2010
+refit_weeks: 26
+
+crash:
+  horizon_weeks: 13
+  drawdown_threshold: 0.15
+  peak_to_trough_threshold: 0.20
+
+# Forward-crash probability is a separate supervised overlay. The HMM describes the regime;
+# its crash-state probability alone does not rank out-of-sample crashes, so the published
+# probability comes from this small, validated model on the stress features below.
+crash_model:
+  features: [credit_spread, vix, spy_mom_13w, spy_vol_13w, curve_10y2y, unrate_chg_13w]
+  # +1 means the feature can only raise crash risk, -1 only lower it, 0 is unconstrained.
+  monotonic_by_feature:
+    credit_spread: 1
+    vix: 1
+    spy_mom_13w: -1
+    spy_vol_13w: 1
+    xlv_mom_13w: -1
+    xlv_vol_13w: 1
+    xbi_mom_13w: -1
+    xbi_vol_13w: 1
+    curve_10y2y: 0
+    unrate_chg_13w: 1
+  train_weeks: 520
+  smooth_weeks: 4
+  max_depth: 2
+  max_iter: 150
+  learning_rate: 0.05
+  min_samples_leaf: 20
+  l2_regularization: 1.0
+
+# Conservative publication lags. A value is only used once it could have been known.
+# This is not a vintage correction: revisions still enter history. ALFRED vintages are a
+# later upgrade; the limitation is reported with every backtest.
+publication_lags_days:
+  DGS10: 0
+  DGS2: 0
+  T10Y2Y: 0
+  BAA10Y: 0
+  BAMLH0A0HYM2: 0
+  VIXCLS: 0
+  DTWEXBGS: 0
+  UNRATE: 35
+  CPIAUCSL: 42
+  PCEPILFE: 50
+  GDPC1: 120
+
+# One row per model input. `purpose` is rendered in the UI and the report.
+features:
+  unrate_chg_13w:
+    purpose: "Labour-market deterioration: rising unemployment is a late-cycle signal."
+    source: UNRATE
+  curve_10y2y:
+    purpose: "Yield-curve slope: inversion precedes recessions; re-steepening can mark the downturn."
+    source: T10Y2Y
+  credit_spread:
+    purpose: "Moody's Baa spread over Treasuries: widening credit stress leads equity drawdowns."
+    source: BAA10Y
+  cpi_yoy:
+    purpose: "Headline inflation: high inflation forces tighter policy."
+    source: CPIAUCSL
+  core_pce_yoy:
+    purpose: "Core PCE: the Fed's preferred inflation gauge."
+    source: PCEPILFE
+  gdp_yoy:
+    purpose: "Real growth: deceleration raises recession risk."
+    source: GDPC1
+  dollar_chg_13w:
+    purpose: "Dollar strength: a rising dollar tightens global financial conditions."
+    source: DTWEXBGS
+  vix:
+    purpose: "Implied volatility: fear and hedging demand."
+    source: VIXCLS
+  spy_mom_13w:
+    purpose: "Equity trend: negative 13-week momentum precedes and accompanies drawdowns."
+    source: SPY
+  spy_drawdown_52w:
+    purpose: "Distance from the 52-week high: current drawdown context."
+    source: SPY
+  spy_vol_13w:
+    purpose: "Realised volatility: turbulence regime."
+    source: SPY
+  xlv_mom_13w:
+    purpose: "Healthcare trend."
+    source: XLV
+  xlv_drawdown_52w:
+    purpose: "Healthcare drawdown from its 52-week high."
+    source: XLV
+  xlv_vol_13w:
+    purpose: "Healthcare realised volatility."
+    source: XLV
+  xlv_rel_13w:
+    purpose: "Healthcare relative strength versus the S&P 500."
+    source: XLV
+  xbi_mom_13w:
+    purpose: "Biotech trend."
+    source: XBI
+  xbi_drawdown_52w:
+    purpose: "Biotech drawdown from its 52-week high."
+    source: XBI
+  xbi_vol_13w:
+    purpose: "Biotech realised volatility."
+    source: XBI
+  xbi_rel_13w:
+    purpose: "Biotech relative strength versus the S&P 500."
+    source: XBI
+
+entities:
+  market:
+    label: "US equity market"
+    price_symbol: SPY
+    crash: {drawdown_threshold: 0.15, peak_to_trough_threshold: 0.20}
+    # Parsimonious state inputs: financial stress + trend + turbulence.
+    state_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - spy_mom_13w
+      - spy_vol_13w
+    crash_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - spy_mom_13w
+      - spy_vol_13w
+      - unrate_chg_13w
+    features:
+      - unrate_chg_13w
+      - curve_10y2y
+      - credit_spread
+      - cpi_yoy
+      - core_pce_yoy
+      - gdp_yoy
+      - dollar_chg_13w
+      - vix
+      - spy_mom_13w
+      - spy_drawdown_52w
+      - spy_vol_13w
+  healthcare:
+    label: "US healthcare"
+    price_symbol: XLV
+    # Healthcare is lower-vol than the S&P; a 15% 13-week fall is almost nonexistent.
+    crash: {drawdown_threshold: 0.12, peak_to_trough_threshold: 0.17}
+    state_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - xlv_mom_13w
+      - xlv_vol_13w
+    crash_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - xlv_mom_13w
+      - xlv_vol_13w
+      - unrate_chg_13w
+    features:
+      - unrate_chg_13w
+      - curve_10y2y
+      - credit_spread
+      - cpi_yoy
+      - gdp_yoy
+      - vix
+      - spy_drawdown_52w
+      - xlv_mom_13w
+      - xlv_drawdown_52w
+      - xlv_vol_13w
+      - xlv_rel_13w
+  biotech:
+    label: "US biotech"
+    price_symbol: XBI
+    # Biotech routinely has 15% drawdowns; 25% is the crash threshold that separates events.
+    crash: {drawdown_threshold: 0.25, peak_to_trough_threshold: 0.30}
+    state_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - xbi_mom_13w
+      - xbi_vol_13w
+    crash_features:
+      - credit_spread
+      - vix
+      - curve_10y2y
+      - xbi_mom_13w
+      - xbi_vol_13w
+      - unrate_chg_13w
+    features:
+      - unrate_chg_13w
+      - curve_10y2y
+      - credit_spread
+      - cpi_yoy
+      - vix
+      - spy_drawdown_52w
+      - xbi_mom_13w
+      - xbi_drawdown_52w
+      - xbi_vol_13w
+      - xbi_drawdown_52w
+      - xbi_rel_13w

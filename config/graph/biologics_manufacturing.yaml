@@ -1,0 +1,114 @@
+chain:
+  anchor: anchor_demand:biologics_manufacturing
+  version: "1.0.0"
+  description: "Cross-cutting biologics manufacturing chain: CDMO capacity, resins, filters, single-use."
+nodes:
+  - id: anchor_demand:biologics_manufacturing
+    type: anchor_demand
+    label: "US biologics manufacturing demand"
+    properties: {tam_usd_b: 40, growth_pct: 6}
+  - id: product:mAb_drug_substance
+    type: product
+    label: "Monoclonal antibody drug substance (CHO cells)"
+    properties: {modality: "biologic", route: "IV / SC", approval_status: "approved"}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+  - id: component:single_use_bioreactor
+    type: component
+    label: "Single-use bioreactor"
+    properties: {criticality: 0.8, lead_time_weeks: 40}
+  - id: component:protein_a_resin
+    type: component
+    label: "Protein A chromatography resin"
+    properties: {concentration: 0.85, qualification_months: 12}
+  - id: component:filters_membranes
+    type: component
+    label: "Filters and membranes (sterile filtration)"
+    properties: {concentration: 0.7}
+  - id: material:specialty_polymers
+    type: material
+    label: "Specialty polymers (single-use film)"
+    properties: {concentration: 0.6}
+  - id: equipment:chromatography_skid
+    type: equipment
+    label: "Chromatography skid"
+    properties: {capacity_tightness: 0.7}
+  - id: company:CTLT
+    type: company
+    label: "Catalent, Inc."
+    properties: {ticker: "CTLT", archetype: "cdmo", country: "US"}
+  - id: company:FDS
+    type: company
+    label: "Fortrea Holdings Inc."
+    properties: {ticker: "FDS", archetype: "cro", country: "US"}
+  - id: company:ICLR
+    type: company
+    label: "ICON plc"
+    properties: {ticker: "ICLR", archetype: "cro", country: "IE"}
+  - id: company:DGX
+    type: company
+    label: "Quest Diagnostics Incorporated"
+    properties: {ticker: "DGX", archetype: "diagnostics", country: "US"}
+edges:
+  - src: anchor_demand:biologics_manufacturing
+    dst: product:mAb_drug_substance
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Monoclonal antibodies are manufactured in CHO cell culture.", locator: "FDA, biologics"}
+  - src: product:mAb_drug_substance
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Biologics require qualified fill-finish and packaging sites.", locator: "FDA, sterile drug products"}
+  - src: service:cdmo_fill_finish
+    dst: component:single_use_bioreactor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Single-use bioreactors are used in biologics manufacturing.", locator: "FDA, single-use systems"}
+  - src: service:cdmo_fill_finish
+    dst: component:protein_a_resin
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Protein A chromatography is the standard capture step for mAbs.", locator: "FDA, purification"}
+  - src: component:protein_a_resin
+    dst: component:filters_membranes
+    relation: substitutes
+    criticality: 0.2
+    confidence: 0.6
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Alternative resins require requalification.", locator: "FDA, chromatography"}
+  - src: component:single_use_bioreactor
+    dst: material:specialty_polymers
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Single-use bags are made from specialty polymers.", locator: "FDA, materials"}
+  - src: company:CTLT
+    dst: service:cdmo_fill_finish
+    relation: provides_service
+    criticality: 0.8
+    confidence: 0.95
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1841666/", quote: "Catalent provides biologics fill-finish and bioreactor capacity.", locator: "Catalent 10-K, Biologics"}
+  - src: company:FDS
+    dst: service:cdmo_fill_finish
+    relation: provides_service
+    criticality: 0.5
+    confidence: 0.8
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1973259/", quote: "Fortrea provides clinical research and development services.", locator: "Fortrea 10-K, Services"}
+  - src: company:ICLR
+    dst: service:cdmo_fill_finish
+    relation: provides_service
+    criticality: 0.5
+    confidence: 0.8
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1485394/", quote: "ICON provides clinical research services.", locator: "ICON 20-F, Services"}
+  - src: company:DGX
+    dst: component:filters_membranes
+    relation: uses_input
+    criticality: 0.4
+    confidence: 0.8
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1035267/", quote: "Quest Diagnostics operates laboratory testing and diagnostic services.", locator: "Quest Diagnostics 10-K, Business"}

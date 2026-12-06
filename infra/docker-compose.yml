@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ii-postgres
+    environment:
+      POSTGRES_USER: ii
+      POSTGRES_PASSWORD: ii
+      POSTGRES_DB: ii
+    ports:
+      - "5433:5432"
+    volumes:
+      - ii-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ii -d ii"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  ii-pgdata:

@@ -1,0 +1,712 @@
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from . import __version__, db
+from .config import get_settings
+from .graph import compute as graph_compute
+from .graph import seed as graph_seed
+from .http import HttpClient, HttpError
+from .ingest import fred, prices, sec
+from .logging import setup_logging
+from .regime import features as regime_features
+from .regime import hmm as regime_hmm
+from .regime import publish as regime_publish
+from .run import record_run
+from .universe import (
+    load_universe_config,
+    read_seed_csv,
+    report,
+    resolve,
+    upsert_seed,
+)
+
+log = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------- output helpers
+
+
+def _print_table(rows: list[dict[str, Any]], columns: list[str]) -> None:
+    if not rows:
+        print("  (none)")
+        return
+    widths = {
+        column: max(len(column), *(len(str(row.get(column, ""))) for row in rows))
+        for column in columns
+    }
+    header = "  ".join(column.ljust(widths[column]) for column in columns)
+    print("  " + header)
+    print("  " + "  ".join("-" * widths[column] for column in columns))
+    for row in rows:
+        print(
+            "  " + "  ".join(str(row.get(column, "")).ljust(widths[column]) for column in columns)
+        )
+
+
+def _print_counts(label: str, counts: dict[str, Any]) -> None:
+    print(f"\n{label}")
+    for key, value in counts.items():
+        print(f"  {key:16s} {value}")
+
+
+# ---------------------------------------------------------------- commands
+
+
+def cmd_db_migrate(_: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        applied = db.migrate(conn)
+    finally:
+        conn.close()
+    if applied:
+        print(f"applied: {', '.join(applied)}")
+    else:
+        print("database is up to date")
+    return 0
+
+
+def cmd_db_reset(args: argparse.Namespace) -> int:
+    if not args.yes:
+        print("refusing to drop the schema without --yes", file=sys.stderr)
+        return 2
+    conn = db.connect()
+    try:
+        db.reset_database(conn)
+    finally:
+        conn.close()
+    print("database reset and migrated")
+    return 0
+
+
+def cmd_universe_load(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    path = Path(args.file) if args.file else settings.seed_csv
+    if not path.exists():
+        print(f"seed file not found: {path}", file=sys.stderr)
+        return 2
+
+    snapshot_override = date.fromisoformat(args.snapshot_date) if args.snapshot_date else None
+    snapshot_at, rows = read_seed_csv(path, snapshot_date=snapshot_override)
+    config = load_universe_config()
+    print(f"seed: {len(rows)} rows, snapshot {snapshot_at.isoformat()}")
+
+    conn = db.connect()
+    try:
+        with (
+            HttpClient() as client,
+            record_run(
+                conn,
+                source="universe",
+                dataset="seed",
+                params={"file": path.name, "snapshot_at": snapshot_at.isoformat()},
+            ) as handle,
+        ):
+            seeded = upsert_seed(conn, snapshot_at, rows)
+            handle.add_rows(seeded)
+            ticker_map = sec.fetch_ticker_map(conn, client, handle=handle)
+            counts = resolve(conn, snapshot_at, ticker_map, config)
+            handle.add_rows(counts["rows"])
+            handle.note(seed_rows=seeded, **counts)
+    finally:
+        conn.close()
+
+    _print_counts("universe load", counts)
+    return 0
+
+
+def cmd_universe_report(_: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        data = report(conn)
+    finally:
+        conn.close()
+    _print_counts("universe summary", data["summary"])
+    print("\nby role")
+    _print_table(data["roles"], ["vertical_role", "n"])
+    print("\nby archetype (in vertical)")
+    _print_table(data["archetypes"], ["archetype_hint", "n"])
+    print("\nunmapped in-vertical names")
+    _print_table(
+        [
+            {
+                "ticker": row["ticker"],
+                "company": (row["company_name"] or "")[:42],
+                "sector": row["tradingview_sector"],
+            }
+            for row in data["unmapped"]
+        ],
+        ["ticker", "company", "sector"],
+    )
+    return 0
+
+
+def _ingest_tickers(tickers: list[str], *, label: str, max_filings: int | None) -> int:
+    conn = db.connect()
+    summaries: list[dict[str, Any]] = []
+    try:
+        with (
+            HttpClient() as client,
+            record_run(
+                conn,
+                source="sec",
+                dataset="company_batch",
+                params={"tickers": tickers, "label": label},
+            ) as handle,
+        ):
+            ticker_map = sec.fetch_ticker_map(conn, client, handle=handle)
+            for ticker in tickers:
+                try:
+                    summaries.append(
+                        sec.ingest_company(
+                            conn,
+                            client,
+                            ticker,
+                            ticker_map=ticker_map,
+                            handle=handle,
+                            max_filings=max_filings,
+                        )
+                    )
+                except (HttpError, sec.UnknownTicker) as exc:
+                    log.error("sec %s failed: %s", ticker, exc)
+                    db.incident(
+                        conn,
+                        code="sec_company_failed",
+                        detail=f"{ticker}: {exc}",
+                        severity="error",
+                        source="sec",
+                        run_id=handle.run_id,
+                    )
+                    conn.commit()
+                    summaries.append({"ticker": ticker, "error": str(exc)})
+            handle.add_rows(len(summaries))
+            handle.note(companies=len(summaries))
+    finally:
+        conn.close()
+
+    print(f"\nSEC ingest ({label})")
+    _print_table(
+        [
+            {
+                "ticker": row.get("ticker", ""),
+                "cik": row.get("cik", ""),
+                "filings": row.get("filings", 0),
+                "facts": row.get("facts", 0),
+                "error": (row.get("error") or "")[:48],
+            }
+            for row in summaries
+        ],
+        ["ticker", "cik", "filings", "facts", "error"],
+    )
+    return 0 if all("error" not in row for row in summaries) else 1
+
+
+def cmd_ingest_sec(args: argparse.Namespace) -> int:
+    return _ingest_tickers(
+        [ticker.upper() for ticker in args.tickers],
+        label="explicit list",
+        max_filings=args.max_filings,
+    )
+
+
+def cmd_ingest_healthcare(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        rows = db.fetch_all(
+            conn,
+            """
+            select s.ticker
+              from universe_mapping m
+              join universe_seed s using (seed_id)
+             where m.in_vertical and m.cik is not null
+             order by s.market_cap_usd desc nulls last
+             limit %s
+            """,
+            (args.limit,),
+        )
+    finally:
+        conn.close()
+    tickers = [row["ticker"] for row in rows]
+    if not tickers:
+        print("no in-vertical names in the database; run 'ii universe load' first", file=sys.stderr)
+        return 2
+    return _ingest_tickers(
+        tickers, label=f"top {len(tickers)} healthcare", max_filings=args.max_filings
+    )
+
+
+def cmd_ingest_fred(args: argparse.Namespace) -> int:
+    config = fred.load_series_config()
+    available = list(config["series"])
+    series_ids = args.series or available
+    unknown = [series_id for series_id in series_ids if series_id not in available]
+    if unknown:
+        print(
+            f"unknown series: {', '.join(unknown)}; known: {', '.join(available)}", file=sys.stderr
+        )
+        return 2
+
+    conn = db.connect()
+    try:
+        with (
+            HttpClient() as client,
+            record_run(
+                conn,
+                source="fred",
+                dataset="macro",
+                params={"series": series_ids},
+            ) as handle,
+        ):
+            results = fred.ingest_many(conn, client, series_ids, handle=handle)
+            handle.note(results=results)
+    finally:
+        conn.close()
+
+    print("\nFRED ingest")
+    _print_table(
+        [{"series": key, "observations": value} for key, value in results.items()],
+        ["series", "observations"],
+    )
+    return 0 if all(value >= 0 for value in results.values()) else 1
+
+
+def cmd_prices_ingest(args: argparse.Namespace) -> int:
+    config = prices.load_price_config()
+    symbols = [s.upper() for s in (args.symbols or list(config["symbols"]))]
+    unknown = [s for s in symbols if s not in config["symbols"]]
+    if unknown:
+        print(f"unknown symbols: {', '.join(unknown)}", file=sys.stderr)
+        return 2
+
+    conn = db.connect()
+    try:
+        with record_run(
+            conn,
+            source="yfinance",
+            dataset="prices",
+            params={"symbols": symbols},
+        ) as handle:
+            results = prices.ingest_symbols(conn, symbols, handle=handle)
+            handle.note(symbols=len(results))
+    finally:
+        conn.close()
+
+    print("\nprice ingest")
+    _print_table(results, ["symbol", "rows", "start", "end"])
+    return 0
+
+
+def cmd_regime_run(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    config = regime_features.load_config()
+    conn = db.connect()
+    summary: list[dict[str, Any]] = []
+    try:
+        panel, coverage = regime_features.build_panel(conn, config)
+        entities = args.entities or list(config["entities"])
+        unknown = [entity for entity in entities if entity not in config["entities"]]
+        if unknown:
+            print(f"unknown entities: {', '.join(unknown)}", file=sys.stderr)
+            return 2
+
+        with record_run(
+            conn,
+            source="regime",
+            dataset="snapshot",
+            params={"entities": entities, "model_version": regime_publish.model_version(config)},
+        ) as handle:
+            for entity in entities:
+                frame, state_features, crash_features, symbol = regime_features.entity_frame(
+                    panel, config, entity
+                )
+                metrics: dict[str, Any] = {}
+                if not args.no_walk_forward:
+                    result, metrics = regime_hmm.walk_forward(
+                        frame,
+                        state_features,
+                        config,
+                        crash_features=crash_features,
+                    )
+                    regime_publish.write_artefacts(result, metrics, entity)
+
+                fit, predictions = regime_hmm.latest_snapshot(
+                    frame,
+                    state_features,
+                    config,
+                    crash_features=crash_features,
+                )
+                latest = predictions.iloc[-1]
+                as_of = latest.name.date()
+                if fit.crash_importance:
+                    metrics["crash_feature_importance"] = fit.crash_importance
+                regime_publish.save_snapshot(
+                    conn,
+                    entity=entity,
+                    as_of=as_of,
+                    row=latest,
+                    version=regime_publish.model_version(config),
+                    metrics=metrics,
+                )
+                handle.add_rows(1)
+                summary.append(
+                    {
+                        "entity": entity,
+                        "symbol": symbol,
+                        "as_of": as_of.isoformat(),
+                        "state": latest["state"],
+                        "p_grow": round(float(latest["growing"]), 3),
+                        "p_flat": round(float(latest["flat"]), 3),
+                        "p_crash": round(float(latest["crashing"]), 3),
+                        "crash_prob": round(float(latest["crash_prob"]), 3),
+                        "oos_auc": (metrics.get("model") or {}).get("auc", ""),
+                        "oos_brier": (metrics.get("model") or {}).get("brier", ""),
+                        "drivers": latest["drivers"],
+                        "crash_importance": fit.crash_importance,
+                    }
+                )
+            handle.note(entities=entities, weeks=coverage["weeks"])
+        conn.commit()
+    finally:
+        conn.close()
+
+    print("\nregime snapshot")
+    _print_table(
+        [
+            {
+                key: row[key]
+                for key in (
+                    "entity",
+                    "as_of",
+                    "state",
+                    "p_grow",
+                    "p_flat",
+                    "p_crash",
+                    "crash_prob",
+                    "oos_auc",
+                    "oos_brier",
+                )
+            }
+            for row in summary
+        ],
+        [
+            "entity",
+            "as_of",
+            "state",
+            "p_grow",
+            "p_flat",
+            "p_crash",
+            "crash_prob",
+            "oos_auc",
+            "oos_brier",
+        ],
+    )
+    for row in summary:
+        print(f"\n{row['entity']} state drivers ({row['state']})")
+        _print_table(row["drivers"], ["feature", "z", "contribution"])
+        if row.get("crash_importance"):
+            ranked = sorted(
+                row["crash_importance"].items(), key=lambda item: abs(item[1]), reverse=True
+            )
+            print(f"\n{row['entity']} crash-model importance (permutation, ROC-AUC drop)")
+            _print_table(
+                [{"feature": name, "importance": value} for name, value in ranked],
+                ["feature", "importance"],
+            )
+    return 0
+
+
+def cmd_regime_report(args: argparse.Namespace) -> int:
+    config = regime_features.load_config()
+    entities = args.entities or list(config["entities"])
+    conn = db.connect()
+    try:
+        latest = [regime_publish.latest_snapshot(conn, entity) for entity in entities]
+    finally:
+        conn.close()
+    latest = [row for row in latest if row]
+    if not latest:
+        print("no regime snapshots; run 'ii regime run' first", file=sys.stderr)
+        return 2
+
+    print("\nlatest regime")
+    _print_table(
+        [
+            {
+                "entity": row["entity"],
+                "as_of": str(row["as_of"]),
+                "state": row["state"],
+                "p_grow": round(float(row["prob_growing"]), 3),
+                "p_flat": round(float(row["prob_flat"]), 3),
+                "p_crash": round(float(row["prob_crashing"]), 3),
+                "crash_prob": round(float(row["crash_prob"]), 3),
+            }
+            for row in latest
+        ],
+        ["entity", "as_of", "state", "p_grow", "p_flat", "p_crash", "crash_prob"],
+    )
+    for row in latest:
+        stress = (row["metrics"] or {}).get("stress") or {}
+        if stress:
+            print(f"\n{row['entity']} stress windows")
+            _print_table(
+                [{"window": key, **value} for key, value in stress.items()],
+                ["window", "weeks", "mean_crash_prob", "max_crash_prob", "share_crashing"],
+            )
+    return 0
+
+
+def cmd_graph_seed(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    chain_file = args.chain or "all"
+    conn = db.connect()
+    total = {"nodes": 0, "evidence": 0, "edges": 0}
+    try:
+        if chain_file == "all":
+            chains = graph_seed.list_chains()
+            if not chains:
+                print("no chain templates found under config/graph/", file=sys.stderr)
+                return 2
+            for name in chains:
+                doc = graph_seed.load_seed(f"{name}.yaml")
+                counts = graph_seed.ingest_chain(conn, doc)
+                for k in total:
+                    total[k] += counts[k]
+                print(
+                    f"  {name}: {counts['nodes']} nodes, {counts['evidence']} evidence, {counts['edges']} edges"
+                )
+        else:
+            doc = graph_seed.load_seed(chain_file)
+            counts = graph_seed.ingest_chain(conn, doc)
+            total = counts
+    finally:
+        conn.close()
+    print(
+        f"\ngraph seed: {total['nodes']} nodes, {total['evidence']} evidence, {total['edges']} edges"
+    )
+    return 0
+
+
+def cmd_graph_compute(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    conn = db.connect()
+    try:
+        anchors = args.anchors or [
+            "anchor_demand:glp1_obesity",
+            "anchor_demand:oncology_nsclc",
+            "anchor_demand:imaging_mri",
+            "anchor_demand:biologics_manufacturing",
+        ]
+        version = args.version
+        for anchor in anchors:
+            if not args.yes:
+                print(f"compute chain for {anchor} (version {version})? [y/N] ", end="")
+                if sys.stdin.readline().strip().lower() not in ("y", "yes"):
+                    print("  skipped")
+                    continue
+            summary = graph_compute.compute_chain(conn, anchor, version, max_depth=args.depth)
+            print(
+                f"  {anchor}: {summary['node_count']} nodes, {summary['edge_count']} edges, "
+                f"max depth {summary['max_depth']}, {len(summary['single_points'])} single points"
+            )
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_graph_report(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        anchors = args.anchors
+        if not anchors:
+            rows = db.fetch_all(
+                conn, "select distinct anchor_node from graph_chain_summary order by anchor_node"
+            )
+            anchors = [r["anchor_node"] for r in rows]
+        for anchor in anchors:
+            row = db.fetch_one(
+                conn,
+                """
+                select anchor_node, chain_version, node_count, edge_count, max_depth,
+                       top_chokepoints, single_points, countries, materials, coverage_pct, computed_at
+                  from graph_chain_summary
+                 where anchor_node = %s
+                 order by computed_at desc
+                 limit 1
+                """,
+                (anchor,),
+            )
+            if not row:
+                print(f"\n{anchor}: no chain computed; run 'ii graph compute'")
+                continue
+            print(f"\n{anchor} ({row['chain_version']}) as of {row['computed_at'].date()}")
+            print(
+                f"  nodes={row['node_count']} edges={row['edge_count']} max_depth={row['max_depth']} coverage={row['coverage_pct']}%"
+            )
+            print(f"  countries: {', '.join(row['countries']) or '(none)'}")
+            print(f"  materials: {', '.join(row['materials']) or '(none)'}")
+            print("  top chokepoints:")
+            for cp in row["top_chokepoints"][:5]:
+                print(f"    - {cp['node']}: score={cp['score']} depth={cp['depth']}")
+            if row["single_points"]:
+                print("  single points of failure:")
+                for sp in row["single_points"]:
+                    print(f"    - {sp['node']} (score={sp['score']})")
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    ok = True
+    print(f"ii {__version__}")
+    print(f"repo data dir: {settings.data_dir}")
+
+    try:
+        settings.ensure_dirs()
+        probe = settings.data_dir / ".write-probe"
+        probe.write_text("ok")
+        probe.unlink()
+        print("data dir writable: yes")
+    except OSError as exc:
+        ok = False
+        print(f"data dir writable: NO ({exc})")
+
+    if "example.com" in settings.sec_user_agent:
+        print("SEC_USER_AGENT: placeholder — set a real contact before non-local use")
+
+    try:
+        conn = db.connect()
+        try:
+            migration = db.fetch_one(conn, "select count(*) as n from schema_migration")
+            print(f"database: connected, {migration['n']} migrations applied")
+        finally:
+            conn.close()
+    except Exception as exc:
+        ok = False
+        print(f"database: NO ({exc})")
+        print("  start it with: make db-up && make migrate")
+
+    if args.network:
+        try:
+            with HttpClient() as client:
+                response = client.get(sec.TICKER_MAP_URL, accept="application/json")
+                print(f"SEC: reachable ({response.status_code})")
+                response = client.get(fred.CSV_URL, params={"id": "DGS10"})
+                print(f"FRED: reachable ({response.status_code})")
+        except Exception as exc:
+            ok = False
+            print(f"network: NO ({exc})")
+
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- parser
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="ii", description="Intelligent Investor pipelines")
+    parser.add_argument("--version", action="version", version=f"ii {__version__}")
+    parser.add_argument("--log-level", default=None, help="DEBUG, INFO, WARNING, ERROR")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    db_parser = sub.add_parser("db", help="database maintenance")
+    db_sub = db_parser.add_subparsers(dest="db_command", required=True)
+    db_sub.add_parser("migrate", help="apply pending migrations").set_defaults(func=cmd_db_migrate)
+    reset = db_sub.add_parser("reset", help="drop and recreate the schema (destructive)")
+    reset.add_argument("--yes", action="store_true")
+    reset.set_defaults(func=cmd_db_reset)
+
+    universe_parser = sub.add_parser("universe", help="seed universe")
+    universe_sub = universe_parser.add_subparsers(dest="universe_command", required=True)
+    load = universe_sub.add_parser("load", help="load and map the seed CSV")
+    load.add_argument("--file", help="path to the seed CSV (default: data/universe/...)")
+    load.add_argument("--snapshot-date", help="override snapshot date, YYYY-MM-DD")
+    load.set_defaults(func=cmd_universe_load)
+    universe_sub.add_parser("report", help="coverage and unmapped names").set_defaults(
+        func=cmd_universe_report
+    )
+
+    ingest_parser = sub.add_parser("ingest", help="ingest external data")
+    ingest_sub = ingest_parser.add_subparsers(dest="ingest_command", required=True)
+
+    sec_parser = ingest_sub.add_parser("sec", help="SEC submissions + XBRL facts")
+    sec_parser.add_argument("tickers", nargs="+")
+    sec_parser.add_argument("--max-filings", type=int, default=None)
+    sec_parser.set_defaults(func=cmd_ingest_sec)
+
+    healthcare = ingest_sub.add_parser("healthcare", help="SEC ingest for the top healthcare names")
+    healthcare.add_argument("--limit", type=int, default=20)
+    healthcare.add_argument("--max-filings", type=int, default=None)
+    healthcare.set_defaults(func=cmd_ingest_healthcare)
+
+    fred_parser = ingest_sub.add_parser("fred", help="FRED macro series")
+    fred_parser.add_argument("--series", nargs="*", help="subset of series ids from config")
+    fred_parser.set_defaults(func=cmd_ingest_fred)
+
+    prices_parser = ingest_sub.add_parser("prices", help="daily ETF prices via yfinance")
+    prices_parser.add_argument("--symbols", nargs="*", help="subset of config symbols")
+    prices_parser.set_defaults(func=cmd_prices_ingest)
+
+    regime_parser = sub.add_parser("regime", help="market/sector regime model")
+    regime_sub = regime_parser.add_subparsers(dest="regime_command", required=True)
+    run_regime = regime_sub.add_parser("run", help="fit, validate and publish regime snapshots")
+    run_regime.add_argument("--entities", nargs="*", help="subset of entities from config")
+    run_regime.add_argument(
+        "--no-walk-forward",
+        action="store_true",
+        help="skip out-of-sample validation (faster)",
+    )
+    run_regime.set_defaults(func=cmd_regime_run)
+    report_regime = regime_sub.add_parser("report", help="show the latest published regime")
+    report_regime.add_argument("--entities", nargs="*")
+    report_regime.set_defaults(func=cmd_regime_report)
+
+    graph_parser = sub.add_parser("graph", help="supply-chain knowledge graph")
+    graph_sub = graph_parser.add_subparsers(dest="graph_command", required=True)
+    seed = graph_sub.add_parser(
+        "seed", help="load hand-authored chain templates from config/graph/"
+    )
+    seed.add_argument("chain", nargs="?", help="chain file name (e.g. glp1_obesity.yaml) or 'all'")
+    seed.set_defaults(func=cmd_graph_seed)
+    compute = graph_sub.add_parser("compute", help="traverse, score and persist chokepoints")
+    compute.add_argument(
+        "anchors", nargs="*", help="anchor node ids (default: all Phase 1 anchors)"
+    )
+    compute.add_argument("--version", default="1.0.0", help="chain version tag")
+    compute.add_argument("--depth", type=int, default=6, help="max traversal depth (1-12)")
+    compute.add_argument("--yes", action="store_true", help="skip confirmation prompt")
+    compute.set_defaults(func=cmd_graph_compute)
+    report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
+    report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")
+    report.set_defaults(func=cmd_graph_report)
+
+    doctor = sub.add_parser("doctor", help="check local setup")
+    doctor.add_argument("--network", action="store_true", help="also test SEC and FRED")
+    doctor.set_defaults(func=cmd_doctor)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    setup_logging(args.log_level or get_settings().log_level)
+    try:
+        return int(args.func(args))
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,14 @@
+version: 1
+# Regime feature set for Phase 1. Ingested now so the data history exists before modelling.
+series:
+  DGS10:      {name: 10-year Treasury yield, frequency: daily}
+  DGS2:       {name: 2-year Treasury yield, frequency: daily}
+  T10Y2Y:     {name: 10Y minus 2Y spread, frequency: daily}
+  UNRATE:     {name: unemployment rate, frequency: monthly}
+  CPIAUCSL:   {name: CPI all urban consumers, frequency: monthly}
+  PCEPILFE:   {name: core PCE price index, frequency: monthly}
+  GDPC1:      {name: real GDP, frequency: quarterly}
+  BAMLH0A0HYM2: {name: high-yield OAS (FRED history truncated to ~3 years), frequency: daily}
+  BAA10Y:     {name: Moody's Baa corporate minus 10Y Treasury spread, frequency: daily}
+  VIXCLS:     {name: VIX, frequency: daily}
+  DTWEXBGS:   {name: broad dollar index, frequency: daily}

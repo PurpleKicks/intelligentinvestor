@@ -1,0 +1,120 @@
+chain:
+  anchor: anchor_demand:imaging_mri
+  version: "1.0.0"
+  description: "US MRI / imaging diagnostics chain from patient to niobium and helium."
+nodes:
+  - id: anchor_demand:imaging_mri
+    type: anchor_demand
+    label: "US MRI imaging market"
+    properties: {tam_usd_b: 6, growth_pct: 4, scans_m: 40}
+  - id: indication:neurological_imaging
+    type: indication
+    label: "Neurological and musculoskeletal MRI"
+    properties: {prevalence_us_pct: 12}
+  - id: product:MRI_scanner
+    type: product
+    label: "1.5T / 3T MRI scanner"
+    properties: {modality: "medical device", route: "hospital installation", approval_status: "approved", manufacturers: "GE HealthCare, Siemens, Philips, Canon"}
+  - id: component:superconducting_magnet
+    type: component
+    label: "Superconducting magnet (NbTi wire)"
+    properties: {criticality: 1.0, lead_time_weeks: 52}
+  - id: material:niobium
+    type: material
+    label: "Niobium (NbTi superconductor wire)"
+    properties: {concentration: 0.9, substitutability: 0.1, country: "Brazil (~90%)"}
+  - id: material:titanium
+    type: material
+    label: "Titanium sponge (alloy input)"
+    properties: {concentration: 0.6, country: "China/Japan/Russia"}
+  - id: material:helium
+    type: material
+    label: "Helium coolant (liquid)"
+    properties: {concentration: 0.7, substitutability: 0.0, country: "US/Qatar/Algeria"}
+  - id: equipment:cryocooler
+    type: equipment
+    label: "Cryocooler / cryogenics system"
+    properties: {capacity_tightness: 0.7}
+  - id: company:GEHC
+    type: company
+    label: "GE HealthCare Technologies Inc."
+    properties: {ticker: "GEHC", archetype: "medical_devices", country: "US"}
+  - id: company:Siemens
+    type: company
+    label: "Siemens Healthineers AG"
+    properties: {ticker: "SHL.F", archetype: "medical_devices", country: "DE"}
+  - id: company:LIN
+    type: company
+    label: "Linde plc"
+    properties: {ticker: "LIN", archetype: "upstream_supplier", country: "US/IE"}
+  - id: company:APD
+    type: company
+    label: "Air Products and Chemicals, Inc."
+    properties: {ticker: "APD", archetype: "upstream_supplier", country: "US"}
+edges:
+  - src: anchor_demand:imaging_mri
+    dst: indication:neurological_imaging
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.acr.org/", quote: "MRI is used for neurological and musculoskeletal imaging.", locator: "ACR, Appropriateness Criteria"}
+  - src: indication:neurological_imaging
+    dst: product:MRI_scanner
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "MRI systems are Class II medical devices.", locator: "FDA, MRI device classification"}
+  - src: product:MRI_scanner
+    dst: component:superconducting_magnet
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Superconducting magnets are the core of MRI scanners.", locator: "FDA, MRI guidance"}
+  - src: component:superconducting_magnet
+    dst: material:niobium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Niobium is used in superconducting NbTi wire for MRI magnets.", locator: "USGS, niobium"}
+  - src: component:superconducting_magnet
+    dst: material:titanium
+    relation: uses_input
+    criticality: 0.5
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Titanium alloys are used in magnet structures.", locator: "USGS, titanium"}
+  - src: product:MRI_scanner
+    dst: material:helium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Liquid helium cools MRI superconducting magnets.", locator: "USGS, helium"}
+  - src: product:MRI_scanner
+    dst: equipment:cryocooler
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Cryocoolers maintain magnet temperature.", locator: "FDA, MRI cryogenics"}
+  - src: company:GEHC
+    dst: product:MRI_scanner
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1932393/", quote: "GE HealthCare manufactures MRI systems.", locator: "GE HealthCare 10-K, Imaging"}
+  - src: company:LIN
+    dst: material:helium
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1701135/", quote: "Linde is a major global helium supplier.", locator: "Linde 10-K, Helium"}
+  - src: company:APD
+    dst: material:helium
+    relation: supplies
+    criticality: 0.6
+    confidence: 0.9
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/2969/", quote: "Air Products supplies helium for MRI and healthcare.", locator: "Air Products 10-K, Helium"}
+  - src: material:niobium
+    dst: material:titanium
+    relation: substitutes
+    criticality: 0.05
+    confidence: 0.3
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "NbTi wire has no qualified substitute in MRI magnets.", locator: "USGS, niobium"}

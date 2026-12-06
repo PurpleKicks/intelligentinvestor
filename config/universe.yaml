@@ -1,0 +1,131 @@
+# Healthcare universe mapping for USmarkcapCompanies.csv (TradingView 20-sector taxonomy).
+# This file is the reviewable source of truth for "which names are in the vertical".
+# Bump `version` and note the change when editing.
+
+version: 1
+as_of: 2026-11-04
+
+# TradingView sectors that are healthcare by default.
+core_sectors:
+  - Health technology
+
+# Health services is mixed: keep labs and supplies, drop payers and providers.
+health_services:
+  include:
+    LH:   {role: core, archetype: diagnostics}
+    DGX:  {role: core, archetype: diagnostics}
+    SOLV: {role: core, archetype: medical_devices}
+    BTSG: {role: core, archetype: healthcare_services}
+  exclude:
+    - UNH
+    - HCA
+    - ELV
+    - CI
+    - HUM
+    - CNC
+    - THC
+    - EHC
+    - DVA
+    - MOH
+    - ENSG
+    - UHS
+    - OSCR
+
+# Healthcare-chain names hidden in unrelated TradingView sectors.
+# Included by business model, not by sector label.
+adjacent:
+  MCK:  {role: distributor, archetype: distributor, note: "drug wholesaler"}
+  COR:  {role: distributor, archetype: distributor, note: "drug wholesaler"}
+  CAH:  {role: distributor, archetype: distributor, note: "drug wholesaler"}
+  HSIC: {role: distributor, archetype: distributor, note: "medical supplies distributor"}
+  MDLN: {role: distributor, archetype: distributor, note: "medical supplies distributor"}
+  CRL:  {role: cro, archetype: cro, note: "preclinical + clinical CRO"}
+  ICLR: {role: cro, archetype: cro, note: "clinical CRO"}
+  MEDP: {role: cro, archetype: cro, note: "clinical CRO"}
+  LIN:  {role: supplier, archetype: upstream_supplier, note: "industrial gases: oxygen, nitrogen, helium"}
+  APD:  {role: supplier, archetype: upstream_supplier, note: "industrial gases: oxygen, nitrogen, helium"}
+  ALB:  {role: supplier, archetype: upstream_supplier, note: "specialty chemicals; review relevance"}
+  BWXT: {role: supplier, archetype: upstream_supplier, note: "nuclear components and medical isotopes"}
+
+# Provisional archetypes for core-sector names. Phase 2 replaces "pending" using
+# revenue, approvals and pipeline facts. Heuristics are deliberately conservative.
+archetype_hints:
+  commercial_pharma:
+    - LLY
+    - JNJ
+    - ABBV
+    - MRK
+    - AMGN
+    - GILD
+    - PFE
+    - VRTX
+    - BMY
+    - REGN
+    - MRNA
+    - BIIB
+    - ZTS
+    - VTRS
+    - NBIX
+    - EXEL
+    - JAZZ
+    - UTHR
+    - INCY
+    - BMRN
+    - TGTX
+    - MDGL
+    - KRYS
+    - CORT
+    - IBRX
+    - SMMT
+    - ASND
+    - HALO
+    - INSM
+  life_science_tools:
+    - TMO
+    - DHR
+    - WAT
+    - WST
+    - RGEN
+    - TECH
+    - BIO
+    - ILMN
+    - AVTR
+    - MTD
+    - IQV
+    - QGEN
+    - BRKR
+    - TXG
+    - TWST
+    - A
+    - RVTY
+  medical_devices:
+    - ABT
+    - ISRG
+    - MDT
+    - SYK
+    - BSX
+    - EW
+    - BDX
+    - GEHC
+    - RMD
+    - DXCM
+    - STE
+    - ZBH
+    - GKOS
+    - BAX
+    - PEN
+    - COO
+    - ALGN
+    - PODD
+    - GMED
+  diagnostics:
+    - NTRA
+    - GH
+    - IDXX
+
+# Market-cap buckets (USD). Keep in sync with docs/02.
+market_cap_buckets:
+  mega: 200000000000
+  large: 10000000000
+  mid: 2000000000
+  small: 300000000

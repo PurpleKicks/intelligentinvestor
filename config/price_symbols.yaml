@@ -1,0 +1,9 @@
+version: 1
+start: "2005-01-01"
+
+symbols:
+  SPY: {name: "SPDR S&P 500 ETF", role: market}
+  QQQ: {name: "Invesco QQQ Trust", role: benchmark}
+  XLV: {name: "Health Care Select Sector SPDR", role: sector, entity: healthcare}
+  XBI: {name: "SPDR S&P Biotech ETF", role: sector, entity: biotech}
+  IBB: {name: "iShares Biotechnology ETF", role: sector_benchmark}

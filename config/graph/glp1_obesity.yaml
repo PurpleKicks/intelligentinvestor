@@ -1,0 +1,130 @@
+chain:
+  anchor: anchor_demand:glp1_obesity
+  version: "1.0.0"
+  description: "US GLP-1 / metabolic obesity value chain from patient to raw materials."
+nodes:
+  - id: anchor_demand:glp1_obesity
+    type: anchor_demand
+    label: "US GLP-1 obesity market"
+    properties: {tam_usd_b: 80, growth_pct: 25, patients_m: 18}
+  - id: indication:obesity
+    type: indication
+    label: "Obesity (BMI >= 30)"
+    properties: {prevalence_us_pct: 42, diagnosis_rate_pct: 30}
+  - id: product:semaglutide
+    type: product
+    label: "semaglutide (Wegovy, Ozempic, Rybelsus)"
+    properties: {modality: "peptide API", route: "subcutaneous / oral", approval_status: "approved", manufacturer: "Novo Nordisk / Eli Lilly"}
+  - id: product:tirzepatide
+    type: product
+    label: "tirzepatide (Zepbound, Mounjaro)"
+    properties: {modality: "peptide API (dual GIP/GLP-1)", route: "subcutaneous", approval_status: "approved", manufacturer: "Eli Lilly"}
+  - id: service:fill_finish_device
+    type: service
+    label: "Fill-finish and device assembly (pen auto-injector)"
+    properties: {lead_time_weeks: 26, qualified_suppliers: 3}
+  - id: component:peptide_api
+    type: component
+    label: "Peptide drug substance (API)"
+    properties: {criticality: 1.0, lead_time_weeks: 40}
+  - id: material:amino_acids
+    type: material
+    label: "Amino acids (peptide building blocks)"
+    properties: {substitutability: 0.6, concentration: 0.5}
+  - id: material:resins
+    type: material
+    label: "Chromatography resins (Protein A, affinity)"
+    properties: {concentration: 0.8, qualification_months: 12}
+  - id: material:single_use_bags
+    type: material
+    label: "Single-use bioprocess bags and tubing"
+    properties: {concentration: 0.7, qualification_months: 6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: company:LLY
+    type: company
+    label: "Eli Lilly and Company"
+    properties: {ticker: "LLY", archetype: "commercial_pharma", country: "US"}
+  - id: company:NVO
+    type: company
+    label: "Novo Nordisk A/S (ADR)"
+    properties: {ticker: "NVO", archetype: "commercial_pharma", country: "DK"}
+  - id: company:CTLT
+    type: company
+    label: "Catalent, Inc."
+    properties: {ticker: "CTLT", archetype: "cdmo", country: "US"}
+edges:
+  - src: anchor_demand:glp1_obesity
+    dst: indication:obesity
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.cdc.gov/obesity/data/", quote: "Adult obesity prevalence in the United States exceeds 40%.", locator: "CDC, Adult Obesity Facts"}
+  - src: indication:obesity
+    dst: product:semaglutide
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Wegovy (semaglutide) indicated for chronic weight management in adults with obesity.", locator: "FDA label, Wegovy"}
+  - src: product:semaglutide
+    dst: service:fill_finish_device
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.lilly.com", quote: "Wegovy is supplied as a single-dose auto-injection pen.", locator: "Eli Lilly, Wegovy product page"}
+  - src: service:fill_finish_device
+    dst: component:peptide_api
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Drug substance is the active ingredient used in fill-finish manufacturing.", locator: "FDA, CDER manufacturing overview"}
+  - src: component:peptide_api
+    dst: material:amino_acids
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Peptide APIs are synthesized from amino acid building blocks.", locator: "FDA, peptide drug substance guidance"}
+  - src: component:peptide_api
+    dst: material:resins
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Chromatography resins are used in peptide purification.", locator: "FDA, CGMP purification systems"}
+  - src: component:peptide_api
+    dst: material:single_use_bags
+    relation: uses_input
+    criticality: 0.5
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Single-use bags and tubing are used in bioprocessing.", locator: "FDA, single-use systems guidance"}
+  - src: service:fill_finish_device
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Fermentation capacity is required for biologic drug substance manufacture.", locator: "FDA, biologics manufacturing"}
+  - src: company:LLY
+    dst: product:semaglutide
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/59478/", quote: "Mounjaro (tirzepatide) and Trulicity are manufactured at Lilly facilities.", locator: "Eli Lilly 10-K, Item 1, Manufacturing"}
+  - src: company:NVO
+    dst: product:semaglutide
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/355372/", quote: "Novo Nordisk manufactures semaglutide at its Danish and US sites.", locator: "Novo Nordisk 20-F, Manufacturing"}
+  - src: company:CTLT
+    dst: service:fill_finish_device
+    relation: provides_service
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/1841666/", quote: "Catalent provides fill-finish and device assembly for injectable therapies.", locator: "Catalent 10-K, Item 1, Softgel and Drug Delivery"}
+  - src: material:amino_acids
+    dst: material:single_use_bags
+    relation: substitutes
+    criticality: 0.2
+    confidence: 0.5
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Alternative peptide synthesis routes exist but require revalidation.", locator: "FDA, chemistry manufacturing controls"}

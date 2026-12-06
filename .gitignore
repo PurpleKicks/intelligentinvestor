@@ -1,6 +1,6 @@
 venv
 Documentation.md
-
+Objective.md
 
 
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
@@ -44,3 +44,31 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# local data (raw payloads, scraped universe, normalized parquet)
+data/raw/
+data/normalized/
+data/logs/
+data/universe/*
+!data/universe/.gitkeep
+
+# local databases and scratch
+*.duckdb
+*.db
+*.sqlite
+tmp/
+
+# local secrets
+.env
+!.env.example
