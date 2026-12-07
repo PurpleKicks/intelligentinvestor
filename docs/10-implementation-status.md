@@ -1,6 +1,6 @@
 # 10 — Implementation Status
 
-Last verified: **2026-12-06** (Phase 0, Phase 1 and Phase 3 graph working locally)
+Last verified: **2026-12-07** (Phase 0, Phase 1, Phase 3 graph and deterministic extraction working locally)
 
 ## What runs today
 
@@ -8,16 +8,17 @@ Last verified: **2026-12-06** (Phase 0, Phase 1 and Phase 3 graph working locall
 |---|---|
 | Python package + CLI | `src/ii`, `uv run ii ...` |
 | Local Postgres | Docker `postgres:16-alpine` on `localhost:5433` |
-| Migrations | `sql/001`–`sql/004`, checksum-enforced |
+| Migrations | `sql/001`–`sql/005`, checksum-enforced |
 | Raw zone | `data/raw/{source}/{dataset}/as_of=.../{sha256}.{ext}` + `.meta.json` |
-| Provenance | `run`, `raw_object`, `data_incident` tables |
+| Provenance | `run`, `raw_object`, `data_incident`, `graph_source_document` tables |
 | Universe | 900-row seed parsed; 98 in-vertical; 897/900 tickers map to CIK |
 | SEC | ticker map, submissions, XBRL companyfacts, filings, securities |
 | FRED | 10 regime series, keyless CSV fallback |
 | Prices | SPY/QQQ/XLV/XBI/IBB daily via yfinance |
 | Regime (Phase 1) | 3-state causal HMM + crash overlay for market/healthcare/biotech |
 | Graph (Phase 3) | 4 hand-authored healthcare chains; relation-aware traversal; chokepoint scores |
-| Tests | 36 passing, including a DB-backed point-in-time test |
+| Extraction (Phase 3) | recursive USGS + openFDA + SEC extractors; review queue; optional LLM interface |
+| Tests | 59 passing, including DB-backed point-in-time and extraction parser tests |
 | Lint | ruff clean |
 
 ## Verified numbers
@@ -133,14 +134,44 @@ make graph       # seed all templates, compute chains, print report
   walk dst→src. Non-supply relations are excluded.
 - Chokepoints: 6 weighted sub-scores × minimum edge confidence; missing properties score 0,
   never 1.
-- Current chain sizes: GLP-1 12 nodes / depth 5, NSCLC 12 / 5, MRI 11 / 4,
-  biologics 9 / 4. No node yet crosses the 70 single-point threshold because structured
-  inputs are still hand-authored proxies.
+- Current chain sizes: GLP-1 14 nodes / depth 5, NSCLC 20 / 5, MRI 23 / 5,
+  biologics 9 / 4. No node yet crosses the 70 single-point threshold.
+
+## Phase 3 — deterministic extraction (verified)
+
+```bash
+uv run ii extract run anchor_demand:imaging_mri --extractors usgs --max-depth 6 --max-nodes 80 --force
+uv run ii extract report
+uv run ii graph compute --yes --depth 8
+uv run ii graph report anchor_demand:imaging_mri anchor_demand:oncology_nsclc
+uv run ii graph review --limit 30
+```
+
+- Schema `sql/005_extraction.sql`: `graph_source_document`, `graph_expansion`,
+  `graph_mineral_fact`, `graph_edges.extractor`.
+- Recursive engine with resumable worklist, depth/node caps and a confidence gate for enqueueing.
+- USGS: production, reserves, country shares, HHI, substitutes; 27 mineral facts and 38 published
+  supply/substitute edges.
+- openFDA: active ingredients and manufacturers (products and components); 6 published edges.
+- SEC: latest 10-K/20-F/40-F, business/risk sections, strict verbatim quotes; 3 hypothesis edges
+  for LIN (`hydrogen`, `carbon dioxide`, `calcium carbide`).
+- Review queue: `ii graph review|accept|reject`; hypothesis edges are excluded from scores.
+- Optional LLM interface (`llm` extractor): provider chain, JSON schema, verbatim-quote
+  validation, hypothesis-only output; skipped when no provider is configured.
+- Deterministic re-parses replace their own open edges, so parser fixes remove stale output
+  (verified by refreshing titanium/platinum and re-running the MRI chain).
+- Titanium regression fixed: production uses the sponge-metal columns; capacity/pigment columns
+  are ignored. World production is 366,300 t; China is 70.98% (was 64.0% with capacity values).
+
+Current extraction state: 27 materials, 20 components, 16 geographies, 15 companies, 7 products;
+90 published open edges (46 seed, 38 USGS, 6 openFDA) and 3 hypothesis SEC edges.
+`ii extract report` shows coverage, skipped/failed reasons and unexpanded high-value nodes.
 
 ## Next
 
 1. Confirm chokepoint weights and deep-chain launch scope (docs/09, section 4).
-2. Add deterministic extraction (SEC 10-K supplier/customer text, USGS production, openFDA
-   labels) to replace hand-authored node proxies.
-3. Add `geography:*` nodes so country concentration and export risk enter the score.
-4. Then Phase 2 fundamentals/valuation, using the graph to rank upstream suppliers.
+2. Decide the SEC review policy (always-review vs auto-publish) before scaling.
+3. Decide whether discovered `component:` nodes that are raw materials should be reclassified as
+   `material:`.
+4. Expand extraction from the MRI/NSCLC anchors to GLP-1 and biologics, then Phase 2
+   fundamentals/valuation.

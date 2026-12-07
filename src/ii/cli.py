@@ -9,6 +9,8 @@ from typing import Any
 
 from . import __version__, db
 from .config import get_settings
+from .extract import engine as extract_engine
+from .extract import report as extract_report
 from .graph import compute as graph_compute
 from .graph import seed as graph_seed
 from .http import HttpClient, HttpError
@@ -565,6 +567,169 @@ def cmd_graph_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_extract_run(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    conn = db.connect()
+    try:
+        with record_run(
+            conn,
+            source="extract",
+            dataset="graph",
+            params={
+                "roots": args.roots,
+                "extractors": args.extractors,
+                "max_depth": args.max_depth,
+                "max_nodes": args.max_nodes,
+                "year": args.year,
+                "force": args.force,
+            },
+        ) as handle:
+            stats = extract_engine.run(
+                conn,
+                args.roots,
+                extractors=args.extractors,
+                max_depth=args.max_depth,
+                max_nodes=args.max_nodes,
+                year=args.year,
+                retry_skipped=args.retry_skipped,
+                force=args.force,
+                follow_existing=not args.no_follow_existing,
+            )
+            handle.add_rows(stats["edges_created"])
+            handle.note(**stats)
+    finally:
+        conn.close()
+
+    print(
+        f"\nextract: {stats['processed']} nodes processed, "
+        f"{stats['nodes_created']} new nodes, {stats['edges_created']} edges, "
+        f"{stats['skipped']} skipped, {stats['failed']} failed"
+    )
+    for name, count in stats["by_extractor"].items():
+        print(f"  {name:10s} {count} edges")
+    if stats["discovered"]:
+        print("  newly queued:")
+        for node in stats["discovered"][:20]:
+            print(f"    - {node}")
+        if len(stats["discovered"]) > 20:
+            print(f"    ... and {len(stats['discovered']) - 20} more")
+    return 0
+
+
+def cmd_extract_report(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        report = extract_report.collect(conn, limit=args.limit)
+    finally:
+        conn.close()
+
+    print("\nnodes by type")
+    _print_table(report["nodes_by_type"], ["node_type", "total", "active"])
+
+    print("\nexpansion coverage (any extractor)")
+    coverage = [
+        {
+            "node_type": row["node_type"],
+            "total": row["total"],
+            "expanded": row["expanded"],
+            "pct": f"{100.0 * row['expanded'] / row['total']:.0f}%" if row["total"] else "0%",
+        }
+        for row in report["coverage"]
+    ]
+    _print_table(coverage, ["node_type", "total", "expanded", "pct"])
+
+    print("\nexpansion state")
+    _print_table(report["expansion"], ["extractor", "status", "total"])
+
+    print("\nopen edges")
+    _print_table(report["edges"], ["extractor", "status", "total"])
+
+    print("\nsource documents")
+    _print_table(report["sources"], ["source_type", "total"])
+
+    print("\ntop stop reasons")
+    _print_table(report["stop_reasons"], ["extractor", "status", "reason", "total"])
+
+    print(f"\nunexpanded high-value nodes (limit {args.limit})")
+    _print_table(report["unexpanded"], ["node_id", "node_type", "label"])
+    return 0
+
+
+def cmd_graph_review(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    sql = """
+        select e.edge_id, e.src_node_id, e.dst_node_id, e.relation,
+               e.criticality, e.confidence, e.extractor, ev.quote
+          from graph_edges e
+          join graph_evidence ev on ev.evidence_id = e.evidence_id
+         where e.valid_to is null and e.status = 'hypothesis'
+    """
+    params: list[Any] = []
+    if args.extractor:
+        sql += " and e.extractor = %s"
+        params.append(args.extractor)
+    sql += " order by e.confidence desc, e.edge_id limit %s"
+    params.append(args.limit)
+    try:
+        rows = db.fetch_all(conn, sql, tuple(params))
+    finally:
+        conn.close()
+
+    if not rows:
+        print("no hypothesis edges to review")
+        return 0
+    for row in rows:
+        quote = (row["quote"] or "")[:120].replace("\n", " ")
+        print(
+            f"#{row['edge_id']}  {row['src_node_id']} -> {row['dst_node_id']} "
+            f"[{row['relation']}] conf={row['confidence']} crit={row['criticality']} "
+            f"by={row['extractor']}\n    {quote}"
+        )
+    print(f"\n{len(rows)} hypothesis edges; accept with: ii graph accept <edge_id> ...")
+    return 0
+
+
+def cmd_graph_accept(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                update graph_edges
+                   set status = 'published'
+                 where edge_id = any(%s) and valid_to is null and status = 'hypothesis'
+                """,
+                (args.edge_ids,),
+            )
+            accepted = cur.rowcount
+        conn.commit()
+    finally:
+        conn.close()
+    print(f"accepted {accepted} of {len(args.edge_ids)} edges")
+    return 0
+
+
+def cmd_graph_reject(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                update graph_edges
+                   set valid_to = current_date
+                 where edge_id = any(%s) and valid_to is null and status = 'hypothesis'
+                """,
+                (args.edge_ids,),
+            )
+            rejected = cur.rowcount
+        conn.commit()
+    finally:
+        conn.close()
+    print(f"rejected {rejected} of {len(args.edge_ids)} edges")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     settings = get_settings()
     ok = True
@@ -689,6 +854,49 @@ def build_parser() -> argparse.ArgumentParser:
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")
     report.set_defaults(func=cmd_graph_report)
+
+    review = graph_sub.add_parser("review", help="list hypothesis edges awaiting review")
+    review.add_argument("--extractor", help="filter by extractor (usgs, openfda, sec)")
+    review.add_argument("--limit", type=int, default=50)
+    review.set_defaults(func=cmd_graph_review)
+
+    accept = graph_sub.add_parser("accept", help="publish hypothesis edges by id")
+    accept.add_argument("edge_ids", nargs="+", type=int)
+    accept.set_defaults(func=cmd_graph_accept)
+
+    reject = graph_sub.add_parser("reject", help="close hypothesis edges by id")
+    reject.add_argument("edge_ids", nargs="+", type=int)
+    reject.set_defaults(func=cmd_graph_reject)
+
+    extract_parser = sub.add_parser("extract", help="recursive supply-chain extraction")
+    extract_sub = extract_parser.add_subparsers(dest="extract_command", required=True)
+    run_extract = extract_sub.add_parser("run", help="expand roots from one or more sources")
+    run_extract.add_argument("roots", nargs="+", help="node ids to expand (e.g. material:niobium)")
+    run_extract.add_argument(
+        "--extractors",
+        nargs="+",
+        choices=sorted(extract_engine.EXTRACTORS),
+        help="default: usgs, openfda, sec (llm is opt-in)",
+    )
+    run_extract.add_argument("--max-depth", type=int, default=4)
+    run_extract.add_argument("--max-nodes", type=int, default=200)
+    run_extract.add_argument("--year", type=int, default=2026, help="USGS MCS year")
+    run_extract.add_argument(
+        "--retry-skipped", action="store_true", help="retry nodes previously skipped"
+    )
+    run_extract.add_argument(
+        "--force", action="store_true", help="re-run extractors even if already done"
+    )
+    run_extract.add_argument(
+        "--no-follow-existing",
+        action="store_true",
+        help="do not walk upstream neighbours already in the graph",
+    )
+    run_extract.set_defaults(func=cmd_extract_run)
+
+    report_extract = extract_sub.add_parser("report", help="coverage and stop-reason report")
+    report_extract.add_argument("--limit", type=int, default=20)
+    report_extract.set_defaults(func=cmd_extract_report)
 
     doctor = sub.add_parser("doctor", help="check local setup")
     doctor.add_argument("--network", action="store_true", help="also test SEC and FRED")

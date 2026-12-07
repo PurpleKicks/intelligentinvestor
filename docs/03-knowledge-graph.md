@@ -112,54 +112,78 @@ Hand-authored YAML chain templates for each anchor therapy: the analyst's prior 
 chain, with known companies, materials and steps. These are the ground truth used to evaluate
 extraction.
 
-### 5.2 Structured extraction (deterministic)
+### 5.2 Recursive engine
 
-- SEC XBRL segment/customer data, 10-K "customers" and "suppliers" disclosures.
-- FDA label: manufacturer, ingredient, route, storage.
-- ClinicalTrials.gov: sponsor, interventions, sites.
-- Patents: assignee, claims, citations.
-- USGS: production, reserves, country concentration.
-- USITC/Comtrade: trade flows by HS code.
-- CMS: reimbursement, ASP, Part D.
+`src/ii/extract/engine.py` walks upstream from one or more roots. For each node it asks every
+selected extractor *what is required to make this?*, persists evidence-backed candidates, and
+enqueues newly discovered upstream nodes. Expansion state is stored in `graph_expansion`, so a
+rerun resumes instead of repeating work. Run it with:
 
-### 5.3 LLM extraction (assisted)
-
-Used only on public text: 10-K business/risk sections, earnings call transcripts, press releases,
-label sections, trial protocols. Output is a strict JSON schema:
-
-```json
-{
-  "src": "company:LLY",
-  "dst": "product:semaglutide",
-  "relation": "manufactures",
-  "criticality": 1.0,
-  "quote": "...",
-  "locator": "10-K 2025, Item 1, p. 12",
-  "source_url": "...",
-  "confidence": 0.8
-}
+```bash
+uv run ii extract run anchor_demand:imaging_mri --max-depth 6 --max-nodes 80
+uv run ii extract run material:niobium --extractors usgs --force
+uv run ii extract report
 ```
 
-Hard requirements: a verbatim quote, a locator, a source URL. No quote → rejected.
+Stopping rules:
 
-### 5.4 Validators (deterministic)
+- `--max-depth` / `--max-nodes` cap the tree;
+- a candidate is enqueued only when its confidence is at least `min_enqueue_confidence` (0.4);
+- each extractor may skip a node type it cannot handle (recorded with a reason);
+- `--force` re-parses a node; `--retry-skipped` retries previous skips.
 
-1. Entity resolution: both ends must resolve to a known node or a reviewed new node.
-2. Type check: relation allowed for the node types (e.g., `material` cannot `treat` an
-   `indication`).
-3. Unit/quantity sanity.
-4. Contradiction check against existing edges (e.g., a sole-source claim vs two known suppliers).
-5. Source authority: SEC/FDA/USGS > company IR > news > LLM-only.
-6. Date check: the source must predate the edge's `valid_from`.
+Default source order is **USGS → openFDA → SEC**. The optional LLM extractor is never in the
+default path.
 
-### 5.5 Human review
+### 5.3 Deterministic extractors
 
-A queue for: new nodes, edges with confidence < 0.8, edges that change a chokepoint verdict, and
-any edge affecting a portfolio name. Review is a first-class workflow with an audit log.
+- **USGS Mineral Commodity Summaries** (`usgs`): world mine production, reserves, producing-country
+  shares, HHI/top-share, and the verbatim "Substitutes" paragraph. Country nodes and
+  `graph_mineral_fact` rows are published. The titanium sponge/pigment table is parsed as
+  production columns first, capacity columns ignored.
+- **openFDA drug labels** (`openfda`): active ingredients and manufacturers for `product` nodes,
+  and manufacturer information for `component` nodes searched by `openfda.substance_name`.
+- **SEC annual reports** (`sec`): latest 10-K, 20-F or 40-F; business/risk sections; dependency
+  sentences and input phrases. Every candidate is a `hypothesis` edge with a verbatim quote and a
+  form-specific locator (`10-K Item 1A`, `20-F Item 3.D`, …).
 
-### 5.6 Evaluation
+### 5.4 LLM extraction (opt-in, assisted)
 
-A frozen set of 100 hand-labeled edges per therapy area. Track precision, recall, and
+`src/ii/extract/llm.py` is a candidate generator, not a publisher. It is enabled only when
+`--extractors llm` is requested and a provider is available. Provider order is Gemini,
+OpenRouter, Groq, then local Ollama (`LLM_PROVIDER_ORDER`). Missing keys cause a clean skip.
+
+Input is one company node plus a window of filing text. The model must return JSON with `src`,
+`dst`, `relation`, `criticality`, `confidence`, `quote`, `locator` and optional node metadata.
+The validator enforces: at least one endpoint is the expanded node, the relation is known, the
+quote occurs verbatim in the source window, and numeric fields are in range. Invalid items are
+rejected with a reason. Accepted edges are always `status='hypothesis'`.
+
+### 5.5 Provenance model
+
+- Raw payloads are written once to `data/raw/{source}/{dataset}/as_of=.../{sha256}.{ext}` and
+  recorded in `raw_object`.
+- `graph_source_document` catalogs each parsed document (URL, title, sha256, raw path, metadata).
+- `graph_evidence` stores the verbatim quote, locator and source URL for every edge.
+- `graph_edges.extractor` records which method produced an edge; the edge properties carry an
+  `expanded_node` marker so a node's re-parse replaces exactly the edges it produced.
+- Deterministic re-parses replace their own open edges. Hypothesis sources only replace prior
+  unreviewed candidates, never curated edges.
+- `graph_mineral_fact` stores structured country/material values with `source_doc_id`.
+
+### 5.6 Review and evaluation
+
+Deterministic USGS/openFDA observations publish directly. SEC and LLM candidates stay
+`hypothesis` until a reviewer accepts them; hypothesis edges are excluded from traversal and
+chokepoint scores.
+
+```bash
+uv run ii graph review --limit 30
+uv run ii graph accept 219 220
+uv run ii graph reject 221
+```
+
+A frozen set of 100 hand-labeled edges per therapy area will track precision, recall and
 hallucination rate per extraction version. Below threshold, the batch is quarantined.
 
 ## 6. Chokepoint score

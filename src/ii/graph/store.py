@@ -91,7 +91,7 @@ def _edge_status(edge: Edge) -> str:
     return edge.status or "published"
 
 
-def upsert_edge(conn, edge: Edge, *, close_existing: bool = True) -> int:
+def upsert_edge(conn, edge: Edge, *, close_existing: bool = True, extractor: str | None = None) -> int:
     """Insert an edge. Returns the new edge_id.
 
     If `close_existing`, any open (valid_to is null) edge with the same
@@ -121,8 +121,8 @@ def upsert_edge(conn, edge: Edge, *, close_existing: bool = True) -> int:
             """
             insert into graph_edges
               (src_node_id, dst_node_id, relation, criticality, share_pct, quantity, unit,
-               valid_from, valid_to, confidence, evidence_id, status, properties_json)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               valid_from, valid_to, confidence, evidence_id, status, extractor, properties_json)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             returning edge_id
             """,
             (
@@ -138,6 +138,7 @@ def upsert_edge(conn, edge: Edge, *, close_existing: bool = True) -> int:
                 edge.confidence,
                 edge.evidence_id,
                 status,
+                extractor,
                 Jsonb(edge.properties_json or {}),
             ),
         )
@@ -155,6 +156,64 @@ def open_edges(conn, src_node_id: str | None = None) -> list[dict]:
     return db.fetch_all(conn, sql, tuple(params))
 
 
+def fetch_open_edges_touching(conn, node_id: str) -> list[dict]:
+    """Open published edges where ``node_id`` is either endpoint."""
+    return db.fetch_all(
+        conn,
+        """
+        select src_node_id, dst_node_id, relation
+          from graph_edges
+         where valid_to is null
+           and status = 'published'
+           and (src_node_id = %s or dst_node_id = %s)
+        """,
+        (node_id, node_id),
+    )
+
+
+def get_node(conn, node_id: str) -> dict | None:
+    return db.fetch_one(conn, "select * from graph_nodes where node_id = %s", (node_id,))
+
+
+def ensure_node(conn, node: Node) -> bool:
+    """Insert a node if it does not exist. Returns True when a new row was created.
+
+    Existing nodes are never overwritten: extraction must not clobber curated data.
+    """
+    _validate_node(node)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into graph_nodes (node_id, node_type, label, properties, active)
+            values (%s, %s, %s, %s, %s)
+            on conflict (node_id) do nothing
+            returning node_id
+            """,
+            (node.node_id, node.node_type, node.label, Jsonb(node.properties or {}), node.active),
+        )
+        created = cur.fetchone() is not None
+    conn.commit()
+    return created
+
+
+def merge_node_properties(conn, node_id: str, properties: dict[str, Any]) -> None:
+    """Shallow-merge new properties into an existing node."""
+    if not properties:
+        return
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            update graph_nodes
+               set properties = properties || %s::jsonb,
+                   updated_at = now()
+             where node_id = %s
+            """,
+            (Jsonb(properties), node_id),
+        )
+    conn.commit()
+
+
+
 def edge_exists(conn, src: str, dst: str, relation: str) -> bool:
     row = db.fetch_one(
         conn,
@@ -162,3 +221,163 @@ def edge_exists(conn, src: str, dst: str, relation: str) -> bool:
         (src, dst, relation),
     )
     return row is not None
+
+
+def make_evidence_id(source_url: str, locator: str, quote: str) -> str:
+    digest = hashlib.sha256(f"{source_url}|{locator}|{quote}".encode()).hexdigest()[:24]
+    return f"ev:{digest}"
+
+
+def record_extraction_evidence(
+    conn,
+    *,
+    source_type: str,
+    source_url: str,
+    quote: str,
+    locator: str,
+    properties: dict[str, Any] | None = None,
+) -> str:
+    """Insert evidence for an extracted claim and return its deterministic id."""
+    evidence_id = make_evidence_id(source_url, locator, quote)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into graph_evidence
+              (evidence_id, source_type, source_url, quote, locator, properties_json)
+            values (%s, %s, %s, %s, %s, %s)
+            on conflict (evidence_id) do nothing
+            """,
+            (
+                evidence_id,
+                source_type,
+                source_url,
+                quote,
+                locator,
+                Jsonb(properties or {}),
+            ),
+        )
+    conn.commit()
+    return evidence_id
+
+
+def record_source_document(
+    conn,
+    *,
+    doc_id: str,
+    source_type: str,
+    url: str,
+    title: str | None,
+    sha256: str,
+    relative_path: str | None,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into graph_source_document
+              (doc_id, source_type, url, title, sha256, relative_path, metadata)
+            values (%s, %s, %s, %s, %s, %s, %s)
+            on conflict (doc_id) do update set
+              retrieved_at = now(),
+              metadata = excluded.metadata
+            """,
+            (doc_id, source_type, url, title, sha256, relative_path, Jsonb(metadata or {})),
+        )
+    conn.commit()
+
+
+# These extracts are source-of-truth observations, so a re-parse replaces the
+# previous output instead of layering a second version on top of it. Hypothesis
+# sources (SEC/LLM) only replace unreviewed candidates; curated edges survive.
+AUTO_PUBLISHED_EXTRACTORS = frozenset({"usgs", "openfda"})
+
+
+def invalidate_extracted(
+    conn,
+    node_id: str,
+    extractor: str,
+    *,
+    node_type: str | None = None,
+) -> int:
+    """Close open edges this extractor previously produced for ``node_id``.
+
+    Deterministic extractors replace their published output on a re-parse. Sources
+    that propose hypotheses only replace unreviewed candidates, never accepted edges.
+    New edges carry an ``expanded_node`` marker so they are replaced by the expansion
+    that produced them; the fallback handles rows written before the marker existed.
+    """
+    replace_published = extractor in AUTO_PUBLISHED_EXTRACTORS
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            update graph_edges
+               set valid_to = current_date
+             where valid_to is null
+               and extractor = %s
+               and properties_json->>'expanded_node' = %s
+            """,
+            (extractor, node_id),
+        )
+        closed = cur.rowcount
+        if closed == 0:
+            status_filter = "" if replace_published else "and status = 'hypothesis'"
+            if extractor == "openfda" and node_type == "component":
+                # A component expansion owns the manufacturer link, not the
+                # product -> ingredient link produced by a product expansion.
+                scope = "and dst_node_id = %s and relation = 'manufactures'"
+                params: tuple[Any, ...] = (extractor, node_id)
+            else:
+                scope = "and (src_node_id = %s or dst_node_id = %s)"
+                params = (extractor, node_id, node_id)
+            cur.execute(
+                f"""
+                update graph_edges
+                   set valid_to = current_date
+                 where valid_to is null
+                   and extractor = %s
+                   {scope}
+                   {status_filter}
+                """,
+                params,
+            )
+            closed = cur.rowcount
+    conn.commit()
+    return closed
+
+
+def invalidate_hypotheses(conn, node_id: str, extractor: str) -> int:
+    """Backward-compatible alias for :func:`invalidate_extracted`."""
+    return invalidate_extracted(conn, node_id, extractor)
+
+
+def expansion_state(conn, node_id: str, extractor: str) -> str | None:
+    row = db.fetch_one(
+        conn,
+        "select status from graph_expansion where node_id = %s and extractor = %s",
+        (node_id, extractor),
+    )
+    return row["status"] if row else None
+
+
+def mark_expansion(
+    conn,
+    node_id: str,
+    extractor: str,
+    status: str,
+    *,
+    error: str | None = None,
+) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into graph_expansion (node_id, extractor, status, attempts, last_error, updated_at)
+            values (%s, %s, %s, 1, %s, now())
+            on conflict (node_id, extractor) do update set
+              status = excluded.status,
+              attempts = graph_expansion.attempts + 1,
+              last_error = excluded.last_error,
+              updated_at = now()
+            """,
+            (node_id, extractor, status, error),
+        )
+    conn.commit()

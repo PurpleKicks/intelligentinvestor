@@ -37,6 +37,7 @@ def _open_edges(conn) -> list[dict]:
         select edge_id, src_node_id, dst_node_id, relation, criticality, confidence, status
           from graph_edges
          where valid_to is null
+           and status = 'published'
         """,
     )
 

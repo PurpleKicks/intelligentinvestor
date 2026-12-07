@@ -3,10 +3,15 @@ PY := uv run
 
 TICKERS ?= LLY
 LIMIT ?= 20
+ROOTS ?= anchor_demand:imaging_mri
+DEPTH ?= 6
+MAX_NODES ?= 200
+REVIEW_LIMIT ?= 30
 
 .PHONY: help setup db-up db-down db-wait migrate reset universe universe-report \
         ingest-sec ingest-healthcare ingest-fred prices regime pilot phase1 \
-        graph-seed graph-compute graph report test lint fmt doctor
+        graph-seed graph-compute graph extract extract-report graph-review \
+        report test lint fmt doctor
 
 help:
 	@echo "setup              install python deps"
@@ -24,6 +29,9 @@ help:
 	@echo "graph-seed         load hand-authored chain templates (config/graph/)"
 	@echo "graph-compute      traverse chains and score chokepoints"
 	@echo "graph              graph-seed + graph-compute + report"
+	@echo "extract            ROOTS='...' recursive USGS/openFDA/SEC expansion"
+	@echo "extract-report     extraction coverage and stop reasons"
+	@echo "graph-review       list hypothesis edges awaiting review"
 	@echo "test / lint / fmt  quality gates"
 	@echo "doctor             check DB, dirs, SEC, FRED"
 
@@ -80,6 +88,15 @@ graph-compute:
 
 graph: graph-seed graph-compute
 	$(PY) ii graph report
+
+extract:
+	$(PY) ii extract run $(ROOTS) --max-depth $(DEPTH) --max-nodes $(MAX_NODES)
+
+extract-report:
+	$(PY) ii extract report
+
+graph-review:
+	$(PY) ii graph review --limit $(REVIEW_LIMIT)
 
 test:
 	$(PY) pytest

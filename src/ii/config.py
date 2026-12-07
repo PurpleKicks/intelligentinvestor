@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     ollama_host: str = "http://localhost:11434"
     llm_provider_order: str = "gemini,openrouter,groq,ollama"
+    gemini_model: str = "gemini-2.5-flash"
+    openrouter_model: str = "google/gemini-2.5-flash"
+    groq_model: str = "llama-3.3-70b-versatile"
+    ollama_model: str = "gemma3:4b"
 
     log_level: str = "INFO"
 

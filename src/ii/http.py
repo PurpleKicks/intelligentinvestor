@@ -142,6 +142,38 @@ class HttpClient:
         response = self.get(url, **kwargs)  # type: ignore[arg-type]
         return response.text
 
+    def post_json(
+        self,
+        url: str,
+        payload: dict[str, object],
+        *,
+        headers: dict[str, str] | None = None,
+    ) -> object:
+        """POST JSON with the same retry policy as GET. Used by optional LLM providers."""
+        host = urlparse(url).netloc
+        merged = {"Accept": "application/json", **(headers or {})}
+        last_error: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            self.limiter.wait(host)
+            try:
+                response = self._client.post(url, json=payload, headers=merged)
+            except httpx.TransportError as exc:
+                last_error = exc
+                if attempt >= self.max_retries:
+                    raise
+                self._sleep_backoff(attempt, None)
+                continue
+
+            if response.status_code < 400:
+                return response.json()
+            if response.status_code in RETRYABLE_STATUS and attempt < self.max_retries:
+                self._sleep_backoff(attempt, _retry_after_seconds(response))
+                last_error = HttpError(url, response.status_code)
+                continue
+            preview = response.text[:300].replace("\n", " ")
+            raise HttpError(url, response.status_code, preview)
+        raise HttpError(url, 0, f"exhausted retries: {last_error}")
+
 
 def _retry_after_seconds(response: httpx.Response) -> float | None:
     value = response.headers.get("Retry-After")

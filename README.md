@@ -11,11 +11,12 @@ engineering design lives in `docs/`, starting with `docs/README.md`.
 
 ## Status
 
-Phase 0 is complete and runs locally: local Postgres, immutable raw zone, SEC + FRED ingestion,
-universe mapping, provenance and tests. See `docs/10-implementation-status.md`.
+Phase 0, Phase 1 and the Phase 3 graph/extraction first cut run locally: local Postgres,
+immutable raw zone, SEC + FRED ingestion, universe mapping, regime model, recursive
+USGS/openFDA/SEC extraction, review queue and tests. See `docs/10-implementation-status.md`.
 
-Current coverage: 900 seed names → 98 in-vertical → 20 piloted companies with 532k XBRL facts and
-62k macro observations.
+Current coverage: 900 seed names → 98 in-vertical → 20 piloted companies with 532k XBRL facts,
+62k macro observations, four supply chains, 27 mineral facts and 90 published graph edges.
 
 ## Quick start
 
@@ -29,6 +30,12 @@ make universe                 # parse + map data/universe/USmarkcapCompanies.csv
 make universe-report
 make ingest-healthcare        # top 20 in-vertical names
 make ingest-fred
+make prices
+make regime
+make graph                    # seed chains, compute chokepoints, report
+make extract ROOTS=anchor_demand:imaging_mri
+make extract-report
+make graph-review
 make test
 ```
 
