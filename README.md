@@ -11,12 +11,15 @@ engineering design lives in `docs/`, starting with `docs/README.md`.
 
 ## Status
 
-Phase 0, Phase 1 and the Phase 3 graph/extraction first cut run locally: local Postgres,
-immutable raw zone, SEC + FRED ingestion, universe mapping, regime model, recursive
-USGS/openFDA/SEC extraction, review queue and tests. See `docs/10-implementation-status.md`.
+Phase 0, Phase 1, Phase 2 and the Phase 3 graph/extraction first cut run locally: local Postgres,
+immutable raw zone, SEC + FRED + price ingestion, universe mapping, normalized point-in-time
+fundamentals, peer sets, valuation preview, regime model, recursive USGS/openFDA/SEC extraction,
+10-Q parsing, review queue, read-only API, results dashboard and tests. See
+`docs/10-implementation-status.md`.
 
-Current coverage: 900 seed names → 98 in-vertical → 20 piloted companies with 532k XBRL facts,
-62k macro observations, four supply chains, 27 mineral facts and 90 published graph edges.
+Current coverage: 900 seed names → 98 in-vertical → 98 companies with 532k XBRL facts, 228k
+normalized fundamental rows, 445k daily price rows, 62k macro observations, four supply chains,
+27 mineral facts and 93 published graph edges plus a 42-edge SEC review queue.
 
 ## Quick start
 
@@ -28,14 +31,19 @@ make migrate
 
 make universe                 # parse + map data/universe/USmarkcapCompanies.csv
 make universe-report
-make ingest-healthcare        # top 20 in-vertical names
+make ingest-healthcare LIMIT=98
 make ingest-fred
 make prices
+make prices-companies
 make regime
+make fundamentals             # normalize + peers + valuation preview
+make fundamentals-report
 make graph                    # seed chains, compute chokepoints, report
 make extract ROOTS=anchor_demand:imaging_mri
 make extract-report
 make graph-review
+make api                      # http://localhost:8000/api/health
+make ui                       # http://localhost:5678/results
 make test
 ```
 
@@ -45,14 +53,14 @@ used only as an input, and its scraped prices are never published.
 ## Layout
 
 ```
-src/ii/            pipelines and CLI
-config/            reviewable universe + FRED series config
+src/ii/            pipelines, API and CLI
+config/            universe, fundamentals, FRED and graph config
 sql/               append-only migrations
 infra/             local docker compose
 data/              gitignored raw/normalized/universe data
 docs/              design + methodology + phase plan
 tests/             unit and DB integration tests
-frontend/          legacy sketch, to be replaced at launch
+frontend/          Next.js results dashboard (`/results`); legacy home sketch preserved
 ```
 
 ## Guardrails

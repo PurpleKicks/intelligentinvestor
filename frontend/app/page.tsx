@@ -9,6 +9,11 @@ export default function Home() {
       <div className="fullpagecontainer">
         <Navbar/>
         <Hero/>
+        <p style={{ marginTop: "1.5rem", fontSize: "14px" }}>
+          <a href="/results" style={{ color: "#2563EB", fontWeight: 600 }}>
+            View the live results dashboard →
+          </a>
+        </p>
       </div>
       
     </div>

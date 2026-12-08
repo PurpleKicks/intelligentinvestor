@@ -94,6 +94,14 @@ Acceptance tests:
 
 Exit gate: a valuation can be computed for any commercial-stage name without manual cleanup.
 
+**Status (2026-12-08):** first cut complete. 98/98 names have CIK, prices, archetype and peers;
+96/98 have three years of annual facts. `company_fundamental`, `peer_set` and `company_valuation`
+are populated; `uv run ii fundamentals report` prints coverage. Revenue/NI/cash/debt traceability
+is available with `uv run ii fundamentals verify --tickers ...`. Peer sets meet the ≥5 member rule
+for all 98 names (67 archetype+size, 18 archetype, 13 vertical fallback). Split/dividend adjustment
+is stored from yfinance `actions=True` in `price_action`; a reference comparison for five names is
+still a manual check. The stage-aware valuation engine remains Phase 4.
+
 ---
 
 ## Phase 3 — Deep graph v1 and chokepoints (4–6 weeks; the long pole)

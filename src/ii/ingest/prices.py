@@ -39,7 +39,16 @@ def _normalise(frame: pd.DataFrame) -> pd.DataFrame:
         index = index.tz_localize(None)
     frame.index = index.normalize()
     frame = frame[~frame.index.duplicated(keep="last")].sort_index()
-    for column in ("open", "high", "low", "close", "adj_close", "volume"):
+    for column in (
+        "open",
+        "high",
+        "low",
+        "close",
+        "adj_close",
+        "volume",
+        "dividends",
+        "stock_splits",
+    ):
         if column not in frame.columns:
             frame[column] = pd.NA
     frame["adj_close"] = frame["adj_close"].fillna(frame["close"])
@@ -69,6 +78,18 @@ def _rows(frame: pd.DataFrame, symbol: str) -> list[tuple]:
     return rows
 
 
+def _actions(frame: pd.DataFrame, symbol: str) -> list[tuple]:
+    """Return dividend and split rows from a yfinance frame."""
+    rows: list[tuple] = []
+    for moment, row in frame.iterrows():
+        for column, action_type in (("dividends", "dividend"), ("stock_splits", "split")):
+            value = row.get(column)
+            if value is None or pd.isna(value) or float(value) == 0:
+                continue
+            rows.append((symbol, moment.date(), action_type, float(value)))
+    return rows
+
+
 def ingest_symbol(
     conn,
     symbol: str,
@@ -83,7 +104,7 @@ def ingest_symbol(
         start=start.isoformat(),
         end=end.isoformat(),
         auto_adjust=False,
-        actions=False,
+        actions=True,
         progress=False,
         threads=False,
     )
@@ -122,11 +143,37 @@ def ingest_symbol(
             """,
             rows,
         )
+    actions = _actions(frame, symbol)
+    if actions:
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                insert into price_action (symbol, date, action_type, value)
+                values (%s, %s, %s, %s)
+                on conflict (symbol, date, action_type) do update set
+                  value = excluded.value,
+                  retrieved_at = now()
+                """,
+                actions,
+            )
     conn.commit()
     if handle:
-        handle.add_rows(len(rows))
-    log.info("prices %s: %d rows, %s..%s", symbol, len(rows), rows[0][1], rows[-1][1])
-    return {"symbol": symbol, "rows": len(rows), "start": str(rows[0][1]), "end": str(rows[-1][1])}
+        handle.add_rows(len(rows) + len(actions))
+    log.info(
+        "prices %s: %d rows, %d actions, %s..%s",
+        symbol,
+        len(rows),
+        len(actions),
+        rows[0][1],
+        rows[-1][1],
+    )
+    return {
+        "symbol": symbol,
+        "rows": len(rows),
+        "actions": len(actions),
+        "start": str(rows[0][1]),
+        "end": str(rows[-1][1]),
+    }
 
 
 def ingest_symbols(

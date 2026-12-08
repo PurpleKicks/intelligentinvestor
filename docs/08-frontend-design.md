@@ -234,6 +234,16 @@ sparklines. Avoid heavy chart bundles on the home page.
 
 ## 10. What to do with the existing `frontend/`
 
-Replace it. The current sketch (Comic Sans brand, hardcoded hero, empty tab component) is not a
-foundation. Keep the idea of small primitives (`elements/`), rebuild in `apps/web/` with the
-tokens above. Do not carry over the hardcoded data or the inline styles.
+The first cut keeps the existing home sketch and adds `/results` as a self-contained dashboard
+built on the tokens above. Replacing the whole sketch is still the launch plan, but it is deferred
+so the working results layer can be reviewed first. Do not carry the hardcoded hero data into the
+launch UI.
+
+Implemented in the first cut:
+
+- FastAPI read endpoints under `/api/*`, no request-time model or LLM;
+- `/results`: coverage strip, regime probabilities, peer-multiple gaps, chain cards with
+  chokepoints, and the SEC review queue;
+- server-rendered data fetch with an explicit "start the API" empty state;
+- horizontal-scroll table fallback on narrow screens.
+

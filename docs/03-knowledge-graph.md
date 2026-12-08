@@ -34,7 +34,9 @@ Requirements from `Documentation.md`:
 | `trial` / `patent` | NCT..., US patents | phase, status, expiry |
 
 Node ids are stable, human-readable slugs (`material:niobium`) plus a UUID. Renames are aliases,
-never new ids.
+never new ids. A discovered `component:` node is promoted to `material:` only after an exact USGS
+commodity match; edges, mineral facts and expansion state move with it, and `promoted_from` keeps
+the old id for auditing.
 
 ## 3. Edge model
 

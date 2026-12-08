@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash"
     openrouter_model: str = "google/gemini-2.5-flash"
     groq_model: str = "llama-3.3-70b-versatile"
-    ollama_model: str = "gemma3:4b"
+    ollama_model: str = "gemma4:e2b"
 
     log_level: str = "INFO"
 

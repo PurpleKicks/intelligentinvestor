@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import __version__, db
+from . import __version__, db, fundamentals, peers, valuation
 from .config import get_settings
 from .extract import engine as extract_engine
 from .extract import report as extract_report
@@ -280,19 +280,36 @@ def cmd_ingest_fred(args: argparse.Namespace) -> int:
 
 def cmd_prices_ingest(args: argparse.Namespace) -> int:
     config = prices.load_price_config()
-    symbols = [s.upper() for s in (args.symbols or list(config["symbols"]))]
-    unknown = [s for s in symbols if s not in config["symbols"]]
-    if unknown:
-        print(f"unknown symbols: {', '.join(unknown)}", file=sys.stderr)
-        return 2
-
     conn = db.connect()
     try:
+        if args.companies:
+            rows = db.fetch_all(
+                conn,
+                """
+                select c.ticker, max(s.market_cap_usd) as market_cap_usd
+                  from company c
+                  join universe_mapping u on u.cik = c.cik
+                  left join universe_seed s on s.seed_id = u.seed_id
+                 where u.in_vertical and c.ticker is not null
+                 group by c.ticker
+                 order by market_cap_usd desc nulls last, c.ticker
+                 limit %s
+                """,
+                (args.limit,),
+            )
+            symbols = [row["ticker"].upper() for row in rows]
+        else:
+            symbols = [s.upper() for s in (args.symbols or list(config["symbols"]))]
+            unknown = [s for s in symbols if s not in config["symbols"]]
+            if unknown:
+                print(f"unknown symbols: {', '.join(unknown)}", file=sys.stderr)
+                return 2
+
         with record_run(
             conn,
             source="yfinance",
             dataset="prices",
-            params={"symbols": symbols},
+            params={"symbols": symbols, "companies": bool(args.companies)},
         ) as handle:
             results = prices.ingest_symbols(conn, symbols, handle=handle)
             handle.note(symbols=len(results))
@@ -300,7 +317,181 @@ def cmd_prices_ingest(args: argparse.Namespace) -> int:
         conn.close()
 
     print("\nprice ingest")
-    _print_table(results, ["symbol", "rows", "start", "end"])
+    _print_table(results, ["symbol", "rows", "actions", "start", "end"])
+    return 0
+
+
+def cmd_fundamentals_normalize(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        with record_run(
+            conn,
+            source="fundamentals",
+            dataset="normalize",
+            params={"tickers": args.tickers, "as_of": args.as_of},
+        ) as handle:
+            ciks = None
+            if args.tickers:
+                rows = db.fetch_all(
+                    conn,
+                    "select cik from company where ticker = any(%s)",
+                    ([ticker.upper() for ticker in args.tickers],),
+                )
+                ciks = [row["cik"] for row in rows]
+                if not ciks:
+                    print("no matching companies", file=sys.stderr)
+                    return 2
+            stats = fundamentals.normalize(conn, ciks=ciks)
+            handle.add_rows(stats["rows"])
+            handle.note(**stats)
+    finally:
+        conn.close()
+
+    print("\nfundamentals normalize")
+    _print_counts(
+        "summary",
+        {"companies": stats["companies"], "facts_scanned": stats["facts_scanned"], "rows": stats["rows"]},
+    )
+    _print_table(
+        [{"metric": key, "rows": value} for key, value in stats["by_metric"].items()],
+        ["metric", "rows"],
+    )
+    return 0
+
+
+def cmd_fundamentals_peers(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        stats = peers.build(conn, as_of=date.fromisoformat(args.as_of) if args.as_of else None)
+    finally:
+        conn.close()
+    print("\npeer sets")
+    _print_counts("summary", {"companies": stats["companies"], "members": stats["members"]})
+    _print_table(
+        [{"method": key, "companies": value} for key, value in stats["methods"].items()],
+        ["method", "companies"],
+    )
+    return 0
+
+
+def cmd_fundamentals_value(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        stats = valuation.build(
+            conn, as_of=date.fromisoformat(args.as_of) if args.as_of else None
+        )
+    finally:
+        conn.close()
+    print("\nvaluation preview")
+    _print_counts(
+        "summary",
+        {
+            "companies": stats["companies"],
+            "evaluated": stats["evaluated"],
+            "with_fair_value": stats["with_fair_value"],
+        },
+    )
+    return 0
+
+
+def cmd_fundamentals_verify(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        rows = fundamentals.verification(
+            conn,
+            tickers=[ticker.upper() for ticker in args.tickers] if args.tickers else None,
+            as_of=date.fromisoformat(args.as_of) if args.as_of else None,
+        )
+    finally:
+        conn.close()
+    print(f"\nfundamentals verification ({len(rows)} rows)")
+    _print_table(
+        [
+            {
+                "ticker": row["ticker"],
+                "metric": row["metric"],
+                "value": row["value"],
+                "period": row["period_end"],
+                "type": row["period_type"],
+                "form": row["form"],
+                "filed": row["filed_at"],
+                "tag": row["source_tag"],
+            }
+            for row in rows
+        ],
+        ["ticker", "metric", "value", "period", "type", "form", "filed", "tag"],
+    )
+    return 0
+
+
+def cmd_fundamentals_report(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        report = fundamentals.coverage(
+            conn, as_of=date.fromisoformat(args.as_of) if args.as_of else None
+        )
+    finally:
+        conn.close()
+    total = report["total"]
+    print(f"\nPhase 2 coverage as of {report['as_of'] or 'latest'}")
+    _print_counts(
+        "total",
+        {
+            "companies": total["companies"],
+            "fundamentals": total["fundamentals"],
+            "3y facts": total["three_year_facts"],
+            "prices": total["prices"],
+            "peers": total["peers"],
+            "valuation": total["valuation"],
+        },
+    )
+    print("\nby archetype")
+    _print_table(
+        [
+            {
+                **row,
+                "fundamentals_pct": f"{100 * row['fundamentals'] / row['companies']:.0f}%",
+                "prices_pct": f"{100 * row['prices'] / row['companies']:.0f}%",
+            }
+            for row in report["by_archetype"]
+        ],
+        [
+            "archetype",
+            "companies",
+            "fundamentals",
+            "three_year_facts",
+            "prices",
+            "peers",
+            "valuation",
+            "fundamentals_pct",
+            "prices_pct",
+        ],
+    )
+    return 0
+
+
+def cmd_fundamentals_build(args: argparse.Namespace) -> int:
+    as_of = date.fromisoformat(args.as_of) if args.as_of else None
+    conn = db.connect()
+    try:
+        with record_run(
+            conn,
+            source="fundamentals",
+            dataset="build",
+            params={"as_of": args.as_of},
+        ) as handle:
+            normalized = fundamentals.normalize(conn)
+            peer_stats = peers.build(conn, as_of=as_of)
+            value_stats = valuation.build(conn, as_of=as_of)
+            handle.add_rows(normalized["rows"] + value_stats["companies"])
+            handle.note(normalized=normalized, peers=peer_stats, valuation=value_stats)
+    finally:
+        conn.close()
+    print(
+        f"\nfundamentals: {normalized['companies']} companies, {normalized['rows']} normalized facts\n"
+        f"peers: {peer_stats['companies']} sets, {peer_stats['members']} members\n"
+        f"valuation: {value_stats['with_fair_value']}/{value_stats['companies']} with a fair value"
+    )
     return 0
 
 
@@ -818,9 +1009,50 @@ def build_parser() -> argparse.ArgumentParser:
     fred_parser.add_argument("--series", nargs="*", help="subset of series ids from config")
     fred_parser.set_defaults(func=cmd_ingest_fred)
 
-    prices_parser = ingest_sub.add_parser("prices", help="daily ETF prices via yfinance")
+    prices_parser = ingest_sub.add_parser("prices", help="daily prices via yfinance")
     prices_parser.add_argument("--symbols", nargs="*", help="subset of config symbols")
+    prices_parser.add_argument(
+        "--companies",
+        action="store_true",
+        help="ingest in-vertical company tickers instead of the configured ETFs",
+    )
+    prices_parser.add_argument("--limit", type=int, default=200, help="company limit")
     prices_parser.set_defaults(func=cmd_prices_ingest)
+
+    fundamentals_parser = sub.add_parser("fundamentals", help="Phase 2 fundamentals and peers")
+    fundamentals_sub = fundamentals_parser.add_subparsers(
+        dest="fundamentals_command", required=True
+    )
+    normalize = fundamentals_sub.add_parser(
+        "normalize", help="map XBRL facts to the curated fundamental metrics"
+    )
+    normalize.add_argument("--tickers", nargs="*", help="subset of tickers")
+    normalize.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    normalize.set_defaults(func=cmd_fundamentals_normalize)
+    peer_parser = fundamentals_sub.add_parser("peers", help="build peer sets")
+    peer_parser.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    peer_parser.set_defaults(func=cmd_fundamentals_peers)
+    value_parser = fundamentals_sub.add_parser(
+        "value", help="peer-multiple valuation preview (Phase 2, not Phase 4)"
+    )
+    value_parser.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    value_parser.set_defaults(func=cmd_fundamentals_value)
+    build = fundamentals_sub.add_parser(
+        "build", help="normalize + peers + valuation preview"
+    )
+    build.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    build.set_defaults(func=cmd_fundamentals_build)
+    fundamentals_report = fundamentals_sub.add_parser(
+        "report", help="coverage by archetype and data type"
+    )
+    fundamentals_report.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    fundamentals_report.set_defaults(func=cmd_fundamentals_report)
+    verify = fundamentals_sub.add_parser(
+        "verify", help="show the source filing row behind headline fundamentals"
+    )
+    verify.add_argument("--tickers", nargs="*", help="subset of tickers")
+    verify.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    verify.set_defaults(func=cmd_fundamentals_verify)
 
     regime_parser = sub.add_parser("regime", help="market/sector regime model")
     regime_sub = regime_parser.add_subparsers(dest="regime_command", required=True)

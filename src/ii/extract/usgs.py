@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 INDEX_URL = "https://pubs.usgs.gov/periodicals/mcs{year}/"
 PDF_URL = "https://pubs.usgs.gov/periodicals/mcs{year}/mcs{year}-{commodity}.pdf"
 DEFAULT_YEAR = 2026
+_INDEX_CACHE: dict[int, dict[str, str]] = {}
 
 _VALUE = r"(?:[eErRpP]?[\d,]+|W|NA|\u2014|\u2013|\u2212|-|>[\d,]+)"
 _ROW_RE = re.compile(
@@ -62,6 +63,28 @@ def resolve_commodity(node_id: str, properties: dict[str, Any], available: dict[
         return suffix
     matches = [slug for slug in available if slug.startswith(suffix) or suffix.startswith(slug)]
     return matches[0] if len(matches) == 1 else None
+
+
+def commodity_index(client: HttpClient, year: int) -> dict[str, str]:
+    """Fetch and cache the USGS commodity index for one run."""
+    if year not in _INDEX_CACHE:
+        html = client.get_text(INDEX_URL.format(year=year))
+        _INDEX_CACHE[year] = parse_commodity_index(html, year)
+    return _INDEX_CACHE[year]
+
+
+def match_component(node: dict[str, Any], available: dict[str, str]) -> str | None:
+    """Return the USGS commodity for a component node, if one exists.
+
+    SEC text frequently discovers a raw material as a generic ``component:``.
+    Promotion is evidence-driven: it happens only when USGS publishes a commodity
+    page for that exact name. No hand-maintained allowlist is used.
+    """
+    if node.get("node_type") != "component":
+        return None
+    return resolve_commodity(
+        node["node_id"], dict(node.get("properties") or {}), available
+    )
 
 
 _YEAR_LINE = re.compile(r"^(?P<years>(?:20\d{2}e?\s*)+)(?P<rest>.*)$")
@@ -352,8 +375,7 @@ def extract(
     if node["node_type"] != "material":
         return ExtractionResult("usgs", node_id, skipped="not a material node")
 
-    index_html = client.get_text(INDEX_URL.format(year=year))
-    available = parse_commodity_index(index_html, year)
+    available = commodity_index(client, year)
     commodity = resolve_commodity(node_id, dict(node["properties"]), available)
     if not commodity:
         return ExtractionResult("usgs", node_id, skipped="no matching USGS commodity")

@@ -80,6 +80,20 @@ archetype_hints:
     - ASND
     - HALO
     - INSM
+    - ELAN
+    - RPRX
+    - ARWR
+    - BBIO
+    - BNTX
+  late_clinical_biotech:
+    - PTGX
+    - ROIV
+    - CYTK
+    - KYMR
+    - RVMD
+    - SYRE
+    - PRAX
+    - PCVX
   life_science_tools:
     - TMO
     - DHR
@@ -122,6 +136,7 @@ archetype_hints:
     - NTRA
     - GH
     - IDXX
+    - CAI
 
 # Market-cap buckets (USD). Keep in sync with docs/02.
 market_cap_buckets:

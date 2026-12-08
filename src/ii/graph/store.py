@@ -213,6 +213,99 @@ def merge_node_properties(conn, node_id: str, properties: dict[str, Any]) -> Non
     conn.commit()
 
 
+def promote_node(
+    conn,
+    old_id: str,
+    new_id: str,
+    *,
+    node_type: str,
+    properties: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Move a node to a more specific id/type, preserving every edge.
+
+    Used when a deterministic source (USGS) proves that a generic component is a
+    raw material. The operation is transactional: create/merge the target, repoint
+    edges, move expansion state, then delete the old node. Edge ids do not change,
+    so chain membership and evidence survive the rename.
+    """
+    if node_type not in NODE_TYPES:
+        raise ValueError(f"unknown node_type {node_type!r}")
+    old = get_node(conn, old_id)
+    if old is None:
+        return None
+    if old_id == new_id:
+        merge_node_properties(conn, old_id, {**(properties or {}), "node_type": node_type})
+        with conn.cursor() as cur:
+            cur.execute(
+                "update graph_nodes set node_type = %s, updated_at = now() where node_id = %s",
+                (node_type, old_id),
+            )
+        conn.commit()
+        return get_node(conn, old_id)
+
+    merged_props = {**dict(old.get("properties") or {}), **(properties or {})}
+    merged_props["promoted_from"] = old_id
+    with conn.transaction():
+        existing = get_node(conn, new_id)
+        if existing:
+            merged_props = {**dict(existing.get("properties") or {}), **merged_props}
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    update graph_nodes
+                       set node_type = %s, label = %s, properties = %s, active = true,
+                           updated_at = now()
+                     where node_id = %s
+                    """,
+                    (node_type, old["label"], Jsonb(merged_props), new_id),
+                )
+        else:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    insert into graph_nodes (node_id, node_type, label, properties, active)
+                    values (%s, %s, %s, %s, true)
+                    """,
+                    (new_id, node_type, old["label"], Jsonb(merged_props)),
+                )
+
+        with conn.cursor() as cur:
+            cur.execute(
+                "update graph_edges set src_node_id = %s where src_node_id = %s",
+                (new_id, old_id),
+            )
+            cur.execute(
+                "update graph_edges set dst_node_id = %s where dst_node_id = %s",
+                (new_id, old_id),
+            )
+            cur.execute(
+                "update graph_mineral_fact set material_node_id = %s where material_node_id = %s",
+                (new_id, old_id),
+            )
+            cur.execute("delete from graph_chokepoint where node_id = %s", (old_id,))
+            cur.execute(
+                """
+                insert into graph_expansion
+                  (node_id, extractor, status, attempts, last_error, updated_at)
+                select %s, extractor, status, attempts, last_error, updated_at
+                  from graph_expansion where node_id = %s
+                on conflict (node_id, extractor) do update set
+                  status = case
+                    when graph_expansion.status = 'done' then graph_expansion.status
+                    else excluded.status
+                  end,
+                  attempts = greatest(graph_expansion.attempts, excluded.attempts),
+                  last_error = coalesce(excluded.last_error, graph_expansion.last_error),
+                  updated_at = now()
+                """,
+                (new_id, old_id),
+            )
+            cur.execute("delete from graph_expansion where node_id = %s", (old_id,))
+            cur.execute("delete from graph_nodes where node_id = %s", (old_id,))
+    conn.commit()
+    return get_node(conn, new_id)
+
+
 
 def edge_exists(conn, src: str, dst: str, relation: str) -> bool:
     row = db.fetch_one(

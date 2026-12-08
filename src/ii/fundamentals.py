@@ -1,0 +1,530 @@
+"""Phase 2 fundamentals: curated XBRL tags, point-in-time snapshots and coverage.
+
+The raw ``fact`` table deliberately keeps every XBRL tag. This module applies a
+small, reviewable allowlist from ``config/fundamentals.yaml`` and writes one
+``company_fundamental`` row per (fact, metric). Every filed_at version is kept, so
+a snapshot at date T only sees what was filed by T.
+
+10-K, 20-F, 40-F and 10-Q facts all flow through the same path. Quarterly values
+are not annualized into the annual series; they are labelled as quarter/ytd, and
+the snapshot reports the latest quarter alongside the TTM/annual figure.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections import defaultdict
+from datetime import date
+from typing import Any
+
+import yaml
+
+from . import db
+from .config import get_settings
+
+log = logging.getLogger(__name__)
+
+SENTINEL = date(1, 1, 1)
+MIN_FACT_YEARS = 3
+
+
+def load_config() -> dict[str, Any]:
+    path = get_settings().config_dir / "fundamentals.yaml"
+    return yaml.safe_load(path.read_text())
+
+
+def _tag_pairs(config: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Return (taxonomy, tag, metric) in priority order."""
+    pairs: list[tuple[str, str, str]] = []
+    for metric, spec in config["metrics"].items():
+        for item in spec["tags"]:
+            pairs.append((str(item["taxonomy"]), str(item["tag"]), metric))
+    return pairs
+
+
+def classify_period(start: date | None, end: date) -> str:
+    if not start or start == SENTINEL:
+        return "instant"
+    days = (end - start).days
+    if 330 <= days <= 400:
+        return "annual"
+    if days <= 110:
+        return "quarter"
+    return "ytd"
+
+
+def normalize(
+    conn,
+    *,
+    ciks: list[str] | None = None,
+    config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Rebuild the curated fundamental rows for the selected companies.
+
+    This is a derived table, so a rebuild is idempotent. The source ``fact`` table
+    is never modified.
+    """
+    config = config or load_config()
+    pairs = _tag_pairs(config)
+    taxonomy_for = {(taxonomy, tag): metric for taxonomy, tag, metric in pairs}
+    priority = {
+        (taxonomy, tag): index
+        for index, (taxonomy, tag, _) in enumerate(pairs)
+    }
+    unit_for = {metric: str(spec["unit"]) for metric, spec in config["metrics"].items()}
+
+    where = "where (f.taxonomy || '|' || f.tag) = any(%s)"
+    params: list[Any] = [[f"{taxonomy}|{tag}" for taxonomy, tag, _ in pairs]]
+    if ciks:
+        where += " and f.cik = any(%s)"
+        params.append(ciks)
+    else:
+        where += " and exists (select 1 from company c where c.cik = f.cik)"
+
+    rows = db.fetch_all(
+        conn,
+        f"""
+        select f.fact_id, f.cik, f.taxonomy, f.tag, f.unit, f.value,
+               f.period_start, f.period_end, f.filed_at, f.form,
+               f.fiscal_year, f.fiscal_period
+          from fact f
+          {where}
+         order by f.cik, f.period_end, f.filed_at
+        """,
+        tuple(params),
+    )
+
+    # One row per (cik, metric, period, filed_at): the highest-priority tag wins.
+    # Different filed_at values are preserved as restatement history.
+    chosen: dict[tuple[str, str, date, date, date], dict[str, Any]] = {}
+    for row in rows:
+        metric = taxonomy_for.get((row["taxonomy"], row["tag"]))
+        if not metric:
+            continue
+        unit = unit_for.get(metric)
+        if unit and row["unit"] != unit and not (
+            metric in {"eps_diluted", "shares_diluted"} and row["unit"] == "shares"
+        ):
+            continue
+        end = row["period_end"] if row["period_end"] != SENTINEL else row["filed_at"]
+        start = None if row["period_start"] == SENTINEL else row["period_start"]
+        key = (row["cik"], metric, start or SENTINEL, end, row["filed_at"])
+        rank = priority[(row["taxonomy"], row["tag"])]
+        existing = chosen.get(key)
+        if existing is None or rank < existing["rank"]:
+            chosen[key] = {**row, "rank": rank, "metric": metric, "start": start, "end": end}
+
+    target_ciks = ciks or sorted({row["cik"] for row in rows})
+    if target_ciks:
+        with conn.cursor() as cur:
+            cur.execute("delete from company_fundamental where cik = any(%s)", (target_ciks,))
+        conn.commit()
+
+    payload = []
+    for item in chosen.values():
+        payload.append(
+            (
+                item["cik"],
+                item["fact_id"],
+                item["metric"],
+                item["value"],
+                item["unit"],
+                item["start"],
+                item["end"],
+                classify_period(item["start"], item["end"]),
+                item["fiscal_year"],
+                item["fiscal_period"],
+                item["form"],
+                item["filed_at"],
+                item["tag"],
+            )
+        )
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            insert into company_fundamental
+              (cik, fact_id, metric, value, unit, period_start, period_end,
+               period_type, fiscal_year, fiscal_period, form, filed_at, source_tag)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            on conflict (fact_id, metric) do update set
+              value = excluded.value,
+              period_type = excluded.period_type,
+              source_tag = excluded.source_tag
+            """,
+            payload,
+        )
+    conn.commit()
+    return {
+        "companies": len(target_ciks),
+        "facts_scanned": len(rows),
+        "rows": len(payload),
+        "by_metric": dict(
+            sorted(
+                {
+                    metric: sum(1 for p in payload if p[2] == metric)
+                    for metric in config["metrics"]
+                }.items()
+            )
+        ),
+    }
+
+
+# ---------------------------------------------------------------- snapshots
+
+
+def _latest(rows: list[dict[str, Any]], period_type: str | None = None) -> dict[str, Any] | None:
+    selected = [row for row in rows if period_type is None or row["period_type"] == period_type]
+    if not selected:
+        return None
+    return max(selected, key=lambda row: (row["period_end"], row["filed_at"]))
+
+
+def _distinct_periods(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Latest filing for each period_end."""
+    by_period: dict[date, dict[str, Any]] = {}
+    for row in rows:
+        current = by_period.get(row["period_end"])
+        if current is None or row["filed_at"] > current["filed_at"]:
+            by_period[row["period_end"]] = row
+    return sorted(by_period.values(), key=lambda row: row["period_end"], reverse=True)
+
+
+def _number(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _ttm(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any] | None]:
+    periods = _distinct_periods(rows)
+    quarters = [row for row in periods if row["period_type"] == "quarter"][:4]
+    if len(quarters) == 4:
+        return sum(float(row["value"]) for row in quarters), quarters[0]
+    annual = next((row for row in periods if row["period_type"] == "annual"), None)
+    if annual:
+        return float(annual["value"]), annual
+    return None, None
+
+
+def _growth(rows: list[dict[str, Any]]) -> float | None:
+    periods = _distinct_periods(rows)
+    quarters = [row for row in periods if row["period_type"] == "quarter"]
+    if len(quarters) >= 5:
+        newest, year_ago = quarters[0], quarters[4]
+        if float(year_ago["value"]):
+            return float(newest["value"]) / float(year_ago["value"]) - 1.0
+    annual = [row for row in periods if row["period_type"] == "annual"]
+    if len(annual) >= 2 and float(annual[1]["value"]):
+        return float(annual[0]["value"]) / float(annual[1]["value"]) - 1.0
+    return None
+
+
+def _latest_price(conn, ticker: str, as_of: date | None) -> tuple[float | None, date | None]:
+    if not ticker:
+        return None, None
+    row = db.fetch_one(
+        conn,
+        """
+        select date, close, adj_close from prices_daily
+         where symbol = %s and (%s::date is null or date <= %s)
+         order by date desc limit 1
+        """,
+        (ticker.upper(), as_of, as_of),
+    )
+    if not row:
+        return None, None
+    price = _number(row["close"]) or _number(row["adj_close"])
+    return price, row["date"]
+
+
+def _company_snapshot(
+    conn,
+    company: dict[str, Any],
+    rows: list[dict[str, Any]],
+    *,
+    as_of: date | None,
+) -> dict[str, Any]:
+    by_metric: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_metric[row["metric"]].append(row)
+
+    instant = {metric: _latest(values, "instant") for metric, values in by_metric.items()}
+    annual = {metric: _latest(values, "annual") for metric, values in by_metric.items()}
+    quarter = {metric: _latest(values, "quarter") for metric, values in by_metric.items()}
+    ttm: dict[str, float | None] = {}
+    ttm_period: dict[str, Any | None] = {}
+    for metric, values in by_metric.items():
+        ttm[metric], ttm_period[metric] = _ttm(values)
+
+    def instant_value(metric: str) -> float | None:
+        row = instant.get(metric)
+        return _number(row["value"]) if row else None
+
+    def annual_value(metric: str) -> float | None:
+        row = annual.get(metric)
+        return _number(row["value"]) if row else None
+
+    def quarter_value(metric: str) -> float | None:
+        row = quarter.get(metric)
+        return _number(row["value"]) if row else None
+
+    def ttm_value(metric: str) -> float | None:
+        return ttm.get(metric)
+
+    debt_current = instant_value("debt_current")
+    debt_noncurrent = instant_value("debt_noncurrent")
+    total_debt = None
+    if debt_current is not None or debt_noncurrent is not None:
+        total_debt = (debt_current or 0.0) + (debt_noncurrent or 0.0)
+
+    revenue = ttm_value("revenue") or annual_value("revenue")
+    gross_profit = ttm_value("gross_profit") or annual_value("gross_profit")
+    operating_income = ttm_value("operating_income") or annual_value("operating_income")
+    net_income = ttm_value("net_income") or annual_value("net_income")
+    rnd = ttm_value("rnd") or annual_value("rnd")
+    ocf = ttm_value("operating_cash_flow") or annual_value("operating_cash_flow")
+    capex = ttm_value("capex") or annual_value("capex")
+    fcf = ocf - capex if ocf is not None and capex is not None else None
+    eps = ttm_value("eps_diluted") or annual_value("eps_diluted")
+
+    price, price_date = _latest_price(conn, company.get("ticker") or "", as_of)
+    shares = instant_value("shares_outstanding") or ttm_value("shares_diluted")
+    market_cap = price * shares if price is not None and shares else None
+    cash = instant_value("cash")
+    enterprise_value = None
+    if market_cap is not None:
+        enterprise_value = market_cap + (total_debt or 0.0) - (cash or 0.0)
+
+    latest_quarter = _latest(by_metric.get("revenue", []), "quarter")
+    latest_annual = _latest(by_metric.get("revenue", []), "annual")
+    return {
+        "company_id": company["company_id"],
+        "cik": company["cik"],
+        "ticker": company.get("ticker"),
+        "company": company.get("name"),
+        "archetype": company.get("archetype"),
+        "market_cap_bucket": company.get("market_cap_bucket"),
+        "as_of": as_of,
+        "price": price,
+        "price_date": price_date,
+        "shares": shares,
+        "market_cap": market_cap,
+        "cash": cash,
+        "debt_current": debt_current,
+        "debt_noncurrent": debt_noncurrent,
+        "total_debt": total_debt,
+        "enterprise_value": enterprise_value,
+        "revenue": revenue,
+        "revenue_ttm": ttm_value("revenue"),
+        "revenue_annual": annual_value("revenue"),
+        "revenue_quarter": quarter_value("revenue"),
+        "revenue_growth_yoy": _growth(by_metric.get("revenue", [])),
+        "gross_profit": gross_profit,
+        "gross_margin": _ratio(gross_profit, revenue),
+        "operating_income": operating_income,
+        "operating_margin": _ratio(operating_income, revenue),
+        "net_income": net_income,
+        "net_income_ttm": ttm_value("net_income"),
+        "net_margin": _ratio(net_income, revenue),
+        "rnd": rnd,
+        "rnd_intensity": _ratio(rnd, revenue),
+        "operating_cash_flow": ocf,
+        "capex": capex,
+        "fcf": fcf,
+        "eps_diluted": eps,
+        "inventory": instant_value("inventory"),
+        "equity": instant_value("equity"),
+        "assets": instant_value("assets"),
+        "latest_quarter": _period(latest_quarter),
+        "latest_annual": _period(latest_annual),
+        "forms": sorted({row["form"] for row in rows if row.get("form")}),
+        "facts": len(rows),
+    }
+
+
+def _ratio(numerator: float | None, denominator: float | None) -> float | None:
+    if numerator is None or not denominator:
+        return None
+    return numerator / denominator
+
+
+def _period(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not row:
+        return None
+    return {
+        "period_end": row["period_end"],
+        "period_type": row["period_type"],
+        "form": row["form"],
+        "filed_at": row["filed_at"],
+        "value": _number(row["value"]),
+    }
+
+
+def snapshots(
+    conn,
+    *,
+    as_of: date | None = None,
+    ciks: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Return one point-in-time snapshot per in-vertical company."""
+    where = "where u.in_vertical"
+    params: list[Any] = []
+    if ciks:
+        where += " and c.cik = any(%s)"
+        params.append(ciks)
+    companies = db.fetch_all(
+        conn,
+        f"""
+        select distinct c.company_id, c.cik, c.ticker, c.name, c.archetype,
+               c.market_cap_bucket
+          from company c
+          join universe_mapping u on u.cik = c.cik
+          {where}
+         order by c.name
+        """,
+        tuple(params),
+    )
+    if not companies:
+        return []
+    company_ciks = [row["cik"] for row in companies]
+    rows = db.fetch_all(
+        conn,
+        """
+        select cik, metric, value, unit, period_start, period_end, period_type,
+               fiscal_year, fiscal_period, form, filed_at
+          from company_fundamental
+         where cik = any(%s)
+           and (%s::date is null or filed_at <= %s)
+         order by cik, metric, period_end, filed_at
+        """,
+        (company_ciks, as_of, as_of),
+    )
+    by_cik: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_cik[row["cik"]].append(row)
+    return [
+        _company_snapshot(conn, company, by_cik.get(company["cik"], []), as_of=as_of)
+        for company in companies
+    ]
+
+
+# ---------------------------------------------------------------- coverage
+
+
+def verification(
+    conn,
+    *,
+    tickers: list[str] | None = None,
+    as_of: date | None = None,
+) -> list[dict[str, Any]]:
+    """Return the source row behind the headline fundamentals.
+
+    This is the hand-check surface: each row names the XBRL tag, form, period and
+    filing date so a reviewer can open the filing and tie the number out.
+    """
+    metric_types = {
+        "revenue": "annual",
+        "net_income": "annual",
+        "cash": "instant",
+        "debt_current": "instant",
+        "debt_noncurrent": "instant",
+        "shares_outstanding": "instant",
+    }
+    sql = """
+        select distinct on (c.ticker, f.metric)
+               c.ticker, c.name, f.metric, f.value, f.unit, f.period_end,
+               f.period_type, f.form, f.filed_at, f.source_tag
+          from company c
+          join company_fundamental f on f.cik = c.cik
+         where c.ticker is not null
+           and f.metric = any(%s)
+           and f.period_type = any(%s)
+           and (f.form like '10-K%%' or f.form like '10-Q%%'
+                or f.form like '20-F%%' or f.form like '40-F%%')
+           and (%s::date is null or f.filed_at <= %s)
+    """
+    params: list[Any] = [
+        list(metric_types),
+        sorted(set(metric_types.values())),
+        as_of,
+        as_of,
+    ]
+    if tickers:
+        sql += " and c.ticker = any(%s)"
+        params.append([ticker.upper() for ticker in tickers])
+    sql += " order by c.ticker, f.metric, f.period_end desc, f.filed_at desc"
+    rows = db.fetch_all(conn, sql, tuple(params))
+    allowed = {(metric, period): metric for metric, period in metric_types.items()}
+    return [
+        row
+        for row in rows
+        if allowed.get((row["metric"], row["period_type"])) is not None
+    ]
+
+
+def coverage(conn, *, as_of: date | None = None) -> dict[str, Any]:
+    snapshots_by_ticker = {row["ticker"]: row for row in snapshots(conn, as_of=as_of)}
+    rows = db.fetch_all(
+        conn,
+        """
+        select c.ticker, c.name, coalesce(c.archetype, u.archetype_hint, 'pending') as archetype,
+               c.market_cap_bucket,
+               exists (
+                 select 1 from company_fundamental f
+                  where f.cik = c.cik and f.filed_at <= coalesce(%s::date, current_date)
+               ) as has_fundamentals,
+               (select count(distinct date_trunc('year', f.period_end))
+                  from company_fundamental f
+                 where f.cik = c.cik
+                   and f.period_type = 'annual'
+                   and f.filed_at <= coalesce(%s::date, current_date)) as fact_years,
+               exists (
+                 select 1 from prices_daily p
+                  where p.symbol = c.ticker and p.date <= coalesce(%s::date, current_date)
+               ) as has_price,
+               exists (select 1 from peer_set s where s.company_id = c.company_id) as has_peers,
+               exists (select 1 from company_valuation v where v.company_id = c.company_id) as has_valuation
+          from company c
+          join universe_mapping u on u.cik = c.cik
+         where u.in_vertical
+         order by c.name
+        """,
+        (as_of, as_of, as_of),
+    )
+    by_archetype: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        bucket = by_archetype.setdefault(
+            row["archetype"] or "pending",
+            {
+                "archetype": row["archetype"] or "pending",
+                "companies": 0,
+                "fundamentals": 0,
+                "three_year_facts": 0,
+                "prices": 0,
+                "peers": 0,
+                "valuation": 0,
+            },
+        )
+        bucket["companies"] += 1
+        bucket["fundamentals"] += int(row["has_fundamentals"])
+        bucket["three_year_facts"] += int(row["fact_years"] >= MIN_FACT_YEARS)
+        bucket["prices"] += int(row["has_price"])
+        bucket["peers"] += int(row["has_peers"])
+        bucket["valuation"] += int(row["has_valuation"])
+    total = {
+        "companies": len(rows),
+        "fundamentals": sum(1 for row in rows if row["has_fundamentals"]),
+        "three_year_facts": sum(1 for row in rows if row["fact_years"] >= MIN_FACT_YEARS),
+        "prices": sum(1 for row in rows if row["has_price"]),
+        "peers": sum(1 for row in rows if row["has_peers"]),
+        "valuation": sum(1 for row in rows if row["has_valuation"]),
+    }
+    return {
+        "as_of": as_of,
+        "total": total,
+        "by_archetype": sorted(by_archetype.values(), key=lambda item: item["companies"], reverse=True),
+        "companies": [{**row, **snapshots_by_ticker.get(row["ticker"], {})} for row in rows],
+    }

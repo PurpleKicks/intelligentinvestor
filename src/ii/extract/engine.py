@@ -64,6 +64,7 @@ def run(
         "failed": 0,
         "by_extractor": {name: 0 for name in names},
         "discovered": [],
+        "promoted": [],
     }
 
     owns_client = client is None
@@ -80,6 +81,30 @@ def run(
             if not node:
                 log.warning("skipping missing node %s", node_id)
                 continue
+
+            # A generic component is promoted only when a deterministic source
+            # (USGS) publishes the commodity. The node id moves to material:* so
+            # the graph and reports use one vocabulary.
+            if "usgs" in names and node["node_type"] == "component":
+                available = usgs.commodity_index(client, year)
+                commodity = usgs.match_component(node, available)
+                if commodity:
+                    new_id = f"material:{node_id.split(':', 1)[-1]}"
+                    promoted = graph_store.promote_node(
+                        conn,
+                        node_id,
+                        new_id,
+                        node_type="material",
+                        properties={
+                            "usgs_commodity": commodity,
+                            "promotion_source": "usgs",
+                        },
+                    )
+                    if promoted:
+                        stats["promoted"].append({"from": node_id, "to": new_id})
+                        node_id = new_id
+                        node = promoted
+
             stats["processed"] += 1
 
             # Walk the existing published chain regardless of extractor outcome.

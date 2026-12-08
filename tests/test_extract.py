@@ -267,6 +267,54 @@ def test_extract_input_phrases_finds_sole_source_language() -> None:
     assert phrases["cobalt"] is True
 
 
+def test_select_sections_supports_10q_mda_and_part_ii() -> None:
+    text = (
+        "Part I Item 1. Financial Statements Revenue was $10 million. "
+        "Item 2. Management's Discussion and Analysis We depend on a sole source supplier "
+        "for high-purity quartz. "
+        "Item 3. Quantitative and Qualitative Disclosures About Market Risk Rates moved. "
+        "Part II Item 1A. Risk Factors We rely on one supplier for cobalt. "
+        "Item 6. Exhibits Exhibit 10.1"
+    )
+    section = sec_text.select_sections(text, form="10-Q")
+    assert "sole source supplier for high-purity quartz" in section
+    assert "rely on one supplier for cobalt" in section
+    assert "Exhibit 10.1" not in section
+
+
+def test_dependency_sentences_reports_10q_locator() -> None:
+    risk = "Part II Item 1A. Risk Factors We depend on a sole source supplier for cobalt."
+    sentences = sec_text.dependency_sentences(risk, form="10-Q")
+    assert sentences
+    assert sentences[0][0] == "10-Q Part II Item 1A"
+
+    mda = (
+        "Item 2. Management's Discussion and Analysis "
+        "We depend on one supplier for high-purity quartz."
+    )
+    sentences = sec_text.dependency_sentences(mda, form="10-Q")
+    assert sentences
+    assert sentences[0][0] == "10-Q Item 2"
+
+
+def test_match_component_promotes_only_usgs_commodities() -> None:
+    available = {"titanium": "mcs2026-titanium.pdf", "cobalt": "mcs2026-cobalt.pdf"}
+    assert (
+        usgs.match_component({"node_type": "component", "node_id": "component:cobalt"}, available)
+        == "cobalt"
+    )
+    assert (
+        usgs.match_component({"node_type": "material", "node_id": "material:cobalt"}, available)
+        is None
+    )
+    assert (
+        usgs.match_component(
+            {"node_type": "component", "node_id": "component:unobtainium"}, available
+        )
+        is None
+    )
+
+
 def test_dependency_sentences_keeps_only_supply_language() -> None:
     text = (
         "Item 1. Business We sell software subscriptions. "

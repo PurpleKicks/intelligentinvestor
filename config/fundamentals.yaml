@@ -1,0 +1,115 @@
+# Phase 2 fundamentals and valuation-preview configuration.
+# Tag priority is intentional: the first matching tag wins for a period, so a
+# company that reports both Revenues and the newer revenue tag is not double counted.
+version: 1
+as_of: 2026-12-07
+
+metrics:
+  revenue:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: RevenueFromContractWithCustomerExcludingAssessedTax}
+      - {taxonomy: us-gaap, tag: Revenues}
+      - {taxonomy: us-gaap, tag: RevenueFromContractWithCustomerIncludingAssessedTax}
+      - {taxonomy: us-gaap, tag: SalesRevenueNet}
+  gross_profit:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: GrossProfit}
+  operating_income:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: OperatingIncomeLoss}
+  net_income:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: NetIncomeLoss}
+      - {taxonomy: us-gaap, tag: ProfitLoss}
+  rnd:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: ResearchAndDevelopmentExpense}
+  operating_cash_flow:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: NetCashProvidedByUsedInOperatingActivities}
+      - {taxonomy: us-gaap, tag: NetCashProvidedByUsedInOperatingActivitiesContinuingOperations}
+  capex:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: PaymentsToAcquirePropertyPlantAndEquipment}
+      - {taxonomy: us-gaap, tag: PaymentsToAcquireProductiveAssets}
+      - {taxonomy: us-gaap, tag: PaymentsForCapitalImprovements}
+  dividends_paid:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: PaymentsOfDividendsCommonStock}
+      - {taxonomy: us-gaap, tag: PaymentsOfDividends}
+  eps_diluted:
+    kind: duration
+    unit: USD/shares
+    tags:
+      - {taxonomy: us-gaap, tag: EarningsPerShareDiluted}
+  cash:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: CashAndCashEquivalentsAtCarryingValue}
+      - {taxonomy: us-gaap, tag: CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents}
+  inventory:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: InventoryNet}
+  equity:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: StockholdersEquity}
+      - {taxonomy: us-gaap, tag: StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest}
+  assets:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: Assets}
+  debt_current:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: LongTermDebtCurrent}
+      - {taxonomy: us-gaap, tag: LongTermDebtAndCapitalLeaseObligationsCurrent}
+  debt_noncurrent:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: LongTermDebtNoncurrent}
+      - {taxonomy: us-gaap, tag: LongTermDebtAndCapitalLeaseObligations}
+  shares_outstanding:
+    kind: instant
+    unit: shares
+    tags:
+      - {taxonomy: dei, tag: EntityCommonStockSharesOutstanding}
+      - {taxonomy: us-gaap, tag: CommonStockSharesOutstanding}
+  shares_diluted:
+    kind: duration
+    unit: shares
+    tags:
+      - {taxonomy: us-gaap, tag: WeightedAverageNumberOfDilutedSharesOutstanding}
+      - {taxonomy: us-gaap, tag: WeightedAverageNumberOfSharesOutstandingBasic}
+
+valuation:
+  version: 1.0.0-preview
+  peer_min: 5
+  # Only simple, auditable peer multiples are enabled in Phase 2.
+  methods: [ev_sales, pe, fcf_yield]
+  # A method is skipped, not guessed, when the company or peer set lacks inputs.
+  max_pe: 100
+  min_fcf_yield: 0.01

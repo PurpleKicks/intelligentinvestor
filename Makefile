@@ -9,8 +9,9 @@ MAX_NODES ?= 200
 REVIEW_LIMIT ?= 30
 
 .PHONY: help setup db-up db-down db-wait migrate reset universe universe-report \
-        ingest-sec ingest-healthcare ingest-fred prices regime pilot phase1 \
+        ingest-sec ingest-healthcare ingest-fred prices prices-companies regime pilot phase1 \
         graph-seed graph-compute graph extract extract-report graph-review \
+        fundamentals fundamentals-report fundamentals-verify peers valuation api ui \
         report test lint fmt doctor
 
 help:
@@ -23,9 +24,15 @@ help:
 	@echo "ingest-healthcare  top N healthcare names (LIMIT=20)"
 	@echo "ingest-fred        macro series"
 	@echo "prices             daily ETFs for regimes/labels"
+	@echo "prices-companies   daily prices + dividends/splits for the healthcare universe"
 	@echo "regime             fit, validate and publish regime snapshots"
 	@echo "pilot              migrate + universe + 20 names + FRED"
 	@echo "phase1             pilot + prices + regime"
+	@echo "fundamentals       normalize XBRL facts, build peers and valuation preview"
+	@echo "fundamentals-report  Phase 2 coverage by archetype"
+	@echo "fundamentals-verify  source row behind headline fundamentals"
+	@echo "api                run the read-only FastAPI server on :8000"
+	@echo "ui                 run the Next.js results dashboard on :5678"
 	@echo "graph-seed         load hand-authored chain templates (config/graph/)"
 	@echo "graph-compute      traverse chains and score chokepoints"
 	@echo "graph              graph-seed + graph-compute + report"
@@ -73,8 +80,26 @@ ingest-fred:
 prices:
 	$(PY) ii ingest prices
 
+prices-companies:
+	$(PY) ii ingest prices --companies --limit $(LIMIT)
+
 regime:
 	$(PY) ii regime run
+
+fundamentals:
+	$(PY) ii fundamentals build
+
+fundamentals-report:
+	$(PY) ii fundamentals report
+
+fundamentals-verify:
+	$(PY) ii fundamentals verify --tickers $(TICKERS)
+
+api:
+	$(PY) uvicorn ii.api:app --port 8000
+
+ui:
+	cd frontend && npm run dev
 
 pilot: migrate universe ingest-healthcare ingest-fred prices
 
