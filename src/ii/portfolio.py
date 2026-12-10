@@ -401,6 +401,24 @@ def build_targets(
     weights = apply_caps(raw, composites, archetype_of, invested_target, cfg) if raw else {}
     cash_weight = round(1.0 - sum(weights.values()), 8)
 
+    # Shadow portfolio: what WOULD be held at full investment when the cash
+    # switch (or caps) blocks deployment. Transparency, not a second book:
+    # a 100%-cash snapshot must still show the ranked names it is waiting on.
+    shadow_holdings: list[dict[str, Any]] = []
+    if raw and cash_switch_weight > 0:
+        shadow_weights = apply_caps(raw, composites, archetype_of, 1.0, cfg)
+        by_ticker_shadow = {c["ticker"]: c for c in entering}
+        for ticker, weight in sorted(shadow_weights.items(), key=lambda kv: -kv[1]):
+            cand = by_ticker_shadow[ticker]
+            shadow_holdings.append({
+                "ticker": ticker,
+                "name": cand.get("name"),
+                "weight_at_full_investment": weight,
+                "composite": cand.get("composite"),
+                "price": cand.get("price"),
+                "fair_mid": cand.get("fair_mid"),
+            })
+
     by_ticker = {c["ticker"]: c for c in entering}
     holdings = []
     for ticker, weight in sorted(weights.items(), key=lambda kv: -kv[1]):
@@ -444,6 +462,7 @@ def build_targets(
         "p_crash_market": p_crash_market,
         "invested_target": round(invested_target, 8),
         "holdings": holdings,
+        "shadow_holdings": shadow_holdings,
         "excluded": excluded,
         "counts": {"candidates": len(candidates), "eligible": len(eligible), "entering": len(entering), "held": len(holdings)},
         "medians": medians,

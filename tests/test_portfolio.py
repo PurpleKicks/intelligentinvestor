@@ -106,6 +106,9 @@ def test_cash_switch_full_at_high_crash_probability() -> None:
     assert targets["cash_switch_weight"] == pytest.approx(1.0)
     assert targets["holdings"] == []
     assert targets["cash_weight"] == pytest.approx(1.0)
+    # Shadow book shows what full investment would hold (capped at 8%).
+    assert targets["shadow_holdings"][0]["ticker"] == "AAA"
+    assert targets["shadow_holdings"][0]["weight_at_full_investment"] == pytest.approx(0.08)
 
 
 def test_entry_rule_accepts_price_at_or_below_fair_low() -> None:

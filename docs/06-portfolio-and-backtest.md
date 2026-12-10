@@ -294,9 +294,21 @@ Registry: `config/portfolio.yaml` v1.0.0. Everything below is stamped with that 
   probability of crashing. Cash earns the 4.2% risk-free prior (T-bill proxy) in simulation.
 - **Live snapshot** (`ii portfolio build`, persisted in `portfolio_snapshot` +
   `portfolio_holding`): 2026-12-10 is 100% cash — market `prob_crashing ≈ 1.0` engages the full
-  switch, APD/LIN fail confidence (0.33), and GEHC/ICLR/MRK fail entry (fair_mid below price).
-  The page shows each reason; nothing disappears silently.
-- **Backtest** (`ii portfolio backtest`, run #1, 2020-01 → 2026-12, 83 monthly signals):
+  switch, APD/BWXT/LIN/LLY fail confidence (<0.50), RVMD has no fair value (late-clinical), and
+  DGX/GEHC/ICLR/MRK/TMO/WST fail entry (fair_mid below price except DGX, whose EV is dragged
+  negative by the clamped bear probability in a crashing regime). The page shows each reason;
+  nothing disappears silently. `shadow_holdings` records what full investment *would* hold when
+  entry passes but the cash switch blocks it (empty today: entry itself binds first).
+- **Backtest run #2** (2026-12-10, on the Phase 3b/3c graph: 11 qualified names incl. RVMD, WST,
+  TMO via supplier edges): **+36.6% total (CAGR 4.7%) vs SPY +150.2% (excess −9.7%/yr), Sharpe
+  0.12, max drawdown −0.7%, hit rate 95%, average cash 97.6%** (cost sensitivity final values:
+  0 bps 1.368 / 15 bps 1.366 / 25 bps 1.364). The entry rule almost never triggers historically
+  either, because `fair_low` is the *minimum* accepted method (often an intrinsic value 50%+
+  below price) and the EV path is dragged by bear haircut + crash probabilities. This is a
+  documented calibration question for the user (docs/09): entry discipline as specified in §3
+  is extremely strict with min-method ranges; loosening it is a methodology decision, not a
+  tuning knob to flatter the backtest.
+- **Backtest run #1** (2020-01 → 2026-12, 83 monthly signals, starter 5-name graph):
   point-in-time fundamentals (`filed_at ≤ T`), next-open execution at adjusted open, 15 bps on
   traded notional, T-bill accrual on cash. Results: **+41.0% total (CAGR 5.2%) vs SPY +150.2%
   (excess CAGR −9.2%/yr), Sharpe 0.10, max drawdown −3.8%, monthly hit rate 78%, average cash

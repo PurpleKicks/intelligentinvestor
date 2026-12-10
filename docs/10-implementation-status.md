@@ -414,11 +414,11 @@ uv run ii oversubscription --sector materials --ticker APD   # full rule breakdo
 Still open: LLM qualitative extraction (allocation/KOL/convenience), backlog/shortage proxies
 beyond node properties, expert review of 10 names.
 
-Current local state: 98 companies across 11 sectors; 94 Health Care; 10 graph-qualified
-(APD, BWXT, DGX, GEHC, ICLR, LIN, LLY, MRK, TMO, WST); 87/98 with a fair value; unified
-product graph of 310 active nodes / 204 live edges across 11 breakthrough roots (Phase 3c below). `uv run pytest -q -m "not network"` passes
-116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch engaged;
-see Phase 6 below).
+Current local state: 98 companies across 11 sectors; 94 Health Care; 11 graph-qualified
+(APD, BWXT, DGX, GEHC, ICLR, LIN, LLY, MRK, RVMD, TMO, WST); 87/98 with a fair value; unified
+product graph of 310 active nodes / 204 live edges across 12 breakthrough roots (incl. RAS(ON)). `uv run pytest -q -m "not network"` passes
+116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch + entry/confidence gates;
+see Phase 6 below). Backtest run #2 on the new graph: +36.6% vs SPY +150.2%.
 
 
 ## Phase 6 — portfolio, EV and backtest (first cut, 2026-12-10)
