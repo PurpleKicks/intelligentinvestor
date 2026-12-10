@@ -1,0 +1,185 @@
+# 11 — Healthcare-Specific Fair Value: Research and Proposal
+
+Status: **research synthesis for user decision (2026-12-10)**. No code built from this yet.
+Question it answers: generic valuation (peer multiples, fade DCF, EPV, residual income) is
+demonstrably the wrong recipe for most of healthcare. What do practitioners and evidence
+actually use, per archetype, and what would we need to implement it from free data?
+
+## 1. Why generic methods fail here — evidence from our own book
+
+- **RVMD (Revolution Medicines)** trades at $184 (~$39.9B market cap in our snapshot) after
+  daraxonrasib (RMC-6236) data. Our generic stack outputs *no fair value at all*: late-clinical
+  archetype is gated out of multiples, DCF/EPV/RI need earnings it doesn't have. The stock's
+  +100%-style moves are driven by exactly the thing the models cannot see: clinical probability
+  revisions and peak-sales expectations for a Phase 3 asset.
+- **LIN/APD**: intrinsic methods (EPV/DCF at ~8-9% WACC) say ~$100-140 vs prices of $314/$522,
+  while peer multiples (each other) say roughly market. The market is pricing growth/quality
+  the no/low-growth intrinsic stack structurally misses; min/median/max across incompatible
+  methods produces ranges so wide (LIN $136-$434) that "fair value" stops meaning anything.
+- **Entry rule rarely triggers** (docs/06 §8): `fair_low` = minimum accepted method, which for
+  high-multiple names is almost always a depressed intrinsic value. The rule keys off the most
+  pessimistic method, not a percentile of value.
+- Structural fact of the sector: most value creation is **binary clinical/regulatory events**
+  (Phase 2 proof-of-concept, Phase 3 readout, FDA approval, label expansion, payer coverage),
+  not steady earnings growth. User's phrase is correct: firms perform after trials/approvals;
+  almost none "make profits like other sectors" until launched and scaled.
+
+Conclusion: backtesting a point-in-time multiple/DCF portfolio cannot validate this strategy
+(user's point, accepted). The forward-looking object is: *value today per program, value on
+success, value on failure, and the probability the price implies* — compared against evidence-based
+base rates. That is an rNPV (risk-adjusted NPV) sum-of-the-parts machine.
+
+## 2. Evidence base
+
+### 2.1 Base rates of clinical success (BIO / Informa / QLS, 2011-2020, ~9,700 programs)
+
+| Transition | Overall | Oncology |
+|---|---|---|
+| Phase 1 → 2 | 52% | ~49-58% |
+| Phase 2 → 3 | 29% | 25-33% |
+| Phase 3 → filing | 58% | 36-48% |
+| Filing → approval | 91% | ~90-92% |
+| **Likelihood of approval from Phase 1** | **7.9%** | **5.3%** |
+| **LOA from Phase 2** | **15.1%** | **10.8%** |
+| **LOA from Phase 3** | **52.4%** | **43.9%** |
+
+Sources: BIO/Informa/QLS "Clinical Development Success Rates 2011-2020" (go.bio.org);
+Wong et al., *Biostatistics* 2019 (PMC6409418, Informa Trialtrove/Pharmaprojects, 186k trials);
+Schuhmacher et al. 2022 (*Nat Rev Drug Discov*) ranges via Lumanity 2023 oncology review.
+Therapeutic-area spread is wide (haematology LOA ≈3× average; oncology lowest) — area-specific
+rates exist in the BIO report and should be used where available, with the adjustment stated.
+
+### 2.2 How practitioners actually value biotech (L3VLUP practitioner guide, ex-Citi/Rothschild)
+
+- **rNPV is the de facto standard** (WIPO IP-valuation guide for biotech agrees): value each
+  program as a DCF whose cash flows are weighted by stage-gated probabilities.
+- **Risk counted once**: current-stage spend at weight 1.0 (it's being paid regardless); later
+  trials at the probability of reaching them; revenue at full PTRS (probability of approval).
+  Never also raise the discount rate for trial risk — discount at cost of equity (~12% for
+  development-stage in the guide's workbook; Damodaran Jan-2026 US data: 496 biotech firms'
+  average cost of equity 9.01%, beta 1.14 — large profitable firms pull the average down).
+- **Launch curve, not growth rate**: revenue = addressable patients × diagnosed/treated share ×
+  peak penetration (ramped over 3-5 yrs) × net price (gross-to-net commonly 20-50% in US).
+  Peak sales must reconcile bottom-up or it doesn't count.
+- **SOTP bridge**: Σ rNPV(programs) − PV(corporate costs) + net cash, ÷ diluted shares.
+  State cash runway beside the value; a pre-revenue firm will raise — flag dilution overhang
+  instead of hiding it in share count.
+- **Readout two-values**: success value vs failure value (floored ~net cash), and the
+  **implied probability** the price embeds. That gap — implied vs base-rate-adjusted — *is*
+  the investment argument. This is the output our system should produce per catalyst.
+- Common failure modes listed there match ours: gross used as net price; LOE ignored/late;
+  revenue grown by % instead of built from patients; later costs unweighted; corporate costs
+  omitted; basic instead of diluted shares; runway never mentioned.
+
+### 2.3 Event economics: what trials/approvals do to prices
+
+- Large-pharma event study (PLOS ONE 2013, 24 companies): median cumulative abnormal return on
+  announcement day only +0.8% — diversified firms barely move.
+- Oncology Phase 3 readouts (2025 study): ~+5% average day-1 abnormal return, ~5-6% 3-day CAR.
+- Single-asset/small-cap biotech: binary outcomes routinely ±50-100%+ (the RVMD pattern) —
+  the event-study mean hides the variance that matters. A 2023 *Scientific Reports* ML study
+  (5,436 announcements, 681 companies, 2018-2022) confirms clinical announcements are the
+  dominant predictable/priceable news class in the sector.
+- Implication for us: value gaps open at **readouts/approvals/label expansions**, and close
+  as the market reprices probability. A forward catalyst calendar + implied-PoS output is the
+  correct product surface; a historical backtest of multiples is not evidence either way.
+
+### 2.4 Exclusivity and the cliff (why commercial-pharma DCF needs product-level LOE)
+
+- Regulatory exclusivity (US): 5 yrs new chemical entity, 7 yrs orphan, 12 yrs biologic
+  reference-product exclusivity, plus patent term — the protectable window is computable per product.
+- IQVIA *Economics after Exclusivity*: small molecules lose ~70-90% of branded sales within
+  12-24 months of multi-generic entry (prices fall toward ~10% of brand); average ~47% volume
+  loss in year 1 in multi-source studies. Biologics erode slower (20-40% price discounts,
+  slower share shift) — Humira still lost ~60% of net sales post-biosimilars (IQVIA 2025).
+- IQVIA (Feb 2025): 118 US biologics / ~$234B sales face LOE 2025-2034. Product-level patent
+  cliffs are a *dated, knowable* cash-flow event — exactly what a generic fade-DCF smooths away.
+
+### 2.5 RVMD / daraxonrasib as the worked example (illustrative, external estimates)
+
+- Bottom-up public estimate (2L PDAC post-chemo only): ~10,746 US addressable patients ×
+  37-70% penetration ≈ $476-903M peak at plausible net prices (Substack bottom-up build, 2025).
+- Sell-side/press peak-sales claims: >$1B for daraxonrasib; multi-indication (1L PDAC, NSCLC,
+  CRC, combos with elironrasib/zoldonrasib) claims run to $10B global in bull cases.
+- Our snapshot: price $184.30, market cap ~$39.9B, cash ~$616M, burn ~$1.43B/yr → runway
+  <1 yr at current spend (financing overhang is first-order and generic models ignore it).
+- rNPV framing: Phase 3 oncology LOA base rate 43.9%; unrisked value of a multi-indication
+  RAS franchise at $3B peak / ~10 protected years / 12% discount is order $8-12B; risked at
+  ~44% ≈ $3.5-5B for the lead indication set alone — still far below $39.9B market cap, which
+  therefore embeds multiple indications, combinations, follow-on RAS assets *and* a PoS well
+  above base rate after positive survival data. **The tradeable output is that implied-PoS
+  gap, company by company — not a point fair value.** Generic stack output for RVMD today: none.
+
+## 3. Recipes per archetype (proposal)
+
+| Archetype (count) | Fair-value recipe | Why / evidence |
+|---|---|---|
+| late_clinical_biotech (8) + platform biotech (RVMD-class) | **SOTP rNPV**: per-program launch curve × stage-gated PoS (BIO rates, oncology-adjusted), costs weighted by reach-probability, LOE year + erosion, 11-13% cost of equity, −PV corporate costs, +net cash ÷ diluted shares. Output: value today, success/failure values, implied PoS, runway. | §2.1-2.3. Multiples/DCF/EPV structurally output nothing or nonsense pre-revenue. |
+| commercial_pharma (34) | **Product-level DCF with LOE cliffs** (revenue by product from segment disclosures, erosion curves §2.4) + **pipeline rNPV** for late-stage assets + multiples cross-check for the marketed base. | Generic fade-DCF without cliffs overvalues pre-cliff names and misses pipeline entirely. |
+| Newly approved / launch phase (subset of above) | **Launch-curve method**: epidemiology funnel → penetration ramp (analogues) × net price; pre-bookings/early uptake (TRx, channel checks from filings/PR) update penetration. | §2.2 launch curve; approval is not peak sales. |
+| medical_devices (20) | Installed base × utilization × consumables pull-through DCF when consumables dominate; EV/EBITDA + fade DCF otherwise. Reimbursement (CPT/DRG payment) as moat variable. | Razor/razorblade economics (e.g. ISRG procedures × instruments) — generic multiples miss mix shift. |
+| diagnostics (6) | EBITDA multiples + DCF on volume × price/test with payer-price erosion (PAMA-style cuts); recurring-revenue quality. | Profitable, recurring; generic works *with* price-erosion term. |
+| life_science_tools (17), upstream_supplier (4), cro (3), distributor (5), services (1) | **Keep current stack** (multiples + fade DCF + EPV/RI), refined: CRO book-to-bill/backlog conversion; CDMO capacity pre-bookings as forward-revenue evidence; distributor thin-margin FCF-yield emphasis. | These are profitable, earnings-backed businesses; generic methods are adequate here (and failures like LIN's intrinsic-vs-multiple spread argue for weighting multiples higher, see §4). |
+
+Cross-cutting outputs for every name (forward-looking, replaces backtest emphasis):
+1. **Catalyst calendar**: next readouts (CT.gov primary completion), PDUFA/action dates, label-expansion trials.
+2. **Implied probability**: price-implied PoS vs base-rate PoS per lead program (RVMD-style gap).
+3. **Runway/financing flag**: cash vs burn to next catalyst; dilutive-raise overhang.
+4. **LOE clock** per major product (commercial names).
+
+## 4. What changes in the current stack
+
+- Valuation v3: method set becomes **archetype-recipe-driven** (recipe id + version stored per
+  company, like peer_set currently). rNPV/L launch-curve outputs join `company_valuation`
+  metrics (per-program table, not just a range).
+- Range construction: replace min/median/max across heterogeneous methods with **recipe-native
+  ranges** (bear/base/bull scenarios already exist in Phase 6 EV; align: bear = failure/low-PoS,
+  base = rNPV/median recipe, bull = success/peak case). This also fixes the entry-rule
+  calibration problem at the root instead of by exception.
+- Portfolio: backtest demoted to plumbing check (per user direction). Forward snapshot gains
+  catalyst/implied-PoS columns; eligibility unchanged (graph gate + confidence).
+- Oversubscription/graph work unchanged — it now feeds *which programs/elements matter*, while
+  rNPV supplies *what they're worth*.
+
+## 5. Data build plan (all free/public sources)
+
+| Need | Source | Status |
+|---|---|---|
+| Pipeline by company (phase, indication, enrollment, readout dates) | ClinicalTrials.gov API v2 (keyless; verified reachable; sponsor-name → company mapping via SEC CIK cross-ref) | new ingest |
+| Approvals, labels, exclusivity | openFDA Drugs@FDA + DailyMed (label indications); FDA Orange Book / Purple Book patents | new ingest (partial via openFDA extractor exists for labels) |
+| Product revenue by segment (for LOE DCF) | SEC filings segment facts already in `fact` table; extend `company_fundamental` curation to segment revenue tags | extension of existing pipeline |
+| Epidemiology (patients, prevalence) | CDC WONDER / SEER (cancer incidence), CDC chronic-disease prevalence — curated registry per indication, evidence-linked | manual registry v1 for top indications |
+| Net price assumptions | Label WAC where public + gross-to-net registry by class (20-50% bands), analogue launches | registry v1, stated per program |
+| Peak penetration / launch ramp | Analogue products (same class launches), registry with source | manual v1 |
+| PoS base rates | BIO/Informa/QLS 2011-2020 (§2.1), oncology-adjusted; adjustment policy: start unadjusted, output implied-vs-base gap | config registry |
+| Milestones (PDUFA dates, readout PRs) | Company press releases via SEC 8-K exhibits (already ingested filings) + manual registry for covered names | v1 manual for 11 qualified + late-clinical set |
+
+## 6. Decisions requested
+
+1. **Approve rNPV-first build order**: (i) CT.gov pipeline ingest + program table, (ii) rNPV
+   engine + SOTP for late_clinical/platform (8 names incl. RVMD), (iii) catalyst calendar +
+   implied-PoS output, (iv) LOE-cliff product DCF for commercial pharma, (v) device/diagnostics
+   refinements. Generic stack stays for profitable archetypes meanwhile.
+2. **PoS policy**: BIO oncology-specific rates where available, overall rates otherwise;
+   *no* analyst adjustment in v1 — instead publish base-rate PoS and price-implied PoS side by
+   side (the gap is the signal; adjustments come only with cited evidence per program).
+3. **Peak sales**: manual curated registry (patients × penetration × net price, each input
+   evidence-linked) for v1 programs vs automated epidemiology fetch (slower, broader).
+   Recommendation: manual registry for the 8 late-clinical names first, automate after.
+4. **Backtest**: confirm demotion to plumbing check; forward snapshot + catalyst calendar
+   become the portfolio output (docs/06 amendment).
+5. **Discount rate**: single cost-of-equity per archetype (dev-stage biotech 12% per practitioner
+   guide; profitable names keep WACC stack), sensitivity shown — never risk-loaded per phase.
+
+## Sources
+
+- BIO/Informa Pharma Intelligence/QLS Advisors, *Clinical Development Success Rates 2011-2020* (Feb 2021), go.bio.org.
+- Wong, Siah, Lo, *Estimation of clinical trial success rates*, Biostatistics 2019 (PMC6409418).
+- Schuhmacher et al., *Nat Rev Drug Discov* 2022 phase-transition ranges (via Lumanity Oncology PoS review 2023).
+- L3VLUP, *Biotech Valuation: rNPV, Launch Curves and the Sum of the Parts* (practitioner guide; Damodaran Jan-2026 US industry cost-of-equity data cited therein).
+- WIPO, *Intellectual Property Valuation in Biotechnology and Pharmaceuticals* — income approach/rNPV.
+- Ernst et al., *PLoS ONE* 2013 event study (large biopharma, median CAR +0.8%).
+- *Scientific Reports* 2023 ML framework (5,436 trial announcements 2018-2022).
+- IQVIA, *Economics after Exclusivity* (white paper + 2025 LOE blog: Humira −60% net sales).
+- Revolution Medicines daraxonrasib program/press materials; 2L PDAC bottom-up peak-sales build (Substack, 2025); GlobalData expiry model via Pharmaceutical Technology.
+- ClinicalTrials.gov API v2 (verified live in this session; e.g. RASolute-309 NCT07805954).
