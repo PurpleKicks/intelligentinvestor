@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from ii.valuation import _company_methods, _composite, _risk_flags
 
 CONFIG = {
@@ -217,3 +219,72 @@ def test_composite_is_bounded_and_penalised_by_active_flags() -> None:
     flagged["risk_flags"] = [{"key": "fcf_deterioration", "active": True}]
     penalised = _composite(flagged, graph=graph, config=CONFIG)
     assert penalised["score"] == round(max(clean["score"] - 10.0, 0.0), 1)
+
+
+# ---------------------------------------------------------------- audit fixes (Phase 6 review)
+
+
+def test_dcf_compounding_is_cumulative_not_level_raised() -> None:
+    from ii.valuation import _projected_value
+
+    # Constant 10% growth (no fade): cumulative compounding gives base*1.1^t.
+    result = _projected_value(
+        base=100.0, growth0=0.10, years=3, terminal_growth=0.10, wacc=0.15,
+        shares=1.0, debt=0.0, cash=0.0,
+    )
+    expected_pv = sum(100.0 * 1.1**t / 1.15**t for t in range(1, 4))
+    assert result["pv_explicit"] == pytest.approx(expected_pv, rel=1e-9)
+
+
+def test_dcf_fade_growth_compounds_year_over_year() -> None:
+    from ii.valuation import _projected_value
+
+    # growth0 20% fading to 0 over 3 years: flows 120, 120*1.1=132, 132*1.0=132.
+    result = _projected_value(
+        base=100.0, growth0=0.20, years=3, terminal_growth=0.0, wacc=0.10,
+        shares=1.0, debt=0.0, cash=0.0,
+    )
+    expected_pv = 120 / 1.1 + 132 / 1.1**2 + 132 / 1.1**3
+    assert result["pv_explicit"] == pytest.approx(expected_pv, rel=1e-9)
+
+
+def test_residual_income_book_grows_by_retained_earnings() -> None:
+    from ii.valuation import residual_income_value
+
+    company = {
+        "equity": 1000.0, "net_income": 200.0, "shares": 100.0,
+        "market_cap": 1000.0, "total_debt": 0.0, "archetype": "commercial_pharma",
+    }
+    config = {"valuation": {"discount": {"years": 10, "risk_free": 0.04, "equity_risk_premium": 0.05, "tax_rate": 0.21, "beta": {"default": 1.0}}}}
+    value, detail = residual_income_value(company, config)
+    assert value is not None and value > 0
+    # ROE 20% > cost of equity 9%: value must exceed book per share (10.0),
+    # and retained earnings compounding must make it materially larger than
+    # the old residual-only book growth would.
+    assert value > 15.0
+
+
+def test_trend_metrics_align_by_period_not_index() -> None:
+    from datetime import date
+
+    from ii.valuation import trend_metrics
+
+    def rows(metric, pairs):
+        return [{"metric": metric, "period_end": d, "value": v, "filed_at": d} for d, v in pairs]
+
+    d = [date(2022, 12, 31), date(2023, 12, 31), date(2024, 12, 31), date(2025, 12, 31)]
+    history = {
+        # capex missing 2024: index-zip would pair 2025 ocf with 2024...2023 capex.
+        "revenue": rows("revenue", list(zip(d, [100, 110, 120, 130], strict=True))),
+        "operating_income": rows("operating_income", list(zip(d, [10, 11, 12, 26], strict=True))),
+        "operating_cash_flow": rows("operating_cash_flow", list(zip(d, [20, 20, 20, 30], strict=True))),
+        "capex": rows("capex", [(d[0], 5), (d[1], 5), (d[3], 5)]),
+        "equity": rows("equity", list(zip(d, [100, 100, 100, 100], strict=True))),
+        "net_income": rows("net_income", list(zip(d, [10, 10, 10, 10], strict=True))),
+    }
+    trend = trend_metrics({"revenue_growth_yoy": 0.1, "market_cap": 1000.0}, history)
+    # Latest FCF uses 2025 ocf - 2025 capex = 25; 3y-ago uses 2022: 20-5=15.
+    assert trend["fcf_latest"] == 25.0
+    assert trend["fcf_3y_ago"] == 15.0
+    # Margin latest 26/130=20%, 3y ago 10/100=10%.
+    assert trend["margin_trend"] == pytest.approx(0.10)

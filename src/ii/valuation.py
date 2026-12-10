@@ -66,8 +66,16 @@ def _ratio(numerator: float | None, denominator: float | None) -> float | None:
 # ---------------------------------------------------------------- history / trend
 
 
-def annual_history(conn, cik: str) -> dict[str, list[dict[str, Any]]]:
-    """Annual series for the metrics the trend overlay needs."""
+def annual_history(
+    conn, cik: str, *, as_of: date | None = None
+) -> dict[str, list[dict[str, Any]]]:
+    """Annual series for the trend overlay, point-in-time at ``as_of``.
+
+    Only facts filed by ``as_of`` are visible, and restatements collapse to the
+    latest filing known at that date — one row per (metric, period_end). The
+    old version had no as-of filter, which silently leaked future annuals into
+    historical valuations and double-counted restated periods.
+    """
     rows = db.fetch_all(
         conn,
         """
@@ -76,7 +84,8 @@ def annual_history(conn, cik: str) -> dict[str, list[dict[str, Any]]]:
          where cik = %s
            and period_type = 'annual'
            and metric = any(%s)
-         order by metric, period_end
+           and (%s::date is null or filed_at <= %s)
+         order by metric, period_end, filed_at
         """,
         (
             cik,
@@ -89,12 +98,30 @@ def annual_history(conn, cik: str) -> dict[str, list[dict[str, Any]]]:
                 "capex",
                 "equity",
             ],
+            as_of,
+            as_of,
         ),
     )
     history: dict[str, list[dict[str, Any]]] = {}
+    latest: dict[tuple[str, Any], dict[str, Any]] = {}
     for row in rows:
+        key = (row["metric"], row["period_end"])
+        current = latest.get(key)
+        if current is None or row["filed_at"] >= current["filed_at"]:
+            latest[key] = row
+    for row in sorted(latest.values(), key=lambda r: (str(r["metric"]), r["period_end"])):
         history.setdefault(row["metric"], []).append(row)
     return history
+
+
+def _by_period(
+    history: dict[str, list[dict[str, Any]]], metric: str
+) -> dict[Any, float]:
+    return {
+        row["period_end"]: float(row["value"])
+        for row in history.get(metric, [])
+        if row["value"] is not None
+    }
 
 
 def _series(history: dict[str, list[dict[str, Any]]], metric: str) -> list[float]:
@@ -110,29 +137,51 @@ def _cagr(values: list[float], years: int = 3) -> float | None:
 def trend_metrics(
     company: dict[str, Any], history: dict[str, list[dict[str, Any]]]
 ) -> dict[str, Any]:
-    revenue = _series(history, "revenue")
-    operating = _series(history, "operating_income")
-    fcf_series = [
-        ocf - capex
-        for ocf, capex in zip(
-            _series(history, "operating_cash_flow"), _series(history, "capex"), strict=False
-        )
-    ]
-    equity = _series(history, "equity")
-    net_income = _series(history, "net_income")
+    """Period-aligned trend overlay.
 
-    margin_latest = _ratio(operating[-1], revenue[-1]) if revenue and operating else None
-    margin_prior = (
-        _ratio(operating[-3], revenue[-3])
-        if len(revenue) >= 3 and len(operating) >= 3
-        else None
-    )
-    fcf_latest = fcf_series[-1] if fcf_series else None
-    fcf_prior = fcf_series[-3] if len(fcf_series) >= 3 else None
-    market_cap = company.get("market_cap")
-    roe = _ratio(net_income[-1], equity[-1]) if net_income and equity else None
+    Series are joined on period_end, never by list index: independent filters
+    can drop different years per metric, and zipping by position pairs the
+    wrong years (the old implementation did exactly that for FCF and margin).
+    """
+    revenue = _by_period(history, "revenue")
+    operating = _by_period(history, "operating_income")
+    ocf = _by_period(history, "operating_cash_flow")
+    capex = _by_period(history, "capex")
+    equity = _by_period(history, "equity")
+    net_income = _by_period(history, "net_income")
+
+    periods = sorted(revenue)
+    fcf_by_period = {p: ocf[p] - capex[p] for p in sorted(ocf) if p in capex}
+    margin_by_period = {p: operating[p] / revenue[p] for p in sorted(operating) if p in revenue and revenue[p]}
+
+    def value_at(series: dict[Any, float], periods_sorted: list[Any], years_ago: int) -> float | None:
+        """Value of the earliest period at least ~``years_ago`` before the latest.
+
+        Date-based (not index-based) so sparse series still resolve: with
+        periods [2022, 2023, 2025], "3y ago" correctly returns the 2022 value
+        even though only three aligned periods exist.
+        """
+        if not periods_sorted:
+            return None
+        target = periods_sorted[-1]
+        for candidate in periods_sorted:
+            if (target - candidate).days >= 365 * years_ago:
+                return series.get(candidate)
+        if len(periods_sorted) > years_ago:
+            return series.get(periods_sorted[-1 - years_ago])
+        return None
+
+    margin_latest = margin_by_period[sorted(margin_by_period)[-1]] if margin_by_period else None
+    margin_prior = value_at(margin_by_period, sorted(margin_by_period), 3)
+    fcf_latest = fcf_by_period.get(sorted(fcf_by_period)[-1]) if fcf_by_period else None
+    fcf_prior = value_at(fcf_by_period, sorted(fcf_by_period), 3)
+    roe = None
+    common = sorted(set(equity) & set(net_income))
+    if common and equity[common[-1]]:
+        roe = net_income[common[-1]] / equity[common[-1]]
+    rev_series = [revenue[p] for p in periods]
     return {
-        "revenue_cagr_3y": _cagr(revenue, 3),
+        "revenue_cagr_3y": _cagr(rev_series, 3),
         "revenue_growth_yoy": company.get("revenue_growth_yoy"),
         "operating_margin_latest": margin_latest,
         "operating_margin_3y_ago": margin_prior,
@@ -144,14 +193,11 @@ def trend_metrics(
         "fcf_trend": (fcf_latest - fcf_prior)
         if fcf_latest is not None and fcf_prior is not None
         else None,
-        "fcf_yield": _safe_div(fcf_latest, market_cap),
-        "fcf_yield_3y_ago": _safe_div(fcf_prior, market_cap),
+        "fcf_yield": _safe_div(fcf_latest, company.get("market_cap")),
+        "fcf_yield_3y_ago": _safe_div(fcf_prior, company.get("market_cap")),
         "roe": roe,
-        "years": len(revenue),
+        "years": len(periods),
     }
-
-
-# ---------------------------------------------------------------- cost of capital
 
 
 def cost_of_capital(company: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
@@ -196,9 +242,13 @@ def _projected_value(
     """Fade growth linearly to the terminal rate and discount the cash flows."""
     flows: list[float] = []
     pv = 0.0
+    level = float(base)
     for year in range(1, years + 1):
         growth = growth0 + (terminal_growth - growth0) * (year - 1) / max(years - 1, 1)
-        flow = base * (1.0 + growth) ** year
+        # Cumulative compounding: each year grows last year's level. (The old
+        # base * (1+g_t)**t form understated value whenever growth fades down.)
+        level *= 1.0 + growth
+        flow = level
         discounted = flow / (1.0 + wacc) ** year
         flows.append(flow)
         pv += discounted
@@ -415,7 +465,9 @@ def residual_income_value(
         roe_t = cost_equity + (roe - cost_equity) * max(1 - (year - 1) / max(years - 1, 1), 0)
         residual = (roe_t - cost_equity) * book
         pv += residual / (1 + cost_equity) ** year
-        book += residual * (1 - payout)
+        # Book grows by retained earnings (ROE x book x (1-payout)), not by
+        # residual income. The old form understated book growth ~10x.
+        book += roe_t * book * (1 - payout)
     value_equity = float(equity) + pv
     detail["calculation"] = (
         f"ROE {roe:.1%} fading to {cost_equity:.2%}; book {equity:,.0f} + "
@@ -471,6 +523,12 @@ def _company_methods(
         peer_rows = [row for row in peer_rows if peer_groups.get(row.get("ticker")) == group]
     peer_set_method = (peer_set or {}).get("method")
     peer_set_weak = bool(group or peer_set_method == "peer_group") and len(peer_rows) < min_comparable
+    # A two-ticker peer group (e.g. APD/LIN industrial gases) has exactly one
+    # comparable per name, so gating multiples at peer_min_comparable=2 made
+    # group multiples unreachable and left APD with no fair value at all.
+    # Policy: group multiples run with >=1 comparable, stay labelled weak
+    # (confidence x0.7, explicit note); zero comparables still skips.
+    group_no_peers = bool(group or peer_set_method == "peer_group") and len(peer_rows) == 0
 
     peer_ev_sales = [
         _safe_div(row.get("enterprise_value"), row.get("revenue"))
@@ -563,7 +621,7 @@ def _company_methods(
         methods[method] = value
         details[method] = {**detail, "accepted": True, "value": value}
 
-    multiple_enabled = not peer_set_weak
+    multiple_enabled = not group_no_peers
 
     if "ev_sales" in allowed_methods:
         median = peer_medians["ev_sales"]
@@ -753,8 +811,9 @@ def _company_methods(
         "peer_group": group,
         "peer_set_weak": peer_set_weak,
         "peer_set_note": (
-            f"{len(peer_rows)} comparable peers in group {group}; below the configured "
-            f"minimum of {min_comparable}. Relative methods were skipped."
+            f"{len(peer_rows)} comparable peer(s) in group {group}; below the configured "
+            f"minimum of {min_comparable} for full strength. Relative methods run on the "
+            f"available comparable(s) and confidence is penalised."
             if peer_set_weak
             else (
                 f"{len(peer_rows)} same-archetype peers; below the configured "
@@ -932,6 +991,96 @@ def _composite(
     }
 
 
+def compute_valuation(
+    company: dict[str, Any],
+    peer_rows: list[dict[str, Any]],
+    peer_set: dict[str, Any] | None,
+    config: dict[str, Any],
+    *,
+    history: dict[str, list[dict[str, Any]]] | None = None,
+    peer_growth: float | None = None,
+    exposure: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Pure per-company valuation (no DB writes).
+
+    This is the exact computation ``build`` persists, factored out so the
+    Phase 6 backtest can recompute point-in-time valuations for a past date
+    without clobbering the current ``company_valuation`` rows.
+    """
+    methods, diagnostics = _company_methods(
+        company,
+        peer_rows,
+        peer_set,
+        config,
+        history=history or {},
+        peer_growth=peer_growth,
+    )
+    values = [value for value in methods.values() if value is not None and value > 0]
+    fair_low = min(values) if values else None
+    fair_high = max(values) if values else None
+    fair_mid = _median(values)
+    diagnostics["methods"] = methods
+    diagnostics["fair_mid"] = fair_mid
+    diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
+    diagnostics["graph"] = exposure
+    diagnostics["composite"] = _composite(diagnostics, graph=exposure, config=config)
+
+    price = company.get("price")
+    confidence = 0.0
+    if price and values:
+        agreement = 1.0 - (fair_high - fair_low) / fair_mid if fair_mid else 0.0
+        confidence = _clamp(
+            0.25 + 0.10 * len(values) + 0.30 * max(0.0, agreement), 0.0, 0.90
+        )
+        if diagnostics.get("peer_set_weak"):
+            confidence *= 0.7
+        if fair_mid and (fair_high / fair_low if fair_low else 1) > 2.0:
+            confidence *= 0.85
+    diagnostics["confidence_detail"] = {
+        "value": round(confidence, 3),
+        "formula": (
+            "min(0.9, 0.25 + 0.10 x accepted methods + 0.30 x method agreement); "
+            "x0.7 for a weak peer set; x0.85 when high/low > 2"
+        ),
+        "accepted_methods": len(values),
+        "method_agreement": round(
+            1.0 - (fair_high - fair_low) / fair_mid, 3
+        )
+        if fair_mid and fair_low is not None and fair_high is not None
+        else None,
+        "peer_count": len(peer_rows),
+    }
+    ev = company.get("enterprise_value")
+    revenue = company.get("revenue")
+    net_income = company.get("net_income")
+    metrics = _serialise({
+        **diagnostics,
+        "fair_value_by_method": methods,
+        "company_ev_sales": _safe_div(ev, revenue),
+        "company_pe": (
+            _safe_div(company.get("market_cap"), net_income)
+            if net_income and net_income > 0
+            else None
+        ),
+        "revenue_growth_yoy": company.get("revenue_growth_yoy"),
+        "gross_margin": company.get("gross_margin"),
+        "operating_margin": company.get("operating_margin"),
+        "latest_quarter": _serialise(company.get("latest_quarter")),
+        "latest_annual": _serialise(company.get("latest_annual")),
+        "forms": company.get("forms", []),
+    })
+    return {
+        "fair_low": fair_low,
+        "fair_mid": fair_mid,
+        "fair_high": fair_high,
+        "confidence": confidence,
+        "methods": methods,
+        "diagnostics": diagnostics,
+        "metrics": metrics,
+        "peer_count": len(peer_rows),
+    }
+
+
 def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
     config = load_config()
     version = str(config.get("valuation", {}).get("version", "preview"))
@@ -959,51 +1108,22 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             if row.get("revenue_growth_yoy") is not None
         ]
         peer_growth = _median([float(value) for value in growths])
-        history = annual_history(conn, company["cik"])
-        methods, diagnostics = _company_methods(
+        history = annual_history(conn, company["cik"], as_of=as_of)
+        exposure = exposures.get(company["company_id"])
+        price = company.get("price")
+        result = compute_valuation(
             company,
             peer_rows,
             peer_set,
             config,
             history=history,
             peer_growth=peer_growth,
+            exposure=exposure,
         )
-        values = [value for value in methods.values() if value is not None and value > 0]
-        fair_low = min(values) if values else None
-        fair_high = max(values) if values else None
-        fair_mid = _median(values)
-        diagnostics["methods"] = methods
-        diagnostics["fair_mid"] = fair_mid
-        diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
-        exposure = exposures.get(company["company_id"])
-        diagnostics["graph"] = exposure
-        diagnostics["composite"] = _composite(diagnostics, graph=exposure, config=config)
-
-        price = company.get("price")
-        confidence = 0.0
-        if price and values:
-            agreement = 1.0 - (fair_high - fair_low) / fair_mid if fair_mid else 0.0
-            confidence = _clamp(
-                0.25 + 0.10 * len(values) + 0.30 * max(0.0, agreement), 0.0, 0.90
-            )
-            if diagnostics.get("peer_set_weak"):
-                confidence *= 0.7
-            if fair_mid and (fair_high / fair_low if fair_low else 1) > 2.0:
-                confidence *= 0.85
-        diagnostics["confidence_detail"] = {
-            "value": round(confidence, 3),
-            "formula": (
-                "min(0.9, 0.25 + 0.10 x accepted methods + 0.30 x method agreement); "
-                "x0.7 for a weak peer set; x0.85 when high/low > 2"
-            ),
-            "accepted_methods": len(values),
-            "method_agreement": round(
-                1.0 - (fair_high - fair_low) / fair_mid, 3
-            )
-            if fair_mid and fair_low is not None and fair_high is not None
-            else None,
-            "peer_count": len(peer_rows),
-        }
+        fair_low = result["fair_low"]
+        fair_mid = result["fair_mid"]
+        fair_high = result["fair_high"]
+        confidence = result["confidence"]
         if company.get("market_cap"):
             evaluated += 1
         if fair_mid is not None:
@@ -1036,24 +1156,7 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
                 fair_high,
                 len(peer_rows),
                 confidence,
-                Jsonb(
-                    _serialise({
-                        **diagnostics,
-                        "fair_value_by_method": methods,
-                        "company_ev_sales": _safe_div(ev, revenue),
-                        "company_pe": (
-                            _safe_div(market_cap, net_income)
-                            if net_income and net_income > 0
-                            else None
-                        ),
-                        "revenue_growth_yoy": company.get("revenue_growth_yoy"),
-                        "gross_margin": company.get("gross_margin"),
-                        "operating_margin": company.get("operating_margin"),
-                        "latest_quarter": _serialise(company.get("latest_quarter")),
-                        "latest_annual": _serialise(company.get("latest_annual")),
-                        "forms": company.get("forms", []),
-                    })
-                ),
+                Jsonb(result["metrics"]),
             )
         )
 
