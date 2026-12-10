@@ -1,0 +1,133 @@
+# Manual peak-sales registry (v1, user decision 2026-12-10: curated first).
+# peak_sales = patients_us x peak_penetration x net_price_usd, where
+# patients_us is the diagnosed & treated eligible US pool per year.
+# Every row carries its sources; values are explicit assumptions, not
+# forecasts. Programs not listed here get no rNPV (honest skip).
+
+version: "1.0.0"
+
+programs:
+  - ticker: RVMD
+    nct: NCT06625320
+    match: daraxonrasib
+    modality: small_molecule
+    area: oncology
+    patients_us: 11000
+    peak_penetration: 0.40
+    net_price_usd: 150000
+    exclusivity_years: 11
+    notes: "RASolute-302: 2L+ metastatic PDAC post-chemotherapy only. 11k = US PDAC incidence ~66k (ACS) funneled to metastatic, KRAS-mutant, post-first-line eligible; 40% penetration and $150k/yr net price reproduce the published $476-903M bottom-up range."
+    sources:
+      - "American Cancer Society, Cancer Statistics 2024 (pancreatic cancer incidence)"
+      - "Bottom-up 2L PDAC peak build $476-903M at 37-70% penetration of ~10,746 addressable (Substack, 2025)"
+      - "NCT06625320 RASolute-302 (previously treated metastatic PDAC)"
+  - ticker: RVMD
+    nct: NCT07491445
+    match: daraxonrasib
+    modality: small_molecule
+    area: oncology
+    patients_us: 28000
+    peak_penetration: 0.30
+    net_price_usd: 150000
+    exclusivity_years: 11
+    notes: "1L metastatic PDAC including GnP-combination setting; treated pool ~28k/yr US. Combination pricing shared with chemo backbone - net drug price held at $150k."
+    sources:
+      - "NCT07491445 (daraxonrasib +/- GnP first-line metastatic PDAC)"
+      - "ACS pancreatic cancer incidence funnel (assumption registry)"
+  - ticker: RVMD
+    nct: NCT06881784
+    match: daraxonrasib
+    modality: small_molecule
+    area: oncology
+    patients_us: 25000
+    peak_penetration: 0.25
+    net_price_usd: 150000
+    exclusivity_years: 11
+    notes: "RAS-mutant advanced NSCLC (RASolve 301) treated pool; KRAS mutations in ~30% of NSCLC applied to advanced-stage incidence."
+    sources:
+      - "NCT06881784 RASolve 301 (RAS-mutated NSCLC)"
+      - "SEER lung cancer incidence (assumption registry)"
+  - ticker: CYTK
+    match: aficamten
+    modality: small_molecule
+    area: overall
+    patients_us: 60000
+    peak_penetration: 0.25
+    net_price_usd: 95000
+    exclusivity_years: 10
+    notes: "Symptomatic obstructive HCM diagnosed/treated US pool; net price anchored to mavacamten (Camzyos) list-to-net."
+    sources:
+      - "Cytokinetics aficamten program (SEQUOIA-HCM Phase 3)"
+      - "Camzyos US list price ~$89.5k/yr analogue"
+  - ticker: PCVX
+    match: VAX-24
+    modality: vaccine
+    area: overall
+    patients_us: 12000000
+    peak_penetration: 0.22
+    net_price_usd: 230
+    exclusivity_years: 12
+    notes: "US pneumococcal DOSES pool (pediatric series + adult 65+/risk-based, CDC recommendations) x share vs incumbent PCVs x ~$230/dose net. Global excluded from base case."
+    sources:
+      - "CDC adult pneumococcal vaccination recommendations"
+      - "Vaxcyte VAX-24 Phase 3 program"
+  - ticker: PRAX
+    match: elsunersen
+    modality: biologic
+    area: overall
+    patients_us: 1200
+    peak_penetration: 0.50
+    net_price_usd: 350000
+    exclusivity_years: 12
+    notes: "Developmental/epileptic encephalopathy (ESES) ultra-rare pediatric pool; orphan pricing analogue."
+    sources:
+      - "Praxis Precision Medicines elsunersen (PRAX-222) program"
+      - "Rare pediatric epilepsy prevalence literature (registry assumption)"
+  - ticker: PTGX
+    match: rusfertide
+    modality: peptide
+    area: overall
+    patients_us: 44000
+    peak_penetration: 0.20
+    net_price_usd: 80000
+    exclusivity_years: 10
+    notes: "Polycythemia vera diagnosed/treated US pool (PTG-300 hepcidin mimetic, Phase 3)."
+    sources:
+      - "Protagonist Therapeutics rusurtide (PTG-300) program"
+      - "PV prevalence estimates (~50-100k US) funneled to treated pool"
+  - ticker: KYMR
+    match: KT-621
+    modality: small_molecule
+    area: overall
+    patients_us: 500000
+    peak_penetration: 0.03
+    net_price_usd: 30000
+    exclusivity_years: 10
+    notes: "Moderate-to-severe atopic dermatitis treated pool x small oral-degrader share; Phase 1b asset, rNPV dominated by low PoS."
+    sources:
+      - "Kymera KT-621 (STAT6 degrader) program"
+      - "US atopic dermatitis prevalence (CDC/NHANES)"
+  - ticker: ROIV
+    match: IMVT-1402
+    modality: biologic
+    area: overall
+    patients_us: 40000
+    peak_penetration: 0.15
+    net_price_usd: 120000
+    exclusivity_years: 12
+    notes: "Generalized myasthenia gravis treated pool (lead Immunovant asset via Roivant); FcRn class pricing analogue (Vyvgart net)."
+    sources:
+      - "Immunovant IMVT-1402 program (Roivant subsidiary)"
+      - "gMG US prevalence estimates"
+  - ticker: SYRE
+    match: SPY001
+    modality: biologic
+    area: overall
+    patients_us: 250000
+    peak_penetration: 0.06
+    net_price_usd: 45000
+    exclusivity_years: 12
+    notes: "Moderate-to-severe ulcerative colitis treated pool x TL1A-class share; Phase 2 asset."
+    sources:
+      - "Spyre Therapeutics SPY001 (TL1A) program"
+      - "US ulcerative colitis prevalence (CDC/GBD)"

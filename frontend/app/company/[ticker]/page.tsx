@@ -481,6 +481,165 @@ function OversubscriptionPanel({ data }: { data: CompanyDetail }) {
   );
 }
 
+
+type RnpvProgram = {
+  nct_id: string | null;
+  intervention: string | null;
+  phase: number;
+  ptrs: number;
+  peak_sales_usd: number;
+  unrisked_npv_usd: number;
+  rnpv_usd: number;
+  launch_year: number;
+};
+
+type RnpvSummary = {
+  programs: RnpvProgram[];
+  per_share: number;
+  success_per_share: number;
+  failure_per_share: number;
+  implied_pos: number | null;
+  implied_pos_raw: number | null;
+  price_to_success_multiple: number | null;
+  lead_ptrs: number;
+  lead_intervention: string;
+  discount_rate: number;
+  corporate_cost_pv_usd: number;
+};
+
+function PipelinePanel({ data }: { data: CompanyDetail }) {
+  const metrics = (data.valuation?.metrics ?? {}) as { rnpv?: RnpvSummary };
+  const rnpv = metrics.rnpv ?? null;
+  const pipeline = data.pipeline ?? [];
+  if (!rnpv && pipeline.length === 0) {
+    return (
+      <div className="ii-card ii-empty">
+        No pipeline programs ingested for this company yet. Run{" "}
+        <code>ii ingest trials {data.company.ticker}</code> (ClinicalTrials.gov).
+      </div>
+    );
+  }
+  const moneyM = (v: number | null | undefined) =>
+    v === null || v === undefined ? "—" : `$${(v / 1e6).toFixed(0)}M`;
+  return (
+    <div className="ii-stack">
+      {rnpv && (
+        <div className="ii-card">
+          <div className="ii-cardHead">
+            <div>
+              <h3>rNPV sum-of-the-parts (development-stage recipe)</h3>
+              <span className="ii-mono ii-faint">
+                BIO base rates, unadjusted · conservative registry peaks (US lead indications)
+              </span>
+            </div>
+            <span className="ii-tag">
+              lead {rnpv.lead_intervention} · base PoS {percent(rnpv.lead_ptrs, 0)}
+            </span>
+          </div>
+          <div className="ii-kpiGrid" style={{ padding: "0 18px" }}>
+            <div className="ii-kpi">
+              <span>SOTP value / share</span>
+              <strong>{money(rnpv.per_share, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>success / failure</span>
+              <strong>
+                {money(rnpv.success_per_share, 2)} / {money(rnpv.failure_per_share, 2)}
+              </strong>
+            </div>
+            <div className="ii-kpi">
+              <span>price-implied PoS</span>
+              <strong>
+                {rnpv.implied_pos_raw === null || rnpv.implied_pos_raw === undefined
+                  ? "—"
+                  : `${rnpv.implied_pos_raw.toFixed(2)}x success value`}
+              </strong>
+            </div>
+            <div className="ii-kpi">
+              <span>discount rate</span>
+              <strong>{percent(rnpv.discount_rate, 0)}</strong>
+            </div>
+          </div>
+          <div className="ii-tableWrap" style={{ border: 0 }}>
+            <table className="ii-table">
+              <thead>
+                <tr>
+                  <th>Program</th>
+                  <th className="ii-num">Phase</th>
+                  <th className="ii-num">PTRS</th>
+                  <th className="ii-num">Peak sales</th>
+                  <th className="ii-num">Unrisked NPV</th>
+                  <th className="ii-num">rNPV</th>
+                  <th className="ii-num">Launch</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rnpv.programs.map((prog) => (
+                  <tr key={`${prog.nct_id ?? prog.intervention}`}>
+                    <td className="ii-companyName">{prog.intervention}</td>
+                    <td className="ii-num">{prog.phase}</td>
+                    <td className="ii-num">{percent(prog.ptrs, 0)}</td>
+                    <td className="ii-num">{moneyM(prog.peak_sales_usd)}</td>
+                    <td className="ii-num">{moneyM(prog.unrisked_npv_usd)}</td>
+                    <td className="ii-num">{moneyM(prog.rnpv_usd)}</td>
+                    <td className="ii-num">{prog.launch_year}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="ii-note" style={{ padding: "0 18px 18px" }}>
+            Price-implied multiple above 1.0x means the market embeds peak-sales/PoS
+            assumptions far above this conservative registry base case. Corporate-cost PV{" "}
+            {moneyM(rnpv.corporate_cost_pv_usd)} already deducted (SG&amp;A basis).
+          </p>
+        </div>
+      )}
+      {pipeline.length > 0 && (
+        <div className="ii-card ii-tableWrap">
+          <div className="ii-cardHead">
+            <h3>Clinical pipeline (ClinicalTrials.gov)</h3>
+            <span className="ii-mono ii-faint">{pipeline.length} programs</span>
+          </div>
+          <table className="ii-table">
+            <thead>
+              <tr>
+                <th>Intervention</th>
+                <th>Phase</th>
+                <th>Status</th>
+                <th>Primary completion</th>
+                <th className="ii-num">Enrollment</th>
+                <th>NCT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pipeline.map((prog) => (
+                <tr key={prog.nct_id}>
+                  <td className="ii-companyName">{prog.intervention_name}</td>
+                  <td>{(prog.phases ?? []).map((ph) => title(ph.toLowerCase())).join(" / ") || "—"}</td>
+                  <td>{title((prog.overall_status ?? "").toLowerCase())}</td>
+                  <td className="ii-mono">{prog.primary_completion_date ?? "—"}</td>
+                  <td className="ii-num">{number(prog.enrollment, 0)}</td>
+                  <td className="ii-mono">
+                    <a
+                      className="ii-link"
+                      href={`https://clinicaltrials.gov/study/${prog.nct_id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {prog.nct_id} ↗
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GraphPanel({ data }: { data: CompanyDetail }) {
   if (!data.graph_node) {
     return (
@@ -913,7 +1072,21 @@ export default async function CompanyPage({
         <section className="ii-section">
           <div className="ii-sectionHead">
             <div>
-              <div className="ii-sectionEyebrow">05 · oversubscription</div>
+              <div className="ii-sectionEyebrow">05 · pipeline & rNPV</div>
+              <h2 className="ii-sectionTitle">Clinical pipeline and risk-adjusted value</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Development-stage recipe (docs/11): stage-gated probabilities counted once,
+              launch curves from patients x net price, readout success/failure values.
+            </div>
+          </div>
+          <PipelinePanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">06 · oversubscription</div>
               <h2 className="ii-sectionTitle">Demand versus capacity, rule by rule</h2>
             </div>
             <div className="ii-sectionNote">
@@ -927,7 +1100,7 @@ export default async function CompanyPage({
         <section className="ii-section">
           <div className="ii-sectionHead">
             <div>
-              <div className="ii-sectionEyebrow">06 · evidence</div>
+              <div className="ii-sectionEyebrow">07 · evidence</div>
               <h2 className="ii-sectionTitle">Fundamental rows behind the numbers</h2>
             </div>
             <div className="ii-sectionNote">

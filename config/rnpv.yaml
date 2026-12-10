@@ -1,0 +1,84 @@
+# Clinical stage-transition probabilities and rNPV constants (Phase 4D).
+#
+# Base rates: BIO / Informa Pharma Intelligence / QLS Advisors,
+# "Clinical Development Success Rates 2011-2020" (Feb 2021), ~9,700 programs.
+# Overall: P1->2 52%, P2->3 29%, P3->filing 58%, filing->approval 91%
+# (LOA from Phase 1 = 7.9%). Oncology LOAs published: P1 5.3%, P2 10.8%,
+# P3 43.9% — the oncology transitions below are derived from those LOAs
+# with filing->approval held at ~92% (0.49*0.246*0.477*0.92 = 5.3%).
+# Policy (user decision 2026-12-10): no analyst adjustment in v1; publish
+# base-rate PoS beside price-implied PoS. Adjustments only with cited evidence.
+version: "1.0.0"
+
+transition_probabilities:
+  overall:
+    phase1_to_2: 0.52
+    phase2_to_3: 0.29
+    phase3_to_filing: 0.58
+    filing_to_approval: 0.91
+  oncology:
+    phase1_to_2: 0.49
+    phase2_to_3: 0.25
+    phase3_to_filing: 0.48
+    filing_to_approval: 0.92
+
+# Remaining duration of each stage in years (registry priors, v1 ballpark).
+phase_duration_years:
+  phase1: 2.0
+  phase2: 3.0
+  phase3: 3.0
+  filing_review: 1.0
+
+# Fully-loaded development cost per program-year by stage (USD millions).
+# Industry ballparks (Ph3 pivotal programs dominate); labelled assumptions.
+phase_cost_usd_m:
+  phase1: 15.0
+  phase2: 40.0
+  phase3: 120.0
+  filing: 15.0
+  prelaunch_commercial: 30.0
+
+# Cost of equity by archetype. Clinical risk lives in the probabilities,
+# never in the rate (practitioner consensus, docs/11 s2.2).
+discount_rate:
+  late_clinical_biotech: 0.12
+  platform_biotech: 0.12
+  early_clinical_biotech: 0.12
+  default: 0.12
+
+# After-tax commercial cash margin on revenue (post-COGS, post-commercial opex).
+commercial_cash_margin:
+  small_molecule: 0.35
+  biologic: 0.30
+  vaccine: 0.35
+  peptide: 0.30
+  default: 0.32
+
+# Share of peak revenue retained after loss of exclusivity (IQVIA erosion
+# evidence, docs/11 s2.4: small molecules lose 70-90% in 12-24 months;
+# biologics erode slower) and protected years after launch.
+loe_retained_share:
+  small_molecule: 0.15
+  biologic: 0.50
+  vaccine: 0.40
+  peptide: 0.30
+  default: 0.30
+
+exclusivity_years_after_launch:
+  small_molecule: 10
+  biologic: 12
+  vaccine: 10
+  peptide: 10
+  default: 10
+
+# Launch ramp: fraction of peak sales in launch years 1..5 (then 1.0).
+launch_ramp: [0.15, 0.35, 0.60, 0.85, 1.0]
+
+# Corporate cost growth and horizon for the PV deduction in the SOTP bridge.
+corporate_cost_growth: 0.02
+corporate_cost_years: 10
+# Unallocated overhead factor on (R&D + SG&A) TTM as the corporate-cost base.
+corporate_cost_factor: 1.0
+
+tax_rate: 0.21
+horizon_years: 25

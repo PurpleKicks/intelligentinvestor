@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 from psycopg.types.json import Jsonb
 
-from . import db, peers
+from . import db, peers, rnpv
 from .fundamentals import load_config, snapshots
 
 log = logging.getLogger(__name__)
@@ -38,6 +38,29 @@ METHOD_LABELS = {
     "epv": "Earnings power value",
     "residual_income": "Residual income",
 }
+
+
+def _loe_cliffs(company: dict[str, Any]) -> list[tuple[int, float]]:
+    """(offset_years_from_price_date, drop_fraction) per registered product."""
+    try:
+        import yaml as _yaml
+
+        from .config import get_settings as _gs
+
+        doc = _yaml.safe_load((_gs().config_dir / "loe.yaml").read_text())
+    except Exception:
+        return []
+    ticker = str(company.get("ticker") or "").upper()
+    entries = ((doc or {}).get("products") or {}).get(ticker) or []
+    price_date = company.get("price_date")
+    base_year = price_date.year if isinstance(price_date, date) else date.today().year
+    cliffs: list[tuple[int, float]] = []
+    for entry in entries:
+        offset = int(entry["cliff_year"]) - base_year
+        if offset >= 1:
+            drop = float(entry["revenue_share"]) * (1.0 - float(entry["retained_share"]))
+            cliffs.append((offset, round(drop, 4)))
+    return cliffs
 
 
 def _median(values: list[float]) -> float | None:
@@ -242,6 +265,7 @@ def _projected_value(
     shares: float,
     debt: float,
     cash: float,
+    cliffs: list[tuple[int, float]] | None = None,
 ) -> dict[str, float]:
     """Fade growth linearly to the terminal rate and discount the cash flows."""
     flows: list[float] = []
@@ -252,6 +276,11 @@ def _projected_value(
         # Cumulative compounding: each year grows last year's level. (The old
         # base * (1+g_t)**t form understated value whenever growth fades down.)
         level *= 1.0 + growth
+        # Loss-of-exclusivity cliffs (docs/11): at each cliff year the level
+        # drops by that product's eroded revenue share, once.
+        for cliff_year, drop in cliffs or []:
+            if year == cliff_year and drop > 0:
+                level *= 1.0 - min(drop, 0.95)
         flow = level
         discounted = flow / (1.0 + wacc) ** year
         flows.append(flow)
@@ -319,6 +348,11 @@ def dcf_value(
     if growth0 is None:
         growth0 = terminal
     growth0 = _clamp(float(growth0), min_growth, max_growth)
+    cliffs = _loe_cliffs(company)
+    if cliffs:
+        detail["assumptions"]["loe_cliffs"] = [
+            {"offset_years": off, "drop_fraction": drop} for off, drop in cliffs
+        ]
     result = _projected_value(
         base=float(base),
         growth0=growth0,
@@ -328,6 +362,7 @@ def dcf_value(
         shares=float(shares),
         debt=float(company.get("total_debt") or 0.0),
         cash=float(company.get("cash") or 0.0),
+        cliffs=cliffs,
     )
     detail.update(
         {
@@ -369,6 +404,8 @@ def implied_growth_from_price(
     if wacc <= terminal + 0.02:
         return None
 
+    cliffs = _loe_cliffs(company)
+
     def value(growth0: float) -> float:
         return _projected_value(
             base=float(base),
@@ -379,6 +416,7 @@ def implied_growth_from_price(
             shares=float(shares),
             debt=float(company.get("total_debt") or 0.0),
             cash=float(company.get("cash") or 0.0),
+            cliffs=cliffs,
         )["per_share"]
 
     low, high = -0.50, 1.50
@@ -1004,6 +1042,9 @@ def compute_valuation(
     history: dict[str, list[dict[str, Any]]] | None = None,
     peer_growth: float | None = None,
     exposure: dict[str, Any] | None = None,
+    pipeline_programs: list[dict[str, Any]] | None = None,
+    peak_registry: list[dict[str, Any]] | None = None,
+    rnpv_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pure per-company valuation (no DB writes).
 
@@ -1023,6 +1064,51 @@ def compute_valuation(
     fair_low = min(values) if values else None
     fair_high = max(values) if values else None
     fair_mid = _median(values)
+
+    # Phase 4D healthcare recipe: development-stage archetypes are valued by
+    # rNPV sum-of-the-parts (docs/11), not by earnings methods (which return
+    # nothing pre-revenue). Range becomes failure / SOTP / success per share.
+    rnpv_result: dict[str, Any] | None = None
+    if (
+        str(company.get("archetype") or "") in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"}
+        and pipeline_programs
+        and peak_registry
+        and rnpv_cfg
+        and company.get("ticker")
+    ):
+        matched = rnpv.match_programs(pipeline_programs, peak_registry, str(company["ticker"]))
+        if matched:
+            price_date = company.get("price_date")
+            as_of = price_date if isinstance(price_date, date) else date.today()
+            sotp_company = {
+                "cash": company.get("cash"),
+                "total_debt": company.get("total_debt"),
+                "shares": company.get("shares"),
+                "rnd": company.get("rnd"),
+                "sga": company.get("sga"),
+                "archetype": company.get("archetype"),
+                "price": company.get("price"),
+            }
+            rnpv_result = rnpv.sotp_value(
+                company=sotp_company, programs=matched, cfg=rnpv_cfg, as_of=as_of
+            )
+    if rnpv_result:
+        methods["rnpv_sotp"] = rnpv_result["per_share"]
+        values = [value for value in methods.values() if value is not None and value > 0]
+        fair_low = rnpv_result["failure_per_share"]
+        fair_mid = rnpv_result["per_share"]
+        fair_high = rnpv_result["success_per_share"]
+        diagnostics["valuation_status"] = "rnpv_sotp"
+        diagnostics["valuation_note"] = (
+            "Development-stage SOTP rNPV (docs/11): fair_low=failure value, "
+            "fair_mid=sum-of-the-parts value, fair_high=lead-program success value. "
+            "See metrics.rnpv for per-program probabilities and implied PoS."
+        )
+        diagnostics["rnpv"] = {
+            **rnpv_result,
+            "unmatched_program_count": max(0, len(pipeline_programs or []) - len(rnpv_result["programs"])),
+        }
+
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid
     diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
@@ -1095,6 +1181,17 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         row["company_id"]: row
         for row in db.fetch_all(conn, "select * from graph_company_exposure")
     }
+    pipeline_by_company: dict[str, list[dict[str, Any]]] = {}
+    for row in db.fetch_all(
+        conn,
+        "select company_id, nct_id, intervention_name, other_names, phases, primary_completion_date, overall_status from pipeline_program",
+    ):
+        pipeline_by_company.setdefault(row["company_id"], []).append(dict(row))
+    try:
+        peak_registry = rnpv.load_peak_registry()
+        rnpv_cfg = rnpv.load_config()
+    except Exception:
+        peak_registry, rnpv_cfg = [], None
     rows = []
     evaluated = 0
     with_values = 0
@@ -1123,6 +1220,9 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             history=history,
             peer_growth=peer_growth,
             exposure=exposure,
+            pipeline_programs=pipeline_by_company.get(company["company_id"], []),
+            peak_registry=peak_registry,
+            rnpv_cfg=rnpv_cfg,
         )
         fair_low = result["fair_low"]
         fair_mid = result["fair_mid"]

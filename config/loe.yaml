@@ -1,0 +1,63 @@
+# Loss-of-exclusivity registry (Phase 4D, docs/11 s2.4/s3).
+# Manual v1 for major products: revenue_share = share of company revenue,
+# cliff_year = first year of generic/biosimilar erosion, retained_share =
+# fraction of that product's revenue remaining after erosion stabilizes.
+# Applied in the fade/reverse DCF as a level drop at the cliff year.
+# Sources are 10-K patent disclosures + FDA approval histories per product.
+
+version: "1.0.0"
+
+products:
+  MRK:
+    - product: Keytruda
+      revenue_share: 0.55
+      cliff_year: 2028
+      retained_share: 0.25
+      source: "Merck 10-K patent expiry disclosures (Keytruda LOE from 2028)"
+  BMY:
+    - product: Eliquis
+      revenue_share: 0.35
+      cliff_year: 2028
+      retained_share: 0.15
+      source: "BMS 10-K (apixaban patent settlements, US generic entry from 2028)"
+    - product: Opdiv
+      revenue_share: 0.30
+      cliff_year: 2028
+      retained_share: 0.50
+      source: "BMS 10-K (nivolumab patent estate)"
+  PFE:
+    - product: Eliquis (alliance revenue)
+      revenue_share: 0.22
+      cliff_year: 2028
+      retained_share: 0.15
+      source: "Pfizer 10-K (apixaban alliance)"
+  AMGN:
+    - product: Prolia/Xgeva (denosumab)
+      revenue_share: 0.18
+      cliff_year: 2025
+      retained_share: 0.50
+      source: "Amgen 10-K; denosumab biosimilars launched 2025"
+  JNJ:
+    - product: Stelara
+      revenue_share: 0.22
+      cliff_year: 2025
+      retained_share: 0.50
+      source: "J&J 10-K; ustekinumab biosimilars launched 2025"
+  REGN:
+    - product: Eylea
+      revenue_share: 0.40
+      cliff_year: 2024
+      retained_share: 0.40
+      source: "Regeneron 10-K; aflibercept biosimilars from 2024"
+  GILD:
+    - product: Biktarvy
+      revenue_share: 0.50
+      cliff_year: 2033
+      retained_share: 0.20
+      source: "Gilead 10-K patent litigation disclosures"
+  ABBV:
+    - product: Humira
+      revenue_share: 0.08
+      cliff_year: 2023
+      retained_share: 0.30
+      source: "AbbVie 10-K; adalimumab biosimilars from 2023 (erosion largely realized)"

@@ -34,6 +34,8 @@
 | ADR-028 | **One unified graph, anchors as views** | subdomain silos hide shared deep dependencies (closures, films, resins, glass) that accumulate across therapies | never |
 | ADR-029 | **Products before stocks** | starter company data produced no meaningful conclusions; decompose products/supply chains first, attach companies to mature nodes later. Portfolio/backtest outputs are plumbing tests until then | when the product graph reaches depth >= 6 on core anchors |
 | ADR-030 | **Two graph views only (BOM + market)** | demand-framing nodes (anchors/indications/treats) and orphan subtrees were clutter that hid the decomposition; View A walks breakthrough -> elements -> fundamental elements, View B shows company share per element and feeds idiosyncratic qualification | never |
+| ADR-031 | **Healthcare recipes, not generic formulas** | rNPV SOTP for development-stage (BIO base rates, unadjusted v1); LOE-cliff DCF for commercial pharma; manual peak-sales registry until epidemiology automation is worth it | after first readout-season review |
+| ADR-032 | **No backtest for this strategy** | forward-looking catalyst/valuation system; historical backtest on starter graph was plumbing, not evidence | never (revisit only with PIT graph + delisted universe) |
 
 ## 2. Assumptions
 

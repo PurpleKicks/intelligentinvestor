@@ -1049,6 +1049,33 @@ def cmd_oversubscription_build(args: argparse.Namespace) -> int:
 
 
 
+
+def cmd_ingest_trials(args: argparse.Namespace) -> int:
+    from .ingest.trials import SPONSOR_TERMS, ingest_tickers
+
+    conn = db.connect()
+    try:
+        if args.tickers:
+            tickers = args.tickers
+        else:
+            tickers = [
+                row["ticker"]
+                for row in db.fetch_all(
+                    conn,
+                    "select ticker from company where archetype = 'late_clinical_biotech' order by ticker",
+                )
+                if row.get("ticker")
+            ]
+        tickers = [t for t in tickers if t.upper() in SPONSOR_TERMS] if not args.tickers else tickers
+        stats = ingest_tickers(conn, tickers)
+    finally:
+        conn.close()
+    print(f"\ntrials ingest: {stats['studies_seen']} seen, {stats['studies_matched']} matched/upserted")
+    for ticker, result in stats["tickers"].items():
+        print(f"  {ticker}: {result}")
+    return 0
+
+
 def cmd_portfolio_build(args: argparse.Namespace) -> int:
     from datetime import date as _date
 
@@ -1079,37 +1106,12 @@ def cmd_portfolio_build(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_portfolio_backtest(args: argparse.Namespace) -> int:
-    from datetime import date as _date
-
-    from .portfolio import load_registry, run_backtest
-
-    cfg = load_registry()
-    bt_cfg = cfg.get("backtest") or {}
-    start = _date.fromisoformat(args.start or bt_cfg.get("default_start", "2020-01-01"))
-    end = _date.fromisoformat(args.end) if args.end else _date.today()
-    conn = db.connect()
-    try:
-        run = run_backtest(conn, cfg, start=start, end=end)
-    finally:
-        conn.close()
-    m = run["metrics"]
-    print(f"\nbacktest run #{run['run_id']} {run['started_at']}..{run['ended_at']} (registry v{run['registry_version']})")
-    print(f"  total={m.get('total_return')} cagr={m.get('cagr')} sharpe={m.get('sharpe_vs_risk_free')} "
-          f"maxDD={m.get('max_drawdown')} hit={m.get('hit_rate_monthly')}")
-    print(f"  SPY total={m.get('benchmark_total_return')} excess_cagr={m.get('excess_cagr_vs_spy')}")
-    for check in run["bias_checks"]:
-        print(f"  [{check['status']}] {check['check']}: {check['note']}")
-    return 0
-
-
 def cmd_portfolio_report(args: argparse.Namespace) -> int:
-    from .portfolio import latest_backtest, latest_snapshot
+    from .portfolio import latest_snapshot
 
     conn = db.connect()
     try:
         snap = latest_snapshot(conn)
-        bt = latest_backtest(conn)
     finally:
         conn.close()
     if snap:
@@ -1118,11 +1120,7 @@ def cmd_portfolio_report(args: argparse.Namespace) -> int:
             print(f"  {h['ticker']}: {float(h['weight']):.2%} composite={h['composite']}")
     else:
         print("\nno portfolio snapshot yet; run 'ii portfolio build'")
-    if bt:
-        print(f"\nlatest backtest #{bt['run_id']} {bt['started_at']}..{bt['ended_at']}")
-        print(f"  metrics: {bt['metrics'].get('total_return')} total, CAGR {bt['metrics'].get('cagr')}")
-    else:
-        print("\nno backtest run yet; run 'ii portfolio backtest'")
+    print("\n(backtest retired 2026-12-10: forward-looking strategy, docs/11)")
     return 0
 
 
@@ -1428,6 +1426,10 @@ def build_parser() -> argparse.ArgumentParser:
     prices_parser.add_argument("--limit", type=int, default=200, help="company limit")
     prices_parser.set_defaults(func=cmd_prices_ingest)
 
+    trials_parser = ingest_sub.add_parser("trials", help="ClinicalTrials.gov pipeline ingest")
+    trials_parser.add_argument("tickers", nargs="*", help="tickers (default: late-clinical archetype)")
+    trials_parser.set_defaults(func=cmd_ingest_trials)
+
     fundamentals_parser = sub.add_parser("fundamentals", help="Phase 2 fundamentals and peers")
     fundamentals_sub = fundamentals_parser.add_subparsers(
         dest="fundamentals_command", required=True
@@ -1550,10 +1552,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_build = portfolio_sub.add_parser("build", help="build + persist the live portfolio snapshot")
     p_build.add_argument("--as-of", help="snapshot date YYYY-MM-DD (default today)")
     p_build.set_defaults(func=cmd_portfolio_build)
-    p_back = portfolio_sub.add_parser("backtest", help="run the point-in-time monthly backtest")
-    p_back.add_argument("--start", help="start date YYYY-MM-DD")
-    p_back.add_argument("--end", help="end date YYYY-MM-DD (default today)")
-    p_back.set_defaults(func=cmd_portfolio_backtest)
     p_report = portfolio_sub.add_parser("report", help="show latest snapshot + backtest")
     p_report.set_defaults(func=cmd_portfolio_report)
 

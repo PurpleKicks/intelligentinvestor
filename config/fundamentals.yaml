@@ -34,6 +34,11 @@ metrics:
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: ResearchAndDevelopmentExpense}
+  sga:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: SellingGeneralAndAdministrativeExpense}
   operating_cash_flow:
     kind: duration
     unit: USD

@@ -369,6 +369,7 @@ def _company_snapshot(
     operating_income = ttm_value("operating_income") or annual_value("operating_income")
     net_income = ttm_value("net_income") or annual_value("net_income")
     rnd = ttm_value("rnd") or annual_value("rnd")
+    sga = ttm_value("sga") or annual_value("sga")
     ocf = ttm_value("operating_cash_flow") or annual_value("operating_cash_flow")
     capex = ttm_value("capex") or annual_value("capex")
     fcf = ocf - capex if ocf is not None and capex is not None else None
@@ -420,6 +421,7 @@ def _company_snapshot(
         "net_income_ttm": ttm_value("net_income"),
         "net_margin": _ratio(net_income, revenue),
         "rnd": rnd,
+        "sga": sga,
         "rnd_intensity": _ratio(rnd, revenue),
         "operating_cash_flow": ocf,
         "capex": capex,

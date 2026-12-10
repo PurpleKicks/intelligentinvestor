@@ -25,7 +25,7 @@ from .graph import deep as graph_deep
 from .graph import landscape as graph_landscape
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
-from .portfolio import latest_backtest, latest_snapshot, snapshot_history
+from .portfolio import latest_snapshot, snapshot_history
 
 log = logging.getLogger(__name__)
 
@@ -645,14 +645,29 @@ def portfolio_history(limit: int = Query(24, ge=1, le=200)) -> list[dict[str, An
         return jsonable_encoder(snapshot_history(conn, limit))
 
 
-@app.get("/api/backtest")
-def backtest_latest() -> dict[str, Any]:
-    """Latest backtest run: metrics, bias checks and monthly value series."""
+@app.get("/api/pipeline")
+def pipeline_list(
+    sector: str = Query("health_care"),
+    ticker: str | None = Query(None),
+    limit: int = Query(200, ge=1, le=1000),
+) -> list[dict[str, Any]]:
+    """Clinical pipeline programs (ClinicalTrials.gov) with catalyst dates."""
     with _connection() as conn:
-        run = latest_backtest(conn)
-    if not run:
-        raise HTTPException(status_code=404, detail="no backtest run yet; run 'ii portfolio backtest'")
-    return jsonable_encoder(run)
+        rows = _rows(
+            conn,
+            """
+            select p.ticker, c.name, p.nct_id, p.intervention_name, p.other_names,
+                   p.phases, p.overall_status, p.primary_completion_date,
+                   p.completion_date, p.enrollment, p.conditions
+              from pipeline_program p
+              join company c on c.company_id = p.company_id
+             where c.sector_key = %s and (%s::text is null or p.ticker = %s::text)
+             order by p.primary_completion_date nulls last, p.ticker, p.intervention_name
+             limit %s
+            """,
+            (sector, ticker, ticker, limit),
+        )
+    return jsonable_encoder(rows)
 
 
 @app.get("/api/companies/{ticker}")
@@ -765,6 +780,17 @@ def company(ticker: str) -> dict[str, Any]:
             """,
             (row["company_id"],),
         )
+        pipeline_rows = _rows(
+            conn,
+            """
+            select nct_id, intervention_name, other_names, phases, overall_status,
+                   primary_completion_date, completion_date, enrollment, conditions
+              from pipeline_program
+             where company_id = %s
+             order by primary_completion_date nulls last, intervention_name
+            """,
+            (row["company_id"],),
+        )
         oversub_detail = oversubscription_detail(conn, ticker)
         if value is not None:
             value["upside"] = valuation.upside(
@@ -786,6 +812,7 @@ def company(ticker: str) -> dict[str, Any]:
                 "graph_scores": graph_scores,
                 "graph_exposure": exposure,
                 "oversubscription": _asdict(oversub_detail) if oversub_detail else None,
+                "pipeline": pipeline_rows,
                 "positions": positions,
                 "chains": chains,
                 "yahoo_url": _yahoo_url(ticker),

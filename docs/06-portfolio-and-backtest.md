@@ -272,6 +272,12 @@ Marketing can start when the portfolio exists and the track record page is live.
 
 ## 8. What Phase 6 implements now (first cut, 2026-12-10)
 
+> **Amendment (2026-12-10, user decision): backtesting is retired from the product surface.**
+> This strategy is forward-looking valuation (docs/11): the portfolio page now shows the live
+> snapshot plus a catalyst calendar (ClinicalTrials.gov primary completions). Backtest run #1/#2
+> numbers below remain as plumbing history only; `/api/backtest` and `ii portfolio backtest`
+> were removed. The simulation engine stays in `portfolio.py` dormant (unit-tested).
+
 Registry: `config/portfolio.yaml` v1.0.0. Everything below is stamped with that version.
 
 - **Composite**: geometric `(V^0.35 × O^0.30 × C^0.20 × R^0.15) × confidence` (section 1). `C`

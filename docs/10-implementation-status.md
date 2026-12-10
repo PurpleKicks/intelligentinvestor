@@ -389,6 +389,36 @@ uv run ii regime run          # persist transition matrices + drivers
 
 Monitoring, watchlists, alerts, triggers and review cadence are deferred to Phase 7 (not Phase 4 scope).
 
+
+## Phase 4D — healthcare-specific fair value (2026-12-10)
+
+```bash
+uv run ii ingest trials RVMD CYTK   # ClinicalTrials.gov pipeline (keyless v2)
+uv run ii fundamentals build        # + rNPV SOTP for late-clinical, LOE cliffs in DCF
+uv run ii portfolio build
+curl localhost:8000/api/pipeline?ticker=RVMD
+```
+
+- User decisions (docs/11 §6): (1) rNPV-first build order, (2) BIO oncology PoS unadjusted,
+  (3) manual peak-sales registry v1, (4) **no backtest** — removed from UI/API/CLI surface,
+  (5) single cost-of-equity per archetype, sensitivity via implied-PoS gap.
+- Data: 139 pipeline programs ingested for 8 late-clinical tickers (migration 012) with raw
+  payloads in raw zone; SG&A metric added to fundamentals curation.
+- Engine: `src/ii/rnpv.py` (stage-gated weighting counted once, launch ramps, LOE erosion,
+  SG&A corporate drag, success/failure readout values, uncapped implied multiple).
+  Valuation v3: clinical archetypes valued by `rnpv_sotp` (fair range = failure/SOTP/success);
+  commercial DCF/reverse-DCF apply registered LOE cliffs (Keytruda -41% level in 2028 for MRK).
+- Verified live: 95/98 valued. RVMD SOTP $9.61 vs price $184.30 (success $13.9, base PTRS 44%,
+  implied 24.9x success value at conservative registry peaks); CYTK $6.0 vs $60.1; PCVX matched
+  to a Phase 2 dose study (Phase 3 studies carry generic names in CT.gov — known v1 limit).
+- UI: company page pipeline & rNPV panel (program table, readout values, implied multiple,
+  CT.gov links; section renumbered); portfolio page catalyst calendar replaces backtest sections.
+- Tests: `tests/test_rnpv.py` (base rates, weighting regression, NCT/stage matching, LOE cliff,
+  parser, live RVMD metrics). Full suite + ruff + Next build clean (see git log).
+
+Still open: automated epidemiology for peak sales, segment-revenue LOE DCF beyond registry
+top-9, PoS adjustment policy with cited per-program evidence, device consumables models.
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

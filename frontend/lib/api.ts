@@ -544,6 +544,7 @@ export type CompanyDetail = {
   positions: SupplierPosition[];
   chains: { anchor_node: string }[];
   oversubscription: OversubDetail | null;
+  pipeline?: PipelineProgram[];
   sec_url: string;
   yahoo_url?: string | null;
 };
@@ -736,6 +737,14 @@ export type PortfolioPayload = {
   p_crash_market: number;
   invested_target: number;
   holdings: PortfolioHolding[];
+  shadow_holdings?: {
+    ticker: string;
+    name: string | null;
+    weight_at_full_investment: number;
+    composite: number | null;
+    price: number | null;
+    fair_mid: number | null;
+  }[];
   excluded: { ticker: string | null; reasons: string[] }[];
   counts: Record<string, number>;
   regime?: Record<string, { growing: number; flat: number; crashing: number }>;
@@ -750,46 +759,29 @@ export type PortfolioSnapshot = {
   created_at: string;
 };
 
-export type BacktestPoint = {
-  date: string;
-  signal_date: string;
-  portfolio_value: number;
-  spy_value: number | null;
-  cash_weight: number;
-  turnover: number;
-  cost: number;
+
+
+
+export type PipelineProgram = {
+  ticker: string | null;
+  name: string | null;
+  nct_id: string;
+  intervention_name: string;
+  other_names: string[] | null;
+  phases: string[] | null;
+  overall_status: string | null;
+  primary_completion_date: string | null;
+  completion_date: string | null;
+  enrollment: number | null;
+  conditions: string[] | null;
 };
 
-export type BacktestRun = {
-  run_id: number;
-  registry_version: string;
-  started_at: string;
-  ended_at: string;
-  params: Record<string, unknown>;
-  metrics: Record<string, unknown> & {
-    total_return?: number;
-    cagr?: number;
-    annual_volatility?: number;
-    sharpe_vs_risk_free?: number;
-    max_drawdown?: number;
-    hit_rate_monthly?: number;
-    benchmark_total_return?: number;
-    excess_cagr_vs_spy?: number;
-    by_calendar_year?: Record<string, number>;
-    cost_sensitivity?: Record<string, { final_value: number | null; total_cost: number }>;
-  };
-  bias_checks: { check: string; status: string; note: string }[];
-  monthly: BacktestPoint[];
-  created_at: string;
-};
-
+export async function loadPipeline(sector = "health_care", limit = 200): Promise<PipelineProgram[]> {
+  return get<PipelineProgram[]>(`/api/pipeline?sector=${encodeURIComponent(sector)}&limit=${limit}`);
+}
 
 export async function loadPortfolio(): Promise<PortfolioSnapshot> {
   return get<PortfolioSnapshot>("/api/portfolio");
-}
-
-export async function loadBacktest(): Promise<BacktestRun> {
-  return get<BacktestRun>("/api/backtest");
 }
 
 export async function loadCompany(ticker: string): Promise<CompanyDetail> {

@@ -1,6 +1,14 @@
 # 11 — Healthcare-Specific Fair Value: Research and Proposal
 
-Status: **research synthesis for user decision (2026-12-10)**. No code built from this yet.
+Status: **implemented as Phase 4D (2026-12-10, user-approved decisions 1-5)**. Shipped:
+ClinicalTrials.gov pipeline ingest (`ii ingest trials`, 139 programs, migration 012),
+rNPV engine (`src/ii/rnpv.py`, BIO oncology base rates unadjusted), manual peak-sales
+registry (`config/peak_sales.yaml`, 8 late-clinical tickers + NCT-pinned RVMD indications),
+LOE cliffs in fade/reverse DCF (`config/loe.yaml`, 9 tickers), backtest retired from the
+product surface (UI/API/CLI removed; engine dormant). Live outputs: RVMD SOTP $9.61/share
+vs price $184.30 (failure $6.8, success $13.9, base PTRS 44%, price-implied 24.9x success
+value at registry peaks — conservative US lead-indication peaks, platform follow-ons
+excluded, so read the gap as assumption divergence, not a target). 95/98 names now valued.
 Question it answers: generic valuation (peer multiples, fade DCF, EPV, residual income) is
 demonstrably the wrong recipe for most of healthcare. What do practitioners and evidence
 actually use, per archetype, and what would we need to implement it from free data?
