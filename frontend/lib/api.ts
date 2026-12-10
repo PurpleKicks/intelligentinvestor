@@ -670,6 +670,104 @@ export async function loadNodeSuppliers(nodeId: string): Promise<SupplierLandsca
   );
 }
 
+
+export type PortfolioScenario = {
+  name: string;
+  probability: number;
+  target: number;
+};
+
+export type PortfolioHolding = {
+  ticker: string;
+  company_id: string | null;
+  name: string | null;
+  archetype: string | null;
+  sector_key: string | null;
+  weight: number;
+  composite: number | null;
+  components: { v: number | null; o: number | null; c: number | null; r: number | null };
+  confidence: number | null;
+  price: number | null;
+  fair_low: number | null;
+  fair_mid: number | null;
+  fair_high: number | null;
+  ev: {
+    scenarios: PortfolioScenario[];
+    ev_return: number;
+    ev_return_net: number;
+    cost_bps: number;
+  } | null;
+  oversubscription: { score: number | null; band: string | null; coverage: number | null };
+  best_chokepoint: number | null;
+  best_dependency: number | null;
+  thesis_break: string[];
+  rationale: string;
+};
+
+export type PortfolioPayload = {
+  as_of: string;
+  registry_version: string;
+  cash_weight: number;
+  cash_switch_weight: number;
+  p_crash_market: number;
+  invested_target: number;
+  holdings: PortfolioHolding[];
+  excluded: { ticker: string | null; reasons: string[] }[];
+  counts: Record<string, number>;
+  regime?: Record<string, { growing: number; flat: number; crashing: number }>;
+};
+
+export type PortfolioSnapshot = {
+  snapshot_id: number;
+  as_of: string;
+  registry_version: string;
+  cash_weight: number;
+  payload: PortfolioPayload;
+  created_at: string;
+};
+
+export type BacktestPoint = {
+  date: string;
+  signal_date: string;
+  portfolio_value: number;
+  spy_value: number | null;
+  cash_weight: number;
+  turnover: number;
+  cost: number;
+};
+
+export type BacktestRun = {
+  run_id: number;
+  registry_version: string;
+  started_at: string;
+  ended_at: string;
+  params: Record<string, unknown>;
+  metrics: Record<string, unknown> & {
+    total_return?: number;
+    cagr?: number;
+    annual_volatility?: number;
+    sharpe_vs_risk_free?: number;
+    max_drawdown?: number;
+    hit_rate_monthly?: number;
+    benchmark_total_return?: number;
+    excess_cagr_vs_spy?: number;
+    by_calendar_year?: Record<string, number>;
+    cost_sensitivity?: Record<string, { final_value: number | null; total_cost: number }>;
+  };
+  bias_checks: { check: string; status: string; note: string }[];
+  monthly: BacktestPoint[];
+  created_at: string;
+};
+
+
+export async function loadPortfolio(): Promise<PortfolioSnapshot> {
+  return get<PortfolioSnapshot>("/api/portfolio");
+}
+
+export async function loadBacktest(): Promise<BacktestRun> {
+  return get<BacktestRun>("/api/backtest");
+}
+
 export async function loadCompany(ticker: string): Promise<CompanyDetail> {
   return get<CompanyDetail>(`/api/companies/${encodeURIComponent(ticker)}`);
 }
@@ -719,6 +817,11 @@ export function percent(value: number | null | undefined, digits = 1): string {
 }
 
 /** For values already expressed as 0–100 (market shares, geography shares). */
+export function signedPercent(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "\u2014";
+  return `${value >= 0 ? "+" : ""}${(value * 100).toFixed(digits)}%`;
+}
+
 export function sharePercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return `${value.toFixed(digits)}%`;

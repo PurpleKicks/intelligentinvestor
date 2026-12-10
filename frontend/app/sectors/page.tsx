@@ -77,6 +77,7 @@ export default async function SectorsPage() {
             <Link href="/graph" className="ii-navLink">
               Graph
             </Link>
+            <Link href="/portfolio" className="ii-navLink">Portfolio</Link>
           </nav>
         </header>
 

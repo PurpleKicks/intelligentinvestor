@@ -77,6 +77,7 @@ export default async function GraphPage({
             <Link href="/graph" className="ii-navLink ii-navLinkActive">
               Graph
             </Link>
+            <Link href="/portfolio" className="ii-navLink">Portfolio</Link>
           </nav>
         </header>
 

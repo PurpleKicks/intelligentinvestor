@@ -152,7 +152,11 @@ def trend_metrics(
 
     periods = sorted(revenue)
     fcf_by_period = {p: ocf[p] - capex[p] for p in sorted(ocf) if p in capex}
-    margin_by_period = {p: operating[p] / revenue[p] for p in sorted(operating) if p in revenue and revenue[p]}
+    margin_by_period = {
+        p: operating[p] / revenue[p]
+        for p in sorted(operating)
+        if revenue.get(p)
+    }
 
     def value_at(series: dict[Any, float], periods_sorted: list[Any], years_ago: int) -> float | None:
         """Value of the earliest period at least ~``years_ago`` before the latest.

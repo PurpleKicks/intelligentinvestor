@@ -256,7 +256,7 @@ def test_residual_income_book_grows_by_retained_earnings() -> None:
         "market_cap": 1000.0, "total_debt": 0.0, "archetype": "commercial_pharma",
     }
     config = {"valuation": {"discount": {"years": 10, "risk_free": 0.04, "equity_risk_premium": 0.05, "tax_rate": 0.21, "beta": {"default": 1.0}}}}
-    value, detail = residual_income_value(company, config)
+    value, _detail = residual_income_value(company, config)
     assert value is not None and value > 0
     # ROE 20% > cost of equity 9%: value must exceed book per share (10.0),
     # and retained earnings compounding must make it materially larger than

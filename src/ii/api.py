@@ -24,6 +24,7 @@ from . import __version__, db, fundamentals, peers, sectors, valuation
 from .graph import landscape as graph_landscape
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
+from .portfolio import latest_backtest, latest_snapshot, snapshot_history
 
 log = logging.getLogger(__name__)
 
@@ -617,6 +618,32 @@ def oversubscription_one(ticker: str) -> dict[str, Any]:
     if not detail:
         raise HTTPException(status_code=404, detail=f"no oversubscription detail for {ticker}")
     return jsonable_encoder(asdict(detail))
+
+
+@app.get("/api/portfolio")
+def portfolio_latest() -> dict[str, Any]:
+    """Latest persisted Phase 6 portfolio snapshot (build with `ii portfolio build`)."""
+    with _connection() as conn:
+        snap = latest_snapshot(conn)
+    if not snap:
+        raise HTTPException(status_code=404, detail="no portfolio snapshot yet; run 'ii portfolio build'")
+    return jsonable_encoder(snap)
+
+
+@app.get("/api/portfolio/history")
+def portfolio_history(limit: int = Query(24, ge=1, le=200)) -> list[dict[str, Any]]:
+    with _connection() as conn:
+        return jsonable_encoder(snapshot_history(conn, limit))
+
+
+@app.get("/api/backtest")
+def backtest_latest() -> dict[str, Any]:
+    """Latest backtest run: metrics, bias checks and monthly value series."""
+    with _connection() as conn:
+        run = latest_backtest(conn)
+    if not run:
+        raise HTTPException(status_code=404, detail="no backtest run yet; run 'ii portfolio backtest'")
+    return jsonable_encoder(run)
 
 
 @app.get("/api/companies/{ticker}")

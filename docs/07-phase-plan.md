@@ -297,6 +297,25 @@ Acceptance tests:
 
 Exit gate: a public, labelled paper portfolio exists with a track record page.
 
+**Status (2026-12-10):** first cut built and verified (see docs/06 section 8 for numbers).
+
+- `config/portfolio.yaml` v1.0.0: geometric composite exponents, eligibility, entry rule, caps
+  (8% single / 25% archetype / 1% dust), cash switch, scenario EV, 15 bps base cost.
+- `src/ii/portfolio.py`: pure scoring/caps/EV functions, live snapshot builder + persistence
+  (`sql/010`: `portfolio_snapshot`, `portfolio_holding`, `backtest_run`), point-in-time monthly
+  backtest with next-open execution and cost sensitivity, bias checks stored on every run.
+- CLI `ii portfolio build|backtest|report`; API `/api/portfolio`, `/api/portfolio/history`,
+  `/api/backtest`; UI `/portfolio` (holdings with V/O/C/R, EV scenarios, thesis-break flags,
+  cash-switch state, equity curve vs SPY, calendar folds, bias-check table).
+- First live snapshot (2026-12-10): 100% cash — market crash probability ~1.0 engages the full
+  switch and no qualified name passes entry+confidence. First backtest (2020–2026): +41% total
+  vs SPY +150%, excess CAGR −9.2%/yr, max drawdown −3.8%, avg cash 92%. Survivorship FAIL and
+  graph/peer/regime point-in-time PARTIAL are reported, not hidden.
+
+Still open: historical HMM persistence + refit-based regime history, delisted-name universe,
+graph widening beyond 5 qualified names (review queue), turnover buffer enforcement.
+
+
 ---
 
 ## Phase 7 — Public product, monitoring and marketing (3–4 weeks)

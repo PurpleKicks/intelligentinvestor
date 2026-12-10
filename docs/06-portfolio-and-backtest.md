@@ -269,3 +269,47 @@ Marketing can start when the portfolio exists and the track record page is live.
 - Cash switch behaves sensibly in 2020 and 2022 stress windows.
 - The public portfolio page and track record are live.
 - A reader can click any number and reach the source.
+
+## 8. What Phase 6 implements now (first cut, 2026-12-10)
+
+Registry: `config/portfolio.yaml` v1.0.0. Everything below is stamped with that version.
+
+- **Composite**: geometric `(V^0.35 × O^0.30 × C^0.20 × R^0.15) × confidence` (section 1). `C`
+  uses `max(best_chokepoint/100, 0.30 × best_dependency)` because names qualified via dependency
+  on downstream product nodes structurally score 0 raw chokepoint — missing evidence, not
+  measured durability. The Phase 4 additive composite remains a display/screen device only.
+- **Scenario EV**: bear = `fair_low × 0.8`, base = `fair_mid`, bull = `fair_high`;
+  `p_bear` = clamped market crash probability, `p_bull` = clamped growing-state probability
+  scaled by the valuation gap, base takes the remainder (floored, renormalised). Net of 15 bps.
+- **Eligibility**: graph gate + fair value + confidence ≥ 0.50 (deviation from §4.1's 0.6 while
+  the qualified pool is 5 names and confidence is formula-capped at 0.9) + price/market-cap/ADV
+  liquidity + archetype allowlist + oversubscription score present. Every exclusion keeps its
+  reason on the portfolio page.
+- **Entry**: price ≤ `fair_low`, or net EV ≥ 15% with O and C at/above eligible-pool medians.
+- **Caps**: max single name 8%, max archetype 25%, min position 1% (dropped, not dust-held),
+  top 15 by composite, weights pro-rata to composite with iterative cap redistribution.
+  Residual is cash. With only 5 graph-qualified names the caps bind hard: maximum invested is
+  40% even before the cash switch.
+- **Cash switch**: `clamp((P_crash − 0.35)/0.35, 0, 1) × 100%`, `P_crash` = market HMM
+  probability of crashing. Cash earns the 4.2% risk-free prior (T-bill proxy) in simulation.
+- **Live snapshot** (`ii portfolio build`, persisted in `portfolio_snapshot` +
+  `portfolio_holding`): 2026-12-10 is 100% cash — market `prob_crashing ≈ 1.0` engages the full
+  switch, APD/LIN fail confidence (0.33), and GEHC/ICLR/MRK fail entry (fair_mid below price).
+  The page shows each reason; nothing disappears silently.
+- **Backtest** (`ii portfolio backtest`, run #1, 2020-01 → 2026-12, 83 monthly signals):
+  point-in-time fundamentals (`filed_at ≤ T`), next-open execution at adjusted open, 15 bps on
+  traded notional, T-bill accrual on cash. Results: **+41.0% total (CAGR 5.2%) vs SPY +150.2%
+  (excess CAGR −9.2%/yr), Sharpe 0.10, max drawdown −3.8%, monthly hit rate 78%, average cash
+  92.4%**. Cost sensitivity final values: 0 bps 1.414 / 15 bps 1.410 / 25 bps 1.406 — costs are
+  not the problem; the tiny qualified pool × tight caps is. 2020 (+3.3%) and 2022 (+5.6%) behave
+  sensibly only because the portfolio was mostly cash.
+- **Bias checks** are stored on the run and shown on `/portfolio`: look-ahead PASS (0 price-date
+  violations), restatement PASS, transaction costs PASS, overfitting PASS (fixed registry, no
+  tuning), **survivorship FAIL** (current universe, no delisted names), graph/peer/regime
+  point-in-time PARTIAL (current graph and peer sets; regime via a disclosed drawdown proxy,
+  not refit HMMs — HMM snapshots retain only the latest row).
+
+Honest reading: Phase 6 plumbing works end-to-end (signal → caps → cash → execution → metrics),
+but the strategy cannot demonstrate edge until (1) the graph widens beyond 5 qualified names,
+(2) HMM probabilities are persisted historically, and (3) the universe gains delisted names.
+Do not tune caps/entry to flatter the backtest; widen the qualified pool instead.

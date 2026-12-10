@@ -728,6 +728,9 @@ function DashboardView({ data }: { data: SectorDashboard }) {
                 Graph
               </Link>
             )}
+            <Link href="/portfolio" className={styles.navLink}>
+              Portfolio
+            </Link>
             <span className={styles.navLink}>v{meta.version}</span>
           </nav>
         </header>

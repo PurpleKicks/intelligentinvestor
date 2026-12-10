@@ -1,7 +1,7 @@
 # 10 — Implementation Status
 
-Last verified: **2026-12-10** (Phase 0–3, Phase 4 first cut, and the Phase 5 oversubscription
-scorecard first cut run locally)
+Last verified: **2026-12-10** (Phases 0–5, the Phase 6 portfolio/backtest first cut, a
+full-logic audit pass, and the Next.js security upgrade to 16.5.1)
 
 ## What runs today
 
@@ -26,7 +26,9 @@ scorecard first cut run locally)
 | Valuation (Phase 4C) | peer multiples + fade DCF + EPV + residual income + reverse DCF; trend/risk flags; composite |
 | API + UI | FastAPI reads + review actions; Next.js `/sectors`, `/sectors/[sector]`, `/company/[ticker]`, `/graph` |
 | Oversubscription (Phase 5) | registry YAML + rule engine; coverage-adjusted 0–100 composite; CLI + API + sector/company UI |
-| Tests | 99 passing, including DB-backed point-in-time, extraction parser, sector gate, valuation and scorecard tests |
+| Portfolio (Phase 6) | registry composite/EV/caps/cash-switch; persisted snapshots; PIT backtest with bias checks; `/portfolio` page |
+| Tests | 116 passing, including DB-backed point-in-time, extraction parser, sector gate, valuation, scorecard and portfolio tests |
+| Frontend security | Next.js 16.4.3 → 16.5.1 (`b30f2f3`); production build exits 0 |
 | Lint | ruff clean; frontend TypeScript build clean |
 
 ## Verified numbers
@@ -354,9 +356,32 @@ Still open: LLM qualitative extraction (allocation/KOL/convenience), backlog/sho
 beyond node properties, expert review of 10 names.
 
 Current local state: 98 companies across 11 sectors; 94 Health Care; 5 graph-qualified
-(APD, LIN, MRK, GEHC, ICLR); 86/98 with a fair value; `uv run pytest -q -m "not network"` passes
-99 tests, ruff is clean, and the Next.js build compiles (exit code is gated by a Next.js security
-advisory, not a code error).
+(APD, LIN, MRK, GEHC, ICLR); 87/98 with a fair value; `uv run pytest -q -m "not network"` passes
+116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch engaged;
+see Phase 6 below).
+
+
+## Phase 6 — portfolio, EV and backtest (first cut, 2026-12-10)
+
+```bash
+uv run ii portfolio build       # live snapshot (persisted)
+uv run ii portfolio backtest    # 2020-01..today monthly PIT backtest
+uv run ii portfolio report
+```
+
+- Registry `config/portfolio.yaml` v1.0.0 (docs/06 §8 has the full contract and numbers).
+- `src/ii/portfolio.py`: geometric composite, scenario EV, eligibility/entry/caps/cash-switch,
+  live snapshot persistence (`sql/010`), PIT backtest with next-open execution, cost
+  sensitivity and stored bias checks. API `/api/portfolio*`, `/api/backtest`; UI `/portfolio`.
+- Verified: run #1 (2020–2026, 83 signals) +41.0% vs SPY +150.2% (excess CAGR −9.2%/yr),
+  Sharpe 0.10, maxDD −3.8%, avg cash 92.4%; look-ahead/restatement/costs/overfitting PASS,
+  survivorship FAIL, graph/peer/regime PIT PARTIAL — all shown on the page, not hidden.
+- The audit pass before Phase 6 (commit `5d5e351`) fixed: DCF cumulative compounding,
+  residual-income book growth, point-in-time `annual_history` with period-aligned trends,
+  peer-group multiples for two-ticker groups (APD regained a fair value; 87/98 valued), and
+  factored `valuation.compute_valuation` so the backtest never clobbers live rows.
+- Known structural limits, in order: 5-name qualified pool (graph extraction/review is the
+  bottleneck), HMM history not persisted (proxy used historically), no delisted names.
 
 ## Next
 
@@ -367,4 +392,7 @@ advisory, not a code error).
 4. Add older SEC filing archives for a longer backtest window.
 5. Wire accepted review actions into an automatic rescore (today the reviewer must run
    `ii graph compute --yes`).
-6. Phase 7: monitoring, watchlists, alerts and review cadence.
+6. Widen the graph-qualified pool: review SEC hypothesis edges (12+ positions exist; only
+   5 companies qualify) and add NVO/CTLT filings — this gates everything downstream.
+7. Persist weekly HMM regime history so backtests can use real probabilities historically.
+8. Phase 7: monitoring, watchlists, alerts and review cadence.

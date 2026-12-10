@@ -790,6 +790,7 @@ export default async function CompanyPage({
             <Link href="/graph" className="ii-navLink">
               Graph
             </Link>
+            <Link href="/portfolio" className="ii-navLink">Portfolio</Link>
             <a className="ii-navLink" href={data.sec_url} target="_blank" rel="noreferrer">
               SEC
             </a>
