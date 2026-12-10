@@ -306,6 +306,32 @@ curl localhost:8000/api/graph/deep?limit=12
   elastomer/butyl rubber, borosilicate tube supply), second-level platforms (CRISPR editing,
   continuous manufacturing, AI discovery compute), then attach companies to mature nodes.
 
+
+## Phase 3c — two-view restructure: BOM + market (2026-12-10)
+
+```bash
+uv run ii graph seed all
+uv run ii graph suppliers     # View B market data
+uv run ii graph compute --yes --depth 9   # platform roots auto-discovered
+uv run ii graph deep
+```
+
+- Restructure per the two-view model (docs/03 §6.6): anchor-demand/indication nodes and all
+  `treats` edges removed from templates and closed in DB; retired nodes deactivated
+  (anchors, indications, platinum chemo/material, material:resins, specialty_polymers);
+  stale derived rows for old anchors deleted. Templates are now 11 platform-rooted BOM files
+  (cell/gene and PET split into their own roots; PD-1 pembrolizumab BOM deepened).
+- Traversal: platform roots walk `unblocks` forward into products, then down the BOM
+  (16-34 nodes per breakthrough, depth 4-7). `ii graph compute` discovers roots by
+  `properties.root`, no hardcoded anchor list.
+- View B data: `config/graph/suppliers.yaml` (20 supplies edges: West, Datwyler, SCHOTT,
+  Corning, Sartorius, Cytiva, Thermo Fisher, Merck Millipore, Pall, Arbutus) loaded via
+  `ii graph suppliers`; landscape left-joins graph-only companies and labels shares
+  honestly (`not_disclosed` when neither disclosed nor a revenue proxy exists).
+  Exposure re-run: 10 companies qualified, incl. WST/TMO through supplier edges.
+- Explorer tabs renamed "Bill of materials" / "With suppliers"; unlisted suppliers render
+  without a Yahoo link. 120+ tests pass (platform-root traversal + graph-only supplier tests).
+
 ## Phase 4 — sector IA, graph gate, risk-adjusted valuation (first cut, 2026-12-10)
 
 ```bash
@@ -388,9 +414,9 @@ uv run ii oversubscription --sector materials --ticker APD   # full rule breakdo
 Still open: LLM qualitative extraction (allocation/KOL/convenience), backlog/shortage proxies
 beyond node properties, expert review of 10 names.
 
-Current local state: 98 companies across 11 sectors; 94 Health Care; 7 graph-qualified
-(APD, BWXT, DGX, GEHC, ICLR, LIN, MRK); 87/98 with a fair value; unified product graph of
-331 nodes / 234 live edges across 9 anchors (Phase 3b below). `uv run pytest -q -m "not network"` passes
+Current local state: 98 companies across 11 sectors; 94 Health Care; 10 graph-qualified
+(APD, BWXT, DGX, GEHC, ICLR, LIN, LLY, MRK, TMO, WST); 87/98 with a fair value; unified
+product graph of 310 active nodes / 204 live edges across 11 breakthrough roots (Phase 3c below). `uv run pytest -q -m "not network"` passes
 116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch engaged;
 see Phase 6 below).
 

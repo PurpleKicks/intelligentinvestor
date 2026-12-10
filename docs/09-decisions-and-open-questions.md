@@ -33,6 +33,7 @@
 | ADR-027 | **Breakthrough-first graph** | platform approvals (mRNA-LNP, ADC, CAR-T, AAV, GalNAc, radioligand) unblock downstream product families; map platforms and their input subtrees before mapping companies | when a second sector's breakthrough taxonomy is defined |
 | ADR-028 | **One unified graph, anchors as views** | subdomain silos hide shared deep dependencies (closures, films, resins, glass) that accumulate across therapies | never |
 | ADR-029 | **Products before stocks** | starter company data produced no meaningful conclusions; decompose products/supply chains first, attach companies to mature nodes later. Portfolio/backtest outputs are plumbing tests until then | when the product graph reaches depth >= 6 on core anchors |
+| ADR-030 | **Two graph views only (BOM + market)** | demand-framing nodes (anchors/indications/treats) and orphan subtrees were clutter that hid the decomposition; View A walks breakthrough -> elements -> fundamental elements, View B shows company share per element and feeds idiosyncratic qualification | never |
 
 ## 2. Assumptions
 

@@ -321,12 +321,15 @@ def suppliers(conn, node_id: str) -> dict[str, Any]:
     companies = db.fetch_all(
         conn,
         """
-        select c.company_id, c.ticker, c.name, c.archetype,
+        select coalesce(c.company_id, e.src_node_id) as company_id,
+               coalesce(c.ticker, n.properties->>'ticker', split_part(e.src_node_id, ':', 2)) as ticker,
+               coalesce(c.name, n.label) as name, c.archetype,
+               (coalesce(n.properties->>'listed', 'true') = 'true') as listed,
                e.relation, e.share_pct, e.confidence,
                ev.source_url, ev.quote, ev.locator
           from graph_edges e
           join graph_nodes n on n.node_id = e.src_node_id
-          join company c on c.ticker = split_part(e.src_node_id, ':', 2)
+          left join company c on c.ticker = split_part(e.src_node_id, ':', 2)
           left join graph_evidence ev on ev.evidence_id = e.evidence_id
          where e.valid_to is null
            and e.status = 'published'
@@ -372,7 +375,9 @@ def suppliers(conn, node_id: str) -> dict[str, Any]:
             float(row["share_pct"]) if row["share_pct"] is not None else None
         )
         row["share_basis"] = (
-            "edge_share" if row["share_pct"] is not None else "revenue_proxy"
+            "edge_share"
+            if row["share_pct"] is not None
+            else "revenue_proxy" if row.get("revenue_share_proxy_pct") is not None else "not_disclosed"
         )
 
     positions = db.fetch_all(

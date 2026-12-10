@@ -1,0 +1,169 @@
+# View B — market/competition data: which companies supply each BOM element.
+# Loaded by `ii graph suppliers`, NOT by `ii graph seed` (no chain registration).
+# Shares stay null (not_disclosed) unless a source discloses them; the landscape
+# endpoint adds a labelled revenue proxy only for companies in company_valuation.
+# Listed tickers link to Yahoo; unlisted suppliers are graph-only company nodes.
+
+nodes:
+  - id: company:WST
+    type: company
+    label: "West Pharmaceutical Services"
+    properties: {ticker: "WST", listed: true}
+  - id: company:Datwyler
+    type: company
+    label: "Datwyler (Dätwyler)"
+    properties: {listed: false, country: "CH"}
+  - id: company:SCHOTT
+    type: company
+    label: "SCHOTT"
+    properties: {listed: false, country: "DE"}
+  - id: company:GLW
+    type: company
+    label: "Corning Incorporated"
+    properties: {ticker: "GLW", listed: true}
+  - id: company:Sartorius
+    type: company
+    label: "Sartorius"
+    properties: {listed: false, country: "DE"}
+  - id: company:Cytiva
+    type: company
+    label: "Cytiva (Danaher)"
+    properties: {listed: false, parent: "DHR"}
+  - id: company:TMO
+    type: company
+    label: "Thermo Fisher Scientific"
+    properties: {ticker: "TMO", listed: true}
+  - id: company:MerckMillipore
+    type: company
+    label: "Merck Millipore (MilliporeSigma)"
+    properties: {listed: false, parent: "Merck KGaA"}
+  - id: company:Pall
+    type: company
+    label: "Pall (Cytiva/Danaher)"
+    properties: {listed: false, parent: "DHR"}
+  - id: company:ABUS
+    type: company
+    label: "Arbutus Biopharma"
+    properties: {ticker: "ABUS", listed: true}
+
+edges:
+  - src: company:WST
+    dst: component:elastomer_closures
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.westpharma.com/", quote: "West manufactures elastomeric closures and containment systems for injectable medicines.", locator: "West Pharmaceutical, products"}
+  - src: company:Datwyler
+    dst: component:elastomer_closures
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.datwyler.com/", quote: "Datwyler produces elastomeric components including vial stoppers for pharma.", locator: "Datwyler, healthcare components"}
+  - src: company:SCHOTT
+    dst: material:borosilicate_glass
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.schott.com/", quote: "SCHOTT produces borosilicate glass tubing for pharmaceutical vials and syringes.", locator: "SCHOTT, pharma glass tubing"}
+  - src: company:SCHOTT
+    dst: component:glass_vials_syringes
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.schott.com/", quote: "SCHOTT supplies glass tubing converted into vials and syringes.", locator: "SCHOTT, pharma packaging"}
+  - src: company:GLW
+    dst: material:borosilicate_glass
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "Corning produces specialty glass including pharmaceutical packaging glass.", locator: "Corning, pharma glass"}
+  - src: company:Sartorius
+    dst: material:single_use_bags
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.sartorius.com/", quote: "Sartorius supplies single-use bioreactors and bags for bioprocessing.", locator: "Sartorius, single-use systems"}
+  - src: company:Cytiva
+    dst: material:single_use_bags
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva supplies single-use bioreactors and consumables (X today systems).", locator: "Cytiva, single-use bioreactors"}
+  - src: company:TMO
+    dst: material:single_use_bags
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Thermo Fisher supplies single-use bioprocess containers and systems.", locator: "Thermo Fisher, bioprocessing single-use"}
+  - src: company:Sartorius
+    dst: material:multilayer_polymer_film
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.sartorius.com/", quote: "Sartorius Flexsafe bags use multilayer films for storage and transport.", locator: "Sartorius, Flexsafe bags"}
+  - src: company:Cytiva
+    dst: material:multilayer_polymer_film
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva single-use bags are built from engineered multilayer films.", locator: "Cytiva, single-use film"}
+  - src: company:MerckMillipore
+    dst: material:pvdf_membrane
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.merckmillipore.com/", quote: "Merck supplies sterilizing-grade PVDF membrane filters for bioprocessing.", locator: "Merck Millipore, sterilizing filters"}
+  - src: company:Sartorius
+    dst: material:pvdf_membrane
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.sartorius.com/", quote: "Sartorius supplies PVDF membranes for sterile filtration.", locator: "Sartorius, membrane filters"}
+  - src: company:Pall
+    dst: material:pvdf_membrane
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.pall.com/", quote: "Pall supplies membrane filtration products including PVDF options.", locator: "Pall, biotech filtration"}
+  - src: company:Cytiva
+    dst: component:protein_a_resin
+    relation: supplies
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva MabSelect Protein A resin is the standard mAb capture resin.", locator: "Cytiva, MabSelect PrismA"}
+  - src: company:MerckMillipore
+    dst: component:protein_a_resin
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.merckmillipore.com/", quote: "Merck supplies Eshmuno Protein A resins for mAb purification.", locator: "Merck, Eshmuno Protein A"}
+  - src: company:Cytiva
+    dst: material:agarose_beads
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva resins are built on highly purified agarose bead matrices.", locator: "Cytiva, resin base matrices"}
+  - src: company:TMO
+    dst: material:cell_culture_media
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Gibco media from Thermo Fisher feed commercial CHO production.", locator: "Thermo Fisher, Gibco cell culture"}
+  - src: company:MerckMillipore
+    dst: material:cell_culture_media
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.merckmillipore.com/", quote: "Merck SAFC supplies cell culture media for biologics production.", locator: "Merck, SAFC media"}
+  - src: company:Cytiva
+    dst: material:cell_culture_media
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva HyClone media support cell culture in bioreactors.", locator: "Cytiva, HyClone media"}
+  - src: company:ABUS
+    dst: component:ionizable_lipid
+    relation: supplies
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.arbutusbio.com/", quote: "Arbutus holds foundational lipid nanoparticle delivery patents licensed for COVID-19 vaccines.", locator: "Arbutus, LNP technology"}

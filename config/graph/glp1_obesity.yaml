@@ -1,16 +1,8 @@
 chain:
-  anchor: anchor_demand:glp1_obesity
+  anchor: platform:glp1_class
   version: "1.0.0"
-  description: "US GLP-1 / metabolic obesity value chain from patient to raw materials."
+  description: "BOM for the GLP-1 incretin breakthrough: platform unblocks semaglutide/tirzepatide, decomposed to peptide synthesis, linker chemistry and pen device."
 nodes:
-  - id: anchor_demand:glp1_obesity
-    type: anchor_demand
-    label: "US GLP-1 obesity market"
-    properties: {tam_usd_b: 80, growth_pct: 25, patients_m: 18}
-  - id: indication:obesity
-    type: indication
-    label: "Obesity (BMI >= 30)"
-    properties: {prevalence_us_pct: 42, diagnosis_rate_pct: 30}
   - id: product:semaglutide
     type: product
     label: "semaglutide (Wegovy, Ozempic, Rybelsus)"
@@ -58,7 +50,7 @@ nodes:
   - id: platform:glp1_class
     type: platform
     label: "GLP-1 incretin platform"
-    properties: {breakthrough_year: 2017, fda_event: "Semaglutide approved for diabetes (2017), obesity (Wegovy 2021); dual GIP/GLP-1 tirzepatide (2022/2023)", description: "Incretin peptides engineered for weekly dosing; class expanded into obesity and cardiometabolic outcomes"}
+    properties: {root: true, breakthrough_year: 2017, fda_event: "Semaglutide approved for diabetes (2017), obesity (Wegovy 2021); dual GIP/GLP-1 tirzepatide (2022/2023)", description: "Incretin peptides engineered for weekly dosing; class expanded into obesity and cardiometabolic outcomes"}
   - id: equipment:peptide_synthesizer
     type: equipment
     label: "Peptide synthesizer (SPPS plant)"
@@ -100,18 +92,6 @@ nodes:
     label: "Borosilicate glass"
     properties: {concentration: 0.5}
 edges:
-  - src: anchor_demand:glp1_obesity
-    dst: indication:obesity
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.cdc.gov/obesity/data/", quote: "Adult obesity prevalence in the United States exceeds 40%.", locator: "CDC, Adult Obesity Facts"}
-  - src: indication:obesity
-    dst: product:semaglutide
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Wegovy (semaglutide) indicated for chronic weight management in adults with obesity.", locator: "FDA label, Wegovy"}
   - src: product:semaglutide
     dst: service:fill_finish_device
     relation: requires_equipment

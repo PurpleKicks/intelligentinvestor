@@ -934,7 +934,13 @@ def cmd_graph_compute(args: argparse.Namespace) -> int:
                 row["node_id"]
                 for row in db.fetch_all(
                     conn,
-                    "select node_id from graph_nodes where node_type = 'anchor_demand' and active order by node_id",
+                    """
+                    select node_id from graph_nodes
+                     where active
+                       and (node_type = 'anchor_demand'
+                            or (node_type = 'platform' and properties->>'root' = 'true'))
+                     order by node_id
+                    """,
                 )
             ]
         version = args.version
@@ -1119,6 +1125,27 @@ def cmd_portfolio_report(args: argparse.Namespace) -> int:
         print("\nno backtest run yet; run 'ii portfolio backtest'")
     return 0
 
+
+
+
+def cmd_graph_suppliers(args: argparse.Namespace) -> int:
+    """Load View-B market/competition supplier data (config/graph/suppliers.yaml)."""
+    import yaml
+
+    from .graph import seed as graph_seed
+
+    settings = get_settings()
+    doc = yaml.safe_load((settings.config_dir / "graph" / "suppliers.yaml").read_text())
+    conn = db.connect()
+    try:
+        counts = graph_seed.load_suppliers(conn, doc)
+    finally:
+        conn.close()
+    print(
+        f"\ngraph suppliers: {counts['nodes']} company nodes, "
+        f"{counts['edges']} supplies edges, {counts['evidence']} evidence rows"
+    )
+    return 0
 
 
 def cmd_graph_deep(args: argparse.Namespace) -> int:
@@ -1489,6 +1516,11 @@ def build_parser() -> argparse.ArgumentParser:
     deep.add_argument("--limit", type=int, default=25)
     deep.add_argument("--min-depth", type=int, default=3)
     deep.set_defaults(func=cmd_graph_deep)
+
+    suppliers_cmd = graph_sub.add_parser(
+        "suppliers", help="load View-B supplier/competition edges (suppliers.yaml)"
+    )
+    suppliers_cmd.set_defaults(func=cmd_graph_suppliers)
 
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")

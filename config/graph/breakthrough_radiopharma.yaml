@@ -1,16 +1,8 @@
 chain:
-  anchor: anchor_demand:radiopharma
+  anchor: platform:radioligand_theranostics
   version: "1.0.0"
-  description: "Breakthrough-first radioligand chain: theranostics approval unblocks targeted radiopharmaceuticals, decomposed to isotope production, chelator chemistry, hot cells and decay-clock logistics."
+  description: "BOM for the radioligand theranostics breakthrough: platform unblocks Lu-177 therapy, decomposed to chelator chemistry, isotope production, hot cells and decay-clock logistics."
 nodes:
-  - id: anchor_demand:radiopharma
-    type: anchor_demand
-    label: "US radiopharmaceutical therapy market"
-    properties: {tam_usd_b: 12, growth_pct: 25}
-  - id: indication:psma_prostate_cancer
-    type: indication
-    label: "PSMA-positive prostate cancer"
-    properties: {}
   - id: product:lu177
     type: product
     label: "Lu-177 vipivotide tetraxetan (Pluvicto)"
@@ -18,7 +10,7 @@ nodes:
   - id: platform:radioligand_theranostics
     type: platform
     label: "Radioligand theranostics platform"
-    properties: {breakthrough_year: 2022, fda_event: "First PSMA radioligand approval (Pluvicto/Lu-177 vipivotide tetraxetan, Mar 2022)", description: "Paired diagnostic imaging and therapeutic isotope delivery on one targeting ligand"}
+    properties: {root: true, breakthrough_year: 2022, fda_event: "First PSMA radioligand approval (Pluvicto/Lu-177 vipivotide tetraxetan, Mar 2022)", description: "Paired diagnostic imaging and therapeutic isotope delivery on one targeting ligand"}
   - id: component:radioligand_drug_substance
     type: component
     label: "Radioligand drug substance (radiolabeled)"
@@ -72,18 +64,6 @@ nodes:
     label: "Radiopharmaceutical labeling and processing"
     properties: {}
 edges:
-  - src: anchor_demand:radiopharma
-    dst: indication:psma_prostate_cancer
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto is indicated for PSMA-positive metastatic castration-resistant prostate cancer.", locator: "FDA label, Pluvicto"}
-  - src: indication:psma_prostate_cancer
-    dst: product:lu177
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto delivers lutetium Lu-177 radiation to PSMA-expressing tumor cells.", locator: "FDA label, Pluvicto mechanism"}
   - src: platform:radioligand_theranostics
     dst: product:lu177
     relation: unblocks

@@ -1,0 +1,80 @@
+chain:
+  anchor: platform:pet_imaging
+  version: "1.0.0"
+  description: "BOM for PET molecular imaging: platform unblocks PET/CT scanners, decomposed to scintillators, photodetectors, cyclotron tracers and silicon."
+nodes:
+  - id: platform:pet_imaging
+    type: platform
+    label: "PET molecular imaging platform"
+    properties: {root: true, breakthrough_year: 1998, fda_event: "FDG-PET cancer staging approvals (1998-2001)", description: "Tracer-based molecular imaging paired with CT for staging and therapy selection"}
+  - id: product:pet_scanner
+    type: product
+    label: "PET/CT scanner"
+    properties: {modality: "PET/CT", approval_status: "approved"}
+  - id: component:scintillator_detector
+    type: component
+    label: "Scintillator detector array (LYSO)"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:photodetector_sipm
+    type: component
+    label: "Silicon photomultiplier detectors"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: equipment:cyclotron
+    type: equipment
+    label: "Cyclotron (medical isotope production)"
+    properties: {capacity_tightness: 0.6}
+  - id: component:pet_radiotracer
+    type: component
+    label: "PET radiotracer (F-18 FDG class)"
+    properties: {lead_time_hours: 2}
+  - id: material:lutetium
+    type: material
+    label: "Lutetium-177"
+    properties: {half_life_days: 6.7, concentration: 0.9}
+edges:
+  - src: platform:pet_imaging
+    dst: product:pet_scanner
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "FDG-PET approvals established tracer-based molecular imaging for cancer staging.", locator: "FDA, FDG PET approvals"}
+  - src: product:pet_scanner
+    dst: component:scintillator_detector
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "PET detectors use lutetium oxyorthosilicate (LYSO) scintillator crystals.", locator: "GE HealthCare, PET detector design"}
+  - src: component:scintillator_detector
+    dst: material:lutetium
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "LYSO crystals are lutetium-based scintillators.", locator: "GE HealthCare, PET detectors"}
+  - src: component:scintillator_detector
+    dst: component:photodetector_sipm
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.siemens-healthineers.com/", quote: "Silicon photomultipliers read out PET scintillation light.", locator: "Siemens Healthineers, PET detectors"}
+  - src: component:photodetector_sipm
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.siemens-healthineers.com/", quote: "SiPM sensors are fabricated on silicon semiconductor wafers.", locator: "Siemens Healthineers, photodetectors"}
+  - src: product:pet_scanner
+    dst: component:pet_radiotracer
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "PET imaging requires injection of a short-lived radiotracer.", locator: "FDA, PET radiopharmaceuticals"}
+  - src: equipment:cyclotron
+    dst: component:pet_radiotracer
+    relation: supplies
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "On-site cyclotrons produce F-18 for FDG radiotracer synthesis.", locator: "DOE, medical cyclotrons"}

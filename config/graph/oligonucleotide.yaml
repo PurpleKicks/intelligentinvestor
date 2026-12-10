@@ -1,16 +1,8 @@
 chain:
-  anchor: anchor_demand:oligonucleotide
+  anchor: platform:sirna_galnac
   version: "1.0.0"
-  description: "Breakthrough-first oligonucleotide chain: siRNA approvals and GalNAc conjugation unblock programmable gene silencing; decomposed to solid-phase synthesis, phosphoramidites, purification and delivery."
+  description: "BOM for the siRNA/GalNAc breakthrough: platform unblocks oligonucleotide therapeutics, decomposed to solid-phase synthesis, purification and delivery."
 nodes:
-  - id: anchor_demand:oligonucleotide
-    type: anchor_demand
-    label: "US oligonucleotide therapeutics market"
-    properties: {tam_usd_b: 15, growth_pct: 20}
-  - id: indication:rare_liver_disease
-    type: indication
-    label: "Rare liver and metabolic diseases"
-    properties: {}
   - id: product:sirna_therapeutic
     type: product
     label: "siRNA therapeutics (Onpattro/Amvuttra/Givlaari-class)"
@@ -18,7 +10,7 @@ nodes:
   - id: platform:sirna_galnac
     type: platform
     label: "siRNA/GalNAc delivery platform"
-    properties: {breakthrough_year: 2018, fda_event: "First siRNA approval (Onpattro/patisiran LNP, 2018); first GalNAc conjugate (Givlaari, 2019)", description: "Chemically modified oligonucleotides silence disease genes; GalNAc conjugation targets hepatocytes"}
+    properties: {root: true, breakthrough_year: 2018, fda_event: "First siRNA approval (Onpattro/patisiran LNP, 2018); first GalNAc conjugate (Givlaari, 2019)", description: "Chemically modified oligonucleotides silence disease genes; GalNAc conjugation targets hepatocytes"}
   - id: component:oligonucleotide_api
     type: component
     label: "Oligonucleotide API (siRNA/ASO)"
@@ -60,18 +52,6 @@ nodes:
     label: "CDMO fill-finish capacity"
     properties: {qualified_sites: 12, lead_time_weeks: 52}
 edges:
-  - src: anchor_demand:oligonucleotide
-    dst: indication:rare_liver_disease
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Onpattro is indicated for polyneuropathy of hereditary transthyretin amyloidosis.", locator: "FDA label, Onpattro"}
-  - src: indication:rare_liver_disease
-    dst: product:sirna_therapeutic
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Givlaari (givosiran) is a GalNAc-conjugated siRNA for acute hepatic porphyria.", locator: "FDA label, Givlaari"}
   - src: platform:sirna_galnac
     dst: product:sirna_therapeutic
     relation: unblocks

@@ -125,6 +125,14 @@ def traverse_upstream(
 
     edges = _open_edges(conn)
 
+    # Platform-root mode (Phase 3c two-view model): when the anchor is a
+    # breakthrough platform, the BOM walk starts AT the platform and goes
+    # down into what it unblocks; `unblocks` therefore flips to a forward
+    # hop (platform -> product). All other relations keep their upstream
+    # semantics (uses_input forward, manufactures/supplies backward).
+    anchor_row = db.fetch_one(conn, "select node_type from graph_nodes where node_id = %s", (anchor_node,))
+    platform_root = bool(anchor_row and anchor_row.get("node_type") == "platform")
+
     # moves[node] = [(edge, neighbor, direction)] in the upstream direction.
     moves: dict[str, list[tuple[dict, str, str]]] = defaultdict(list)
     for edge in edges:
@@ -133,6 +141,8 @@ def traverse_upstream(
         direction = _direction(edge["relation"])
         if direction is None:
             continue
+        if platform_root and edge["relation"] == "unblocks":
+            direction = "forward"
         from_node, to_node = _hop(edge, direction)
         moves[from_node].append((edge, to_node, direction))
 

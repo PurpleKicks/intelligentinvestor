@@ -275,48 +275,39 @@ reason. Valuation gap alone never qualifies a name.
 
 A score of 70 is the "single point of failure" marker.
 
-### 6.6 Breakthrough platforms (Phase 3b)
+### 6.6 The two graphs (Phase 3c model)
 
-The graph's centre of gravity is the **breakthrough platform**: a technology whose approval or
-validation unblocks a whole family of downstream products. In healthcare the canonical events are
-FDA approvals and platform validations, for example:
+The product has exactly two graph views. Everything else was clutter and has been removed
+(anchor-demand framing nodes, indications, `treats` edges, orphan subtrees).
 
-| Platform | Breakthrough event | Unblocks |
-|---|---|---|
-| `platform:mrna_lnp` | First mRNA vaccine approvals (2020-21) | mRNA vaccines, personalized neoantigen vaccines, protein replacement |
-| `platform:adc_conjugation` | Adcetris (2011) | ADC oncology beyond hematology |
-| `platform:car_t_autologous` | Kymriah (2017) | BCMA/allogeneic follow-ons |
-| `platform:aav_gene_therapy` | Luxturna (2017) | In-vivo gene therapies (SMA, hemophilia) |
-| `platform:sirna_galnac` | Onpattro (2018), Givlaari (2019) | Programmable gene silencing |
-| `platform:radioligand_theranostics` | Pluvicto (2022) | PSMA and follow-on radioligands (Ac-225) |
-| `platform:glp1_class` | Wegovy/Zepbound (2021-23) | Obesity, CV outcomes, sleep apnea label expansion |
-| `platform:pd1_checkpoint` | Keytruda/Opdiv (2014) | Immuno-oncology combinations |
-| `platform:single_use_bioprocessing` | Industry-wide single-use adoption (2010s) | Flexible multi-product biologics plants |
+**View A — bill of materials (what a breakthrough needs).** Rooted at a breakthrough
+`platform` node. Layer 1 is what the platform unblocks (products); each product/platform
+then decomposes through `uses_input` / `requires_equipment` edges: what elements are needed
+to make it, recursively, until fundamental elements (raw materials, elements, gases).
+No companies, no geography, no demand categories. Economic analysis (chokepoint score,
+dependency, depth) is computed on this graph per platform root (`ii graph compute` discovers
+roots via `properties.root = true`; `ii graph deep` aggregates shared nodes across roots).
 
-Platforms are first-class `platform` nodes with `breakthrough_year` / `fda_event` properties and
-`unblocks` edges to the products they enabled. Traversal walks `unblocks` backward (product →
-platform), then into the platform's own input subtree, so a breakthrough's supply chain stacks
-*under* every product it enabled. This is the healthcare analogue of AI-as-platform: the value
-to map is not only the breakthrough product but everything downstream that the breakthrough made
-buildable, and everything upstream both now jointly depend on.
+**View B — market structure (who supplies an element).** For any element node, the supplier
+landscape (`GET /api/nodes/{node_id}/suppliers`, explorer "With suppliers" + node panel):
+companies with `supplies` edges, disclosed share where a source states it, a labelled
+revenue-share proxy only for valued companies, geography shares, and HHI. Data lives in
+`config/graph/suppliers.yaml` (`ii graph suppliers`), separate from BOM templates.
+**Companies supplying oversubscribed elements are the ones that qualify for idiosyncratic
+(company-specific) risk analysis** — the Phase 4 graph gate reads exactly these edges.
 
-### 6.7 One graph, many anchors (no subdomain silos)
+Breakthrough platforms carry `breakthrough_year` / `fda_event`: mRNA-LNP (2020), ADC
+conjugation (2011), CAR-T (2017), AAV (2017), siRNA/GalNAc (2018-19), radioligand
+theranostics (2022), GLP-1 class (2017-23), PD-1 (2014), single-use bioprocessing (2010s),
+superconducting MRI, PET imaging. Traversal from a platform root flips `unblocks` to a
+forward hop (platform -> products), then follows the decomposition down.
 
-Subdomains (mRNA, ADC, cell/gene, radiopharma, oligonucleotides, GLP-1, imaging, biologics,
-NSCLC) are **anchor views into one unified graph**, not separate graphs. Shared nodes —
-`component:elastomer_closures`, `material:single_use_bags`, `material:borosilicate_glass`,
-`component:protein_a_resin`, `material:pvdf_membrane`, `material:cell_culture_media` — exist
-once, so dependency accumulates across every anchor that flows through them. Siloing by
-subdomain would hide exactly the deep shared dependencies the system exists to find.
-
-`ii graph deep` (and `GET /api/graph/deep`) aggregates per-anchor chokepoint rows into
-cross-anchor totals: anchor count, Σ dependency, best chokepoint, max depth. Current top of
-that table is dominated by packaging and single-use inputs (elastomer closures across 6 anchors;
-single-use film at depth 7) — the classic deep-tier pattern: the constraint sits three levels
-below the product everyone watches.
-
-Stocks are deliberately downstream of this work: product/platform decomposition and evidence
-come first; company edges attach to mature product nodes afterwards (ADR-029).
+**One graph, many roots.** Breakthroughs are entry points into a single shared graph, not
+siloed subgraphs: elastomer closures, single-use film, borosilicate glass, protein A resin
+(→ agarose → red algae), PVDF membranes and cell-culture media exist once and accumulate
+dependency across every breakthrough that flows through them. `ii graph deep` shows those
+cross-root totals (top today: elastomer closures across 6 roots; single-use bags across 8;
+multilayer film at depth 7, chokepoint 35).
  Most materials do not reach it, and that is
 expected: high dependency with a moderate chokepoint score is still a real constraint.
 

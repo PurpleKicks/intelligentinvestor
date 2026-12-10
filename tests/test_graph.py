@@ -235,3 +235,51 @@ def test_deep_dependencies_surface_shared_packaging_nodes() -> None:
     # Packaging/single-use nodes are reached by many anchors at depth.
     assert ids & {"component:elastomer_closures", "material:single_use_bags", "material:borosilicate_glass"}
     assert all(r["max_depth"] >= 3 for r in rows)
+
+
+# ---------------------------------------------------------------- two-view model (Phase 3c)
+
+
+@pytest.mark.db
+def test_platform_root_traversal_walks_down_the_bom() -> None:
+    from ii import db
+    from ii.graph import traversal as T
+
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        trav = T.traverse_upstream(conn, "platform:mrna_lnp", max_depth=9)
+    finally:
+        conn.close()
+    nodes = trav["nodes"]
+    # Root is the breakthrough; products it unblocks are layer 1 and the
+    # decomposition continues below them.
+    assert nodes.get("platform:mrna_lnp") == 0
+    assert nodes.get("product:mrna_vaccine") == 1
+    assert nodes.get("component:ionizable_lipid", 99) >= 2
+    assert nodes.get("material:pvdf_membrane", 99) >= 4
+    # No demand-framing categories remain in the BOM view.
+    assert not any(n.startswith(("anchor_demand:", "indication:")) for n in nodes)
+
+
+@pytest.mark.db
+def test_supplier_landscape_includes_graph_only_suppliers() -> None:
+    from ii import db
+    from ii.graph import landscape
+
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        result = landscape.suppliers(conn, "component:elastomer_closures")
+    finally:
+        conn.close()
+    by_name = {c["name"]: c for c in result["companies"]}
+    assert any("WEST" in name.upper() for name in by_name)
+    datwyler = next((c for c in result["companies"] if "Datwyler" in c["name"]), None)
+    assert datwyler is not None
+    assert datwyler["listed"] is False
+    assert datwyler["share_basis"] == "not_disclosed"

@@ -1,0 +1,120 @@
+chain:
+  anchor: platform:aav_gene_therapy
+  version: "1.0.0"
+  description: "BOM for AAV gene therapy: platform unblocks AAV products, decomposed to producer cells, plasmids and capsid purification."
+nodes:
+  - id: platform:aav_gene_therapy
+    type: platform
+    label: "AAV gene therapy platform"
+    properties: {root: true, breakthrough_year: 2017, fda_event: "First AAV gene therapy approval (Luxturna/voretigene neparvovec, Dec 2017)", description: "Adeno-associated virus capsids deliver functional gene copies in vivo"}
+  - id: product:aav_gene_therapy
+    type: product
+    label: "AAV gene therapy (Luxturna/Zolgensma-class)"
+    properties: {modality: "in-vivo gene therapy", approval_status: "approved"}
+  - id: component:hek293_producer_cells
+    type: component
+    label: "HEK293 producer cells"
+    properties: {qualification_months: 9}
+  - id: component:plasmid_dna_template
+    type: component
+    label: "Plasmid DNA template"
+    properties: {qualification_months: 6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: component:single_use_bioreactor
+    type: component
+    label: "Single-use bioreactor"
+    properties: {criticality: 0.8, lead_time_weeks: 40}
+  - id: material:single_use_bags
+    type: material
+    label: "Single-use bioprocess bags and tubing"
+    properties: {concentration: 0.7, qualification_months: 6}
+  - id: material:multilayer_polymer_film
+    type: material
+    label: "Multilayer polymer film (EVOH/PE single-use)"
+    properties: {concentration: 0.7, substitutability: 0.3, qualification_months: 12}
+  - id: component:aav_capsid_product
+    type: component
+    label: "AAV capsid drug substance"
+    properties: {criticality: 1.0}
+  - id: component:ion_exchange_resin
+    type: component
+    label: "Ion-exchange chromatography resin"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: equipment:chromatography_skid
+    type: equipment
+    label: "Chromatography skid"
+    properties: {capacity_tightness: 0.7}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+edges:
+  - src: platform:aav_gene_therapy
+    dst: product:aav_gene_therapy
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-news-release-fda-approves-novel-gene-therapy-treat-patients-rare-form-inherited", quote: "The 2017 Luxturna approval established AAV delivery as a platform for in-vivo gene therapy.", locator: "FDA press announcement, Luxturna approval"}
+  - src: component:hek293_producer_cells
+    dst: component:single_use_bioreactor
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "HEK293 cultures for viral vector grow in single-use bioreactors.", locator: "Thermo Fisher, viral vector bioreactors"}
+  - src: component:plasmid_dna_template
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Plasmid DNA is produced by bacterial fermentation and purified.", locator: "FDA, plasmid manufacture"}
+  - src: component:single_use_bioreactor
+    dst: material:single_use_bags
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use bioreactors use multilayer polymer bags as the culture vessel.", locator: "Cytiva, single-use bioreactors"}
+  - src: material:single_use_bags
+    dst: material:multilayer_polymer_film
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use films combine polyethylene layers with an EVOH oxygen barrier.", locator: "Cytiva, single-use film"}
+  - src: product:aav_gene_therapy
+    dst: component:aav_capsid_product
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Zolgensma is an AAV9 vector carrying a functional SMN1 gene copy.", locator: "FDA label, Zolgensma"}
+  - src: component:aav_capsid_product
+    dst: component:hek293_producer_cells
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "AAV vectors are produced by triple-plasmid transfection of HEK293 cells.", locator: "FDA, AAV manufacture"}
+  - src: component:aav_capsid_product
+    dst: component:plasmid_dna_template
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Three plasmids supply capsid, adenoviral helper and genome functions.", locator: "FDA, AAV manufacture"}
+  - src: component:aav_capsid_product
+    dst: component:ion_exchange_resin
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Ion-exchange chromatography separates full from empty AAV capsids.", locator: "Cytiva, AAV purification"}
+  - src: product:aav_gene_therapy
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Gene therapy drug product requires sterile fill-finish at qualified sites.", locator: "FDA, sterile drug products"}
+  - src: equipment:chromatography_skid
+    dst: component:ion_exchange_resin
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Chromatography skids run the ion-exchange polishing steps.", locator: "Cytiva, chromatography systems"}

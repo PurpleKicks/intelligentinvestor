@@ -1,16 +1,8 @@
 chain:
-  anchor: anchor_demand:adc_oncology
+  anchor: platform:adc_conjugation
   version: "1.0.0"
-  description: "Breakthrough-first ADC chain: conjugation platform unblocks targeted cytotoxic delivery; decomposed to antibody production, linker-payload chemistry, containment and fill-finish."
+  description: "BOM for the ADC conjugation breakthrough: platform unblocks ADC products, decomposed to antibody production, linker-payload, containment and fill-finish."
 nodes:
-  - id: anchor_demand:adc_oncology
-    type: anchor_demand
-    label: "US antibody-drug conjugate oncology market"
-    properties: {tam_usd_b: 25, growth_pct: 18}
-  - id: indication:solid_tumors
-    type: indication
-    label: "Solid tumors (personalized vaccines)"
-    properties: {personalized: true}
   - id: product:adc_therapy
     type: product
     label: "Antibody-drug conjugates (Enhertu/Adcetris-class)"
@@ -18,7 +10,7 @@ nodes:
   - id: platform:adc_conjugation
     type: platform
     label: "ADC conjugation platform"
-    properties: {breakthrough_year: 2011, fda_event: "First ADC approval (Adcetris/brentuximab vedotin, 2011)", description: "Site-controlled conjugation of potent payloads to monoclonal antibodies via cleavable linkers"}
+    properties: {root: true, breakthrough_year: 2011, fda_event: "First ADC approval (Adcetris/brentuximab vedotin, 2011)", description: "Site-controlled conjugation of potent payloads to monoclonal antibodies via cleavable linkers"}
   - id: component:antibody_drug_conjugate
     type: component
     label: "Antibody-drug conjugate (drug substance)"
@@ -108,18 +100,6 @@ nodes:
     label: "Elastomer stoppers and closures"
     properties: {concentration: 0.6, qualification_months: 12}
 edges:
-  - src: anchor_demand:adc_oncology
-    dst: indication:solid_tumors
-    relation: treats
-    criticality: 1.0
-    confidence: 0.95
-    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "ADCs deliver cytotoxic payloads to antigen-expressing solid tumors.", locator: "NCI, antibody-drug conjugates"}
-  - src: indication:solid_tumors
-    dst: product:adc_therapy
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Enhertu (fam-trastuzumab deruxtecan) is indicated for HER2-positive breast cancer.", locator: "FDA label, Enhertu"}
   - src: platform:adc_conjugation
     dst: product:adc_therapy
     relation: unblocks

@@ -1,20 +1,8 @@
 chain:
-  anchor: anchor_demand:mrna_therapeutics
+  anchor: platform:mrna_lnp
   version: "1.0.0"
-  description: "Breakthrough-first mRNA-LNP chain: platform unblocks vaccines and personalized therapies, decomposed to lipids, enzymes, mixing, cold chain and packaging."
+  description: "BOM for the mRNA-LNP breakthrough: platform unblocks vaccines/therapies, decomposed to lipids, IVT enzymes, mixing, cold chain and packaging. Market/competition view is separate."
 nodes:
-  - id: anchor_demand:mrna_therapeutics
-    type: anchor_demand
-    label: "US mRNA therapeutics market"
-    properties: {tam_usd_b: 30, growth_pct: 20}
-  - id: indication:viral_vaccines
-    type: indication
-    label: "Viral vaccines (respiratory)"
-    properties: {seasonal: true}
-  - id: indication:solid_tumors
-    type: indication
-    label: "Solid tumors (personalized vaccines)"
-    properties: {personalized: true}
   - id: product:mrna_vaccine
     type: product
     label: "mRNA vaccines (Comirnaty/Spikevax-class)"
@@ -26,7 +14,7 @@ nodes:
   - id: platform:mrna_lnp
     type: platform
     label: "mRNA-LNP platform"
-    properties: {breakthrough_year: 2020, fda_event: "First mRNA vaccine approvals (Comirnaty, Aug 2021; EUA Dec 2020)", description: "IVT mRNA in lipid nanoparticles; drug substance redesigned by sequence"}
+    properties: {root: true, breakthrough_year: 2020, fda_event: "First mRNA vaccine approvals (Comirnaty, Aug 2021; EUA Dec 2020)", description: "IVT mRNA in lipid nanoparticles; drug substance redesigned by sequence"}
   - id: component:mrna_drug_substance
     type: component
     label: "mRNA drug substance (in-vitro transcription)"
@@ -112,30 +100,6 @@ nodes:
     label: "Cryogenic compressor"
     properties: {concentration: 0.6}
 edges:
-  - src: anchor_demand:mrna_therapeutics
-    dst: indication:viral_vaccines
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-covid-19-vaccine", quote: "FDA approved the first COVID-19 vaccine, Comirnaty, in August 2021.", locator: "FDA press announcement, Comirnaty approval"}
-  - src: anchor_demand:mrna_therapeutics
-    dst: indication:solid_tumors
-    relation: treats
-    criticality: 0.8
-    confidence: 0.8
-    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Personalized neoantigen vaccines are in clinical trials for solid tumors.", locator: "NCI, neoantigen vaccines"}
-  - src: indication:viral_vaccines
-    dst: product:mrna_vaccine
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "Comirnaty is indicated for prevention of COVID-19 caused by SARS-CoV-2.", locator: "FDA, Comirnaty product page"}
-  - src: indication:solid_tumors
-    dst: product:personalized_neoantigen_vaccine
-    relation: treats
-    criticality: 0.8
-    confidence: 0.8
-    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Neoantigen vaccines are manufactured per patient from tumor sequencing.", locator: "NCI, personalized cancer vaccines"}
   - src: platform:mrna_lnp
     dst: product:mrna_vaccine
     relation: unblocks

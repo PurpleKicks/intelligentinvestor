@@ -432,6 +432,7 @@ export type SupplierCompany = {
   revenue_ttm: number | null;
   revenue_growth_yoy: number | null;
   revenue_share_proxy_pct: number | null;
+  listed?: boolean;
   market_share_pct: number | null;
   share_basis: string;
 };

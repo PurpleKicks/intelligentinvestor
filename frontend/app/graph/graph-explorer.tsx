@@ -177,14 +177,18 @@ function SuppliersPanel({ landscape }: { landscape: SupplierLandscape }) {
               {companies.map((company) => (
                 <tr key={company.company_id}>
                   <td className="ii-ticker">
-                    <a
-                      className="ii-link"
-                      href={`https://finance.yahoo.com/quote/${company.ticker}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {company.ticker ?? "—"} ↗
-                    </a>
+                    {company.ticker && company.listed !== false ? (
+                      <a
+                        className="ii-link"
+                        href={`https://finance.yahoo.com/quote/${company.ticker}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {company.ticker} ↗
+                      </a>
+                    ) : (
+                      company.ticker ?? "—"
+                    )}
                   </td>
                   <td className="ii-companyName">{company.name}</td>
                   <td className="ii-mono">{company.relation}</td>
@@ -412,14 +416,14 @@ export default function GraphExplorer({
                   setSelected(null);
                 }}
               >
-                Dependency chain
+                Bill of materials
               </button>
               <button
                 type="button"
                 className={`ii-chainTab ${view === "full" ? "ii-chainTabActive" : ""}`}
                 onClick={() => setView("full")}
               >
-                All nodes
+                With suppliers
               </button>
             </span>
             <span className="ii-graphLegendItem">

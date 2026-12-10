@@ -19,12 +19,46 @@ from . import store as graph_store
 log = logging.getLogger(__name__)
 
 
+def load_suppliers(conn, doc: dict[str, Any]) -> dict[str, int]:
+    """Upsert market/competition data: supplier company nodes + supplies edges.
+
+    Kept separate from BOM templates (View B vs View A): this file carries no
+    chain registration and no decomposition edges, only who supplies each
+    element node. Shares stay null unless an edge carries a disclosed share.
+    """
+    counts = {"nodes": 0, "evidence": 0, "edges": 0}
+    seen: set[str] = set()
+    for nd in doc.get("nodes") or []:
+        graph_store.upsert_node(
+            conn,
+            Node(
+                node_id=nd["id"],
+                node_type=nd["type"],
+                label=nd["label"],
+                properties=nd.get("properties") or {},
+                active=nd.get("active", True),
+            ),
+        )
+        counts["nodes"] += 1
+    for ed in doc.get("edges") or []:
+        edge = _edge_from(ed)
+        if edge.evidence_id not in seen:
+            graph_store.upsert_evidence(conn, _evidence_from(ed))
+            seen.add(edge.evidence_id)
+            counts["evidence"] += 1
+        graph_store.upsert_edge(conn, edge)
+        counts["edges"] += 1
+    conn.commit()
+    return counts
+
+
 def list_chains() -> list[str]:
     settings = get_settings()
     graph_dir = settings.config_dir / "graph"
     if not graph_dir.exists():
         return []
-    return sorted(p.stem for p in graph_dir.glob("*.yaml"))
+    # suppliers.yaml is View-B market data (no chain registration), not a BOM template.
+    return sorted(p.stem for p in graph_dir.glob("*.yaml") if p.stem != "suppliers")
 
 
 def load_seed(path: str | Path | None = None) -> dict[str, Any]:

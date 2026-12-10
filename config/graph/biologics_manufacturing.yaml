@@ -1,12 +1,8 @@
 chain:
-  anchor: anchor_demand:biologics_manufacturing
+  anchor: platform:single_use_bioprocessing
   version: "1.0.0"
-  description: "Cross-cutting biologics manufacturing chain: CDMO capacity, resins, filters, single-use."
+  description: "BOM for single-use bioprocessing: platform unblocks flexible mAb manufacture, decomposed from bioreactor bags and media down to polymer film and agarose feedstock."
 nodes:
-  - id: anchor_demand:biologics_manufacturing
-    type: anchor_demand
-    label: "US biologics manufacturing demand"
-    properties: {tam_usd_b: 40, growth_pct: 6}
   - id: product:mAb_drug_substance
     type: product
     label: "Monoclonal antibody drug substance (CHO cells)"
@@ -54,7 +50,7 @@ nodes:
   - id: platform:single_use_bioprocessing
     type: platform
     label: "Single-use bioprocessing platform"
-    properties: {breakthrough_year: 2010, fda_event: "Industry-wide adoption of single-use trains validated in FDA inspections through the 2010s", description: "Disposable bioreactors, bags and filters replace stainless trains, unblocking flexible multi-product plants"}
+    properties: {root: true, breakthrough_year: 2010, fda_event: "Industry-wide adoption of single-use trains validated in FDA inspections through the 2010s", description: "Disposable bioreactors, bags and filters replace stainless trains, unblocking flexible multi-product plants"}
   - id: material:single_use_bags
     type: material
     label: "Single-use bioprocess bags and tubing"
@@ -80,12 +76,6 @@ nodes:
     label: "Cell culture media and feeds"
     properties: {concentration: 0.6, qualification_months: 6}
 edges:
-  - src: anchor_demand:biologics_manufacturing
-    dst: product:mAb_drug_substance
-    relation: treats
-    criticality: 1.0
-    confidence: 1.0
-    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Monoclonal antibodies are manufactured in CHO cell culture.", locator: "FDA, biologics"}
   - src: product:mAb_drug_substance
     dst: service:cdmo_fill_finish
     relation: requires_equipment
