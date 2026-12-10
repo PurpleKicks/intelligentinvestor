@@ -1,24 +1,43 @@
-"""Phase 2 valuation preview: peer multiples with an explicit evidence trail.
+"""Stage-aware valuation with an explicit evidence trail.
 
-This is not the Phase 4 stage-aware engine. It produces a defensible first screen
-from free data: peer EV/Sales, P/E and FCF yield. A method is skipped when either
-the company or its peer set lacks a positive, meaningful input. Missing data is
-never silently replaced by zero.
+The Phase 4 method stack is deliberately boring:
+
+* peer multiples (EV/Sales, P/E, FCF yield) for relative value;
+* a fade DCF for absolute value;
+* earnings power value (Greenwald) for a no-growth cross-check;
+* residual income (Ohlson/Penman) for accounting-based value;
+* a reverse DCF that reports the growth the market price already implies.
+
+Every method is skipped, never guessed, when its inputs are missing. A company
+also gets a quality/trend overlay so a cheap, deteriorating business is not
+mistaken for an opportunity. Risk enters through method selection, the discount
+rate, the peer set and explicit flags rather than a generic haircut.
 """
 
 from __future__ import annotations
 
 import logging
 import statistics
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
+import numpy as np
 from psycopg.types.json import Jsonb
 
 from . import db, peers
 from .fundamentals import load_config, snapshots
 
 log = logging.getLogger(__name__)
+
+METHOD_LABELS = {
+    "ev_sales": "EV / Sales",
+    "pe": "P / E",
+    "fcf_yield": "FCF yield",
+    "dcf": "Fade DCF",
+    "epv": "Earnings power value",
+    "residual_income": "Residual income",
+}
 
 
 def _median(values: list[float]) -> float | None:
@@ -34,13 +53,424 @@ def _safe_div(numerator: float | None, denominator: float | None) -> float | Non
     return numerator / denominator
 
 
+def _clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def _ratio(numerator: float | None, denominator: float | None) -> float | None:
+    if numerator is None or denominator is None or denominator == 0:
+        return None
+    return numerator / denominator
+
+
+# ---------------------------------------------------------------- history / trend
+
+
+def annual_history(conn, cik: str) -> dict[str, list[dict[str, Any]]]:
+    """Annual series for the metrics the trend overlay needs."""
+    rows = db.fetch_all(
+        conn,
+        """
+        select metric, value, period_end, filed_at
+          from company_fundamental
+         where cik = %s
+           and period_type = 'annual'
+           and metric = any(%s)
+         order by metric, period_end
+        """,
+        (
+            cik,
+            [
+                "revenue",
+                "gross_profit",
+                "operating_income",
+                "net_income",
+                "operating_cash_flow",
+                "capex",
+                "equity",
+            ],
+        ),
+    )
+    history: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        history.setdefault(row["metric"], []).append(row)
+    return history
+
+
+def _series(history: dict[str, list[dict[str, Any]]], metric: str) -> list[float]:
+    return [float(row["value"]) for row in history.get(metric, []) if row["value"] is not None]
+
+
+def _cagr(values: list[float], years: int = 3) -> float | None:
+    if len(values) <= years or values[-1 - years] <= 0 or values[-1] <= 0:
+        return None
+    return (values[-1] / values[-1 - years]) ** (1.0 / years) - 1.0
+
+
+def trend_metrics(
+    company: dict[str, Any], history: dict[str, list[dict[str, Any]]]
+) -> dict[str, Any]:
+    revenue = _series(history, "revenue")
+    operating = _series(history, "operating_income")
+    fcf_series = [
+        ocf - capex
+        for ocf, capex in zip(
+            _series(history, "operating_cash_flow"), _series(history, "capex"), strict=False
+        )
+    ]
+    equity = _series(history, "equity")
+    net_income = _series(history, "net_income")
+
+    margin_latest = _ratio(operating[-1], revenue[-1]) if revenue and operating else None
+    margin_prior = (
+        _ratio(operating[-3], revenue[-3])
+        if len(revenue) >= 3 and len(operating) >= 3
+        else None
+    )
+    fcf_latest = fcf_series[-1] if fcf_series else None
+    fcf_prior = fcf_series[-3] if len(fcf_series) >= 3 else None
+    market_cap = company.get("market_cap")
+    roe = _ratio(net_income[-1], equity[-1]) if net_income and equity else None
+    return {
+        "revenue_cagr_3y": _cagr(revenue, 3),
+        "revenue_growth_yoy": company.get("revenue_growth_yoy"),
+        "operating_margin_latest": margin_latest,
+        "operating_margin_3y_ago": margin_prior,
+        "margin_trend": (margin_latest - margin_prior)
+        if margin_latest is not None and margin_prior is not None
+        else None,
+        "fcf_latest": fcf_latest,
+        "fcf_3y_ago": fcf_prior,
+        "fcf_trend": (fcf_latest - fcf_prior)
+        if fcf_latest is not None and fcf_prior is not None
+        else None,
+        "fcf_yield": _safe_div(fcf_latest, market_cap),
+        "fcf_yield_3y_ago": _safe_div(fcf_prior, market_cap),
+        "roe": roe,
+        "years": len(revenue),
+    }
+
+
+# ---------------------------------------------------------------- cost of capital
+
+
+def cost_of_capital(company: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+    discount = (config.get("valuation", {}) or {}).get("discount", {}) or {}
+    risk_free = float(discount.get("risk_free", 0.042))
+    erp = float(discount.get("equity_risk_premium", 0.045))
+    tax = float(discount.get("tax_rate", 0.21))
+    beta_map = discount.get("beta") or {}
+    beta = float(beta_map.get(company.get("archetype")) or beta_map.get("default", 1.0))
+    equity = float(company.get("market_cap") or 0.0)
+    debt = float(company.get("total_debt") or 0.0)
+    weight_equity = equity / (equity + debt) if equity + debt else 1.0
+    cost_equity = risk_free + beta * erp
+    cost_debt = risk_free + 0.02
+    wacc = weight_equity * cost_equity + (1 - weight_equity) * cost_debt * (1 - tax)
+    return {
+        "wacc": wacc,
+        "cost_equity": cost_equity,
+        "beta": beta,
+        "risk_free": risk_free,
+        "equity_risk_premium": erp,
+        "tax_rate": tax,
+        "weight_equity": weight_equity,
+        "cost_debt": cost_debt,
+    }
+
+
+# ---------------------------------------------------------------- intrinsic models
+
+
+def _projected_value(
+    *,
+    base: float,
+    growth0: float,
+    years: int,
+    terminal_growth: float,
+    wacc: float,
+    shares: float,
+    debt: float,
+    cash: float,
+) -> dict[str, float]:
+    """Fade growth linearly to the terminal rate and discount the cash flows."""
+    flows: list[float] = []
+    pv = 0.0
+    for year in range(1, years + 1):
+        growth = growth0 + (terminal_growth - growth0) * (year - 1) / max(years - 1, 1)
+        flow = base * (1.0 + growth) ** year
+        discounted = flow / (1.0 + wacc) ** year
+        flows.append(flow)
+        pv += discounted
+    terminal = flows[-1] * (1.0 + terminal_growth) / (wacc - terminal_growth)
+    terminal_pv = terminal / (1.0 + wacc) ** years
+    enterprise = pv + terminal_pv
+    equity = enterprise - debt + cash
+    return {
+        "enterprise_value": enterprise,
+        "equity_value": equity,
+        "per_share": equity / shares if shares else 0.0,
+        "pv_explicit": pv,
+        "pv_terminal": terminal_pv,
+        "terminal_value": terminal,
+    }
+
+
+def dcf_value(
+    company: dict[str, Any],
+    config: dict[str, Any],
+    history: dict[str, list[dict[str, Any]]],
+    *,
+    base_override: float | None = None,
+) -> tuple[float | None, dict[str, Any]]:
+    discount = (config.get("valuation", {}) or {}).get("discount", {}) or {}
+    years = int(discount.get("years", 10))
+    terminal = float(discount.get("terminal_growth", 0.025))
+    max_growth = float(discount.get("max_growth", 0.35))
+    min_growth = float(discount.get("min_growth", -0.15))
+    tax = float(discount.get("tax_rate", 0.21))
+    cost = cost_of_capital(company, config)
+    wacc = cost["wacc"]
+
+    fcf = company.get("fcf")
+    nopat = (
+        float(company["operating_income"]) * (1 - tax)
+        if company.get("operating_income") is not None and company["operating_income"] > 0
+        else None
+    )
+    base = base_override if base_override is not None else (fcf if fcf and fcf > 0 else nopat)
+    shares = company.get("shares")
+    detail: dict[str, Any] = {
+        "label": METHOD_LABELS["dcf"],
+        "formula": (
+            "FCF_t = base x (1 + g_t)^t, g fades linearly to terminal; "
+            "EV = PV(FCF) + PV(terminal); equity = EV - debt + cash"
+        ),
+        "assumptions": {
+            "base_cash_flow": base,
+            "base_source": "TTM free cash flow" if fcf and fcf > 0 else "NOPAT (operating income x (1-tax))",
+            "years": years,
+            "terminal_growth": terminal,
+            "wacc": round(wacc, 4),
+            **cost,
+        },
+    }
+    if not base or base <= 0 or not shares or wacc <= terminal + 0.02:
+        detail["reason"] = "missing positive cash flow, shares, or a WACC above terminal growth"
+        return None, detail
+
+    growth0 = company.get("revenue_growth_yoy")
+    if growth0 is None:
+        growth0 = _cagr(_series(history, "revenue"), 3)
+    if growth0 is None:
+        growth0 = terminal
+    growth0 = _clamp(float(growth0), min_growth, max_growth)
+    result = _projected_value(
+        base=float(base),
+        growth0=growth0,
+        years=years,
+        terminal_growth=terminal,
+        wacc=wacc,
+        shares=float(shares),
+        debt=float(company.get("total_debt") or 0.0),
+        cash=float(company.get("cash") or 0.0),
+    )
+    detail.update(
+        {
+            "growth0": round(growth0, 4),
+            "calculation": (
+                f"base {base:,.0f}, growth {growth0:.1%} fading to {terminal:.1%}, "
+                f"WACC {wacc:.2%} -> EV {result['enterprise_value']:,.0f}, "
+                f"equity {result['equity_value']:,.0f}, ${result['per_share']:,.2f}/share"
+            ),
+        }
+    )
+    return result["per_share"], detail
+
+
+def implied_growth_from_price(
+    company: dict[str, Any],
+    config: dict[str, Any],
+    *,
+    base_override: float | None = None,
+) -> dict[str, Any] | None:
+    """Reverse DCF: the 10-year FCF growth the current price implies."""
+    price = company.get("price")
+    shares = company.get("shares")
+    discount = (config.get("valuation", {}) or {}).get("discount", {}) or {}
+    years = int(discount.get("years", 10))
+    terminal = float(discount.get("terminal_growth", 0.025))
+    tax = float(discount.get("tax_rate", 0.21))
+    fcf = company.get("fcf")
+    nopat = (
+        float(company["operating_income"]) * (1 - tax)
+        if company.get("operating_income") is not None and company["operating_income"] > 0
+        else None
+    )
+    base = base_override if base_override is not None else (fcf if fcf and fcf > 0 else nopat)
+    if not price or not shares or not base or base <= 0:
+        return None
+    cost = cost_of_capital(company, config)
+    wacc = cost["wacc"]
+    if wacc <= terminal + 0.02:
+        return None
+
+    def value(growth0: float) -> float:
+        return _projected_value(
+            base=float(base),
+            growth0=growth0,
+            years=years,
+            terminal_growth=terminal,
+            wacc=wacc,
+            shares=float(shares),
+            debt=float(company.get("total_debt") or 0.0),
+            cash=float(company.get("cash") or 0.0),
+        )["per_share"]
+
+    low, high = -0.50, 1.50
+    if value(low) > price:
+        return {"implied_growth": None, "note": "price is below the no-growth DCF"}
+    if value(high) < price:
+        return {"implied_growth": None, "note": "price needs more than 150% growth to clear"}
+    for _ in range(80):
+        mid = (low + high) / 2
+        if value(mid) < price:
+            low = mid
+        else:
+            high = mid
+    implied = (low + high) / 2
+    return {
+        "implied_growth": implied,
+        "wacc": round(wacc, 4),
+        "base_cash_flow": base,
+        "note": (
+            "Growth the current price implies under the same fade, WACC and terminal "
+            "assumptions as the DCF. Compare with history; it is not a forecast."
+        ),
+    }
+
+
+def epv_value(
+    company: dict[str, Any], config: dict[str, Any]
+) -> tuple[float | None, dict[str, Any]]:
+    """Greenwald earnings power value: no-growth NOPAT / WACC."""
+    tax = float(((config.get("valuation", {}) or {}).get("discount", {}) or {}).get("tax_rate", 0.21))
+    operating = company.get("operating_income")
+    shares = company.get("shares")
+    cost = cost_of_capital(company, config)
+    detail: dict[str, Any] = {
+        "label": METHOD_LABELS["epv"],
+        "formula": "NOPAT / WACC - debt + cash, / shares",
+        "assumptions": {"operating_income": operating, "tax_rate": tax, "wacc": round(cost["wacc"], 4)},
+    }
+    if operating is None or operating <= 0 or not shares or cost["wacc"] <= 0:
+        detail["reason"] = "operating income is missing or non-positive"
+        return None, detail
+    nopat = float(operating) * (1 - tax)
+    enterprise = nopat / cost["wacc"]
+    equity = enterprise - float(company.get("total_debt") or 0.0) + float(company.get("cash") or 0.0)
+    if equity <= 0:
+        detail["reason"] = "EV less debt plus cash is non-positive"
+        return None, detail
+    detail["calculation"] = (
+        f"NOPAT {nopat:,.0f} / WACC {cost['wacc']:.2%} = EV {enterprise:,.0f}; "
+        f"equity {equity:,.0f}; / {shares:,.0f} shares = ${equity / shares:,.2f}"
+    )
+    return equity / float(shares), detail
+
+
+def residual_income_value(
+    company: dict[str, Any], config: dict[str, Any]
+) -> tuple[float | None, dict[str, Any]]:
+    """Residual income with ROE fading to the cost of equity."""
+    discount = (config.get("valuation", {}) or {}).get("discount", {}) or {}
+    years = int(discount.get("years", 10))
+    equity = company.get("equity")
+    net_income = company.get("net_income")
+    shares = company.get("shares")
+    cost = cost_of_capital(company, config)
+    cost_equity = cost["cost_equity"]
+    detail: dict[str, Any] = {
+        "label": METHOD_LABELS["residual_income"],
+        "formula": (
+            "Book equity + PV((ROE_t - cost of equity) x book equity); "
+            "ROE fades linearly to the cost of equity"
+        ),
+        "assumptions": {
+            "book_equity": equity,
+            "net_income": net_income,
+            "cost_equity": round(cost_equity, 4),
+            "years": years,
+        },
+    }
+    if not equity or equity <= 0 or net_income is None or not shares:
+        detail["reason"] = "book equity is missing or non-positive"
+        return None, detail
+    roe = float(net_income) / float(equity)
+    roe = _clamp(roe, -1.0, 1.0)
+    payout = 0.5
+    book = float(equity)
+    pv = 0.0
+    for year in range(1, years + 1):
+        roe_t = cost_equity + (roe - cost_equity) * max(1 - (year - 1) / max(years - 1, 1), 0)
+        residual = (roe_t - cost_equity) * book
+        pv += residual / (1 + cost_equity) ** year
+        book += residual * (1 - payout)
+    value_equity = float(equity) + pv
+    detail["calculation"] = (
+        f"ROE {roe:.1%} fading to {cost_equity:.2%}; book {equity:,.0f} + "
+        f"PV residual {pv:,.0f} = {value_equity:,.0f}; / {shares:,.0f} shares "
+        f"= ${value_equity / shares:,.2f}"
+    )
+    return value_equity / float(shares), detail
+
+
+def _dcf_quality(company: dict[str, Any], config: dict[str, Any]) -> float | None:
+    """A transparent 0-100 quality score from available fundamentals."""
+    score = 50.0
+    margin = company.get("operating_margin")
+    fcf = company.get("fcf")
+    equity = company.get("equity")
+    debt = company.get("total_debt")
+    if margin is not None:
+        score += 15 if margin > 0.15 else 5 if margin > 0 else -15
+    if fcf is not None:
+        score += 10 if fcf > 0 else -10
+    if equity and debt is not None and equity > 0:
+        leverage = float(debt) / float(equity)
+        score += 10 if leverage < 0.5 else -15 if leverage > 1.5 else 0
+    return _clamp(score, 0.0, 100.0)
+
+
 def _company_methods(
     company: dict[str, Any],
     peer_rows: list[dict[str, Any]],
+    peer_set: dict[str, Any] | None,
     config: dict[str, Any],
-) -> tuple[dict[str, float | None], dict[str, Any]]:
-    max_pe = float(config.get("valuation", {}).get("max_pe", 100))
-    min_yield = float(config.get("valuation", {}).get("min_fcf_yield", 0.01))
+    *,
+    history: dict[str, list[dict[str, Any]]] | None = None,
+    peer_growth: float | None = None,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    history = history or {}
+    valuation_config = config.get("valuation", {})
+    max_pe = float(valuation_config.get("max_pe", 100))
+    min_yield = float(valuation_config.get("min_fcf_yield", 0.01))
+    max_price_multiple = float(valuation_config.get("max_multiple_of_price", 10.0))
+    peer_min = int(valuation_config.get("peer_min", 5))
+    min_comparable = int(valuation_config.get("peer_min_comparable", 2))
+    peer_groups = dict(valuation_config.get("peer_groups") or {})
+    archetype = str(company.get("archetype") or "pending")
+    allowed_methods = list(
+        valuation_config.get("archetype_methods", {}).get(
+            archetype, valuation_config.get("methods", [])
+        )
+    )
+
+    group = peer_groups.get(company.get("ticker"))
+    if group:
+        peer_rows = [row for row in peer_rows if peer_groups.get(row.get("ticker")) == group]
+    peer_set_method = (peer_set or {}).get("method")
+    peer_set_weak = bool(group or peer_set_method == "peer_group") and len(peer_rows) < min_comparable
 
     peer_ev_sales = [
         _safe_div(row.get("enterprise_value"), row.get("revenue"))
@@ -62,41 +492,443 @@ def _company_methods(
     peer_fcf_yield = [
         value for value in peer_fcf_yield if value is not None and value > min_yield
     ]
-
     peer_medians = {
         "ev_sales": _median(peer_ev_sales),
         "pe": _median(peer_pe),
         "fcf_yield": _median(peer_fcf_yield),
     }
-    methods: dict[str, float | None] = {}
+    peer_counts = {
+        "ev_sales": len(peer_ev_sales),
+        "pe": len(peer_pe),
+        "fcf_yield": len(peer_fcf_yield),
+    }
+
+    # Keep the individual peer observations in the stored diagnostics. Without
+    # them the reviewer can only see a median and has to trust the build.
+    peer_members: list[dict[str, Any]] = []
+    for row in peer_rows:
+        ev_sales = _safe_div(row.get("enterprise_value"), row.get("revenue"))
+        pe = _safe_div(row.get("market_cap"), row.get("net_income"))
+        fcf_yield = _safe_div(row.get("fcf"), row.get("market_cap"))
+        peer_members.append(
+            {
+                "ticker": row.get("ticker"),
+                "name": row.get("company"),
+                "market_cap": row.get("market_cap"),
+                "enterprise_value": row.get("enterprise_value"),
+                "revenue": row.get("revenue"),
+                "net_income": row.get("net_income"),
+                "fcf": row.get("fcf"),
+                "ev_sales": ev_sales,
+                "pe": pe,
+                "fcf_yield": fcf_yield,
+                "included": {
+                    "ev_sales": ev_sales is not None and 0 < ev_sales < 50,
+                    "pe": pe is not None and 0 < pe < max_pe,
+                    "fcf_yield": fcf_yield is not None and fcf_yield > min_yield,
+                },
+            }
+        )
+
     shares = company.get("shares")
     debt = company.get("total_debt") or 0.0
     cash = company.get("cash") or 0.0
+    price = company.get("price")
+    price_cap = float(price) * max_price_multiple if price else None
 
-    ev_sales = peer_medians["ev_sales"]
-    revenue = company.get("revenue")
-    if ev_sales and revenue and shares:
-        equity = ev_sales * revenue - debt + cash
-        methods["ev_sales"] = max(0.0, equity / shares)
+    details: dict[str, dict[str, Any]] = {}
+    methods: dict[str, float] = {}
 
-    pe = peer_medians["pe"]
-    net_income = company.get("net_income")
-    if pe and net_income and net_income > 0 and shares:
-        equity = pe * net_income
-        methods["pe"] = max(0.0, equity / shares)
+    def accept(method: str, value: float | None, detail: dict[str, Any]) -> None:
+        detail.setdefault("label", METHOD_LABELS.get(method, method))
+        if value is None or value <= 0:
+            detail["reason"] = detail.get("reason") or "missing or non-positive input"
+            details[method] = {**detail, "accepted": False}
+            return
+        if price_cap and value > price_cap:
+            detail["reason"] = (
+                f"rejected: ${value:,.0f} is more than {max_price_multiple:.0f}x the "
+                f"${float(price):,.0f} market price; peer median is likely distorted"
+            )
+            details[method] = {**detail, "accepted": False, "value": value}
+            return
+        if price and price_cap and value < price / max_price_multiple:
+            detail["reason"] = (
+                f"rejected: ${value:,.0f} is less than 1/{max_price_multiple:.0f} of the "
+                f"${float(price):,.0f} market price; the company and peer median are "
+                "not comparable enough for this method"
+            )
+            details[method] = {**detail, "accepted": False, "value": value}
+            return
+        methods[method] = value
+        details[method] = {**detail, "accepted": True, "value": value}
 
-    fcf_yield = peer_medians["fcf_yield"]
-    fcf = company.get("fcf")
-    if fcf_yield and fcf and fcf > 0 and shares:
-        methods["fcf_yield"] = max(0.0, (fcf / fcf_yield) / shares)
+    multiple_enabled = not peer_set_weak
+
+    if "ev_sales" in allowed_methods:
+        median = peer_medians["ev_sales"]
+        revenue = company.get("revenue")
+        equity_value = (
+            median * revenue - debt + cash if median and revenue and revenue > 0 else None
+        )
+        value = (
+            max(0.0, equity_value / shares)
+            if equity_value is not None and shares and equity_value > 0
+            else None
+        )
+        accept(
+            "ev_sales",
+            value if multiple_enabled else None,
+            {
+                "median": median,
+                "peer_count": peer_counts["ev_sales"],
+                "company_input": revenue,
+                "input_label": "TTM revenue",
+                "debt": debt,
+                "cash": cash,
+                "shares": shares,
+                "equity_value": equity_value,
+                "formula": "peer median EV/Sales x TTM revenue - debt + cash, / shares",
+                "reason": None if multiple_enabled else "peer set is not comparable enough",
+                "calculation": (
+                    f"{median:.3f}x applied to {revenue:,.0f} revenue - {debt:,.0f} debt "
+                    f"+ {cash:,.0f} cash = {equity_value:,.0f} equity; "
+                    f"/ {shares:,.0f} shares = ${value:,.2f}/share"
+                    if median and revenue and revenue > 0 and equity_value is not None
+                    and shares and value is not None
+                    else None
+                ),
+            },
+        )
+
+    if "pe" in allowed_methods:
+        median = peer_medians["pe"]
+        net_income = company.get("net_income")
+        equity_value = median * net_income if median and net_income and net_income > 0 else None
+        value = (
+            max(0.0, equity_value / shares)
+            if equity_value is not None and shares and equity_value > 0
+            else None
+        )
+        accept(
+            "pe",
+            value if multiple_enabled else None,
+            {
+                "median": median,
+                "peer_count": peer_counts["pe"],
+                "company_input": net_income,
+                "input_label": "TTM net income",
+                "shares": shares,
+                "equity_value": equity_value,
+                "formula": "peer median P/E x TTM net income / shares",
+                "reason": None if multiple_enabled else "peer set is not comparable enough",
+                "calculation": (
+                    f"{median:.3f}x applied to {net_income:,.0f} net income "
+                    f"= {equity_value:,.0f} equity; / {shares:,.0f} shares "
+                    f"= ${value:,.2f}/share"
+                    if median and net_income and net_income > 0
+                    and equity_value is not None and shares and value is not None
+                    else None
+                ),
+            },
+        )
+
+    if "fcf_yield" in allowed_methods:
+        median = peer_medians["fcf_yield"]
+        fcf = company.get("fcf")
+        implied_equity = fcf / median if median and fcf and fcf > 0 else None
+        value = (
+            max(0.0, implied_equity / shares)
+            if implied_equity is not None and shares and implied_equity > 0
+            else None
+        )
+        accept(
+            "fcf_yield",
+            value if multiple_enabled else None,
+            {
+                "median": median,
+                "peer_count": peer_counts["fcf_yield"],
+                "company_input": fcf,
+                "input_label": "TTM free cash flow",
+                "shares": shares,
+                "implied_equity": implied_equity,
+                "formula": "(TTM free cash flow / peer median FCF yield) / shares",
+                "reason": None if multiple_enabled else "peer set is not comparable enough",
+                "calculation": (
+                    f"{fcf:,.0f} free cash flow / {median:.3%} peer yield "
+                    f"= {implied_equity:,.0f} equity; / {shares:,.0f} shares "
+                    f"= ${value:,.2f}/share"
+                    if median and fcf and fcf > 0 and implied_equity is not None
+                    and shares and value is not None
+                    else None
+                ),
+            },
+        )
+
+    if "dcf" in allowed_methods:
+        value, detail = dcf_value(company, config, history)
+        accept("dcf", value, detail)
+
+    if "epv" in allowed_methods:
+        value, detail = epv_value(company, config)
+        accept("epv", value, detail)
+
+    if "residual_income" in allowed_methods:
+        value, detail = residual_income_value(company, config)
+        accept("residual_income", value, detail)
+
+    trend = trend_metrics(company, history)
+    reverse = implied_growth_from_price(company, config)
+    peg = None
+    if company.get("market_cap") and company.get("net_income") and company["net_income"] > 0:
+        pe = float(company["market_cap"]) / float(company["net_income"])
+        growth = trend.get("revenue_cagr_3y") or company.get("revenue_growth_yoy")
+        if growth and growth > 0:
+            peg = pe / (growth * 100)
+    trend["peg"] = peg
+    trend["peer_revenue_growth"] = peer_growth
+    trend["growth_vs_peers"] = (
+        float(company["revenue_growth_yoy"]) - peer_growth
+        if company.get("revenue_growth_yoy") is not None and peer_growth is not None
+        else None
+    )
+
+    cash = company.get("cash")
+    ocf = company.get("operating_cash_flow")
+    burn = abs(float(ocf)) if ocf is not None and float(ocf) < 0 else None
+    runway = float(cash) / burn if cash and burn and burn > 0 else None
+    clinical = None
+    if archetype in {"late_clinical_biotech", "early_clinical_biotech", "platform_biotech"}:
+        clinical = {
+            "cash": cash,
+            "annual_burn": burn,
+            "cash_runway_years": runway,
+            "revenue_ttm": company.get("revenue_ttm"),
+            "net_income_ttm": company.get("net_income_ttm"),
+            "fcf_ttm": company.get("fcf"),
+            "enterprise_value": company.get("enterprise_value"),
+            "ev_sales": _safe_div(company.get("enterprise_value"), company.get("revenue")),
+            "note": (
+                "Clinical-stage value is the risk-adjusted sum of pipeline assets (rNPV), "
+                "not a peer revenue multiple. rNPV remains an open Phase 4 item; until "
+                "then only cash, burn and runway are shown."
+            ),
+        }
+
+    if archetype in {"late_clinical_biotech", "early_clinical_biotech", "platform_biotech"}:
+        status = "clinical_stage"
+        note = (
+            "Peer multiples and DCF are skipped for clinical-stage biotech. Value depends "
+            "on pipeline assets, phase/approval probability and cash runway."
+        )
+    elif not allowed_methods:
+        status = "no_method"
+        note = "No valuation method is configured for this archetype."
+    elif methods:
+        status = "multiple_range"
+        note = "Range is the min/median/max of accepted methods, intrinsic and relative."
+    elif peer_set_weak:
+        status = "insufficient_peers"
+        note = (
+            "The documented peer group has fewer than two comparable companies, so "
+            "relative methods were skipped. Intrinsic methods were also unavailable."
+        )
+    else:
+        status = "insufficient_inputs"
+        note = (
+            "No method passed the input and plausibility filters for this company. "
+            "Rejected methods and reasons are listed below."
+        )
 
     return methods, {
+        "valuation_status": status,
+        "valuation_note": note,
+        "allowed_methods": allowed_methods,
+        "method_details": details,
         "peer_medians": peer_medians,
-        "peer_counts": {
-            "ev_sales": len(peer_ev_sales),
-            "pe": len(peer_pe),
-            "fcf_yield": len(peer_fcf_yield),
+        "peer_counts": peer_counts,
+        "peer_members": peer_members,
+        "peer_set_method": (peer_set or {}).get("method"),
+        "peer_set_count": (peer_set or {}).get("member_count", len(peer_rows)),
+        "peer_group": group,
+        "peer_set_weak": peer_set_weak,
+        "peer_set_note": (
+            f"{len(peer_rows)} comparable peers in group {group}; below the configured "
+            f"minimum of {min_comparable}. Relative methods were skipped."
+            if peer_set_weak
+            else (
+                f"{len(peer_rows)} same-archetype peers; below the configured "
+                f"minimum of {peer_min}. The set stays inside the archetype rather "
+                "than mixing business models."
+                if len(peer_rows) < peer_min
+                else "Same archetype; market-cap bucket when the bucket has enough names."
+            )
+        ),
+        "inputs": {
+            "price": price,
+            "price_date": _serialise(company.get("price_date")),
+            "shares": shares,
+            "market_cap": company.get("market_cap"),
+            "enterprise_value": company.get("enterprise_value"),
+            "total_debt": company.get("total_debt"),
+            "cash": cash,
+            "revenue_ttm": company.get("revenue_ttm"),
+            "revenue": company.get("revenue"),
+            "net_income_ttm": company.get("net_income_ttm"),
+            "net_income": company.get("net_income"),
+            "fcf_ttm": company.get("fcf"),
+            "gross_margin": company.get("gross_margin"),
+            "operating_margin": company.get("operating_margin"),
+            "revenue_growth_yoy": company.get("revenue_growth_yoy"),
         },
+        "clinical": clinical,
+        "cash": cash,
+        "operating_cash_flow": ocf,
+        "annual_burn": burn,
+        "cash_runway_years": runway,
+        "max_multiple_of_price": max_price_multiple,
+        "trend": trend,
+        "reverse_dcf": reverse,
+        "discount": cost_of_capital(company, config),
+        "quality_score": _dcf_quality(company, config),
+    }
+
+
+def _risk_flags(
+    diagnostics: dict[str, Any], company: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Explicit, thresholded observations. These are not a probability."""
+    quality = (config.get("valuation", {}) or {}).get("quality", {}) or {}
+    trend = diagnostics.get("trend") or {}
+    reverse = diagnostics.get("reverse_dcf") or {}
+    fair_mid = diagnostics.get("fair_mid")
+    price = company.get("price")
+    upside = (fair_mid / price - 1) if fair_mid and price else None
+    flags: list[dict[str, Any]] = []
+
+    def add(key: str, label: str, active: bool, detail: str, threshold: str) -> None:
+        flags.append(
+            {"key": key, "label": label, "active": active, "detail": detail, "threshold": threshold}
+        )
+
+    growth_gap = trend.get("growth_vs_peers")
+    add(
+        "share_loss_proxy",
+        "Revenue growth is losing ground to peers",
+        growth_gap is not None and growth_gap < float(quality.get("share_loss_gap", -0.05)),
+        f"{growth_gap:+.1%} versus the peer median" if growth_gap is not None else "peer growth unavailable",
+        f"revenue growth - peer median < {float(quality.get('share_loss_gap', -0.05)):.0%}",
+    )
+    margin_trend = trend.get("margin_trend")
+    add(
+        "margin_erosion",
+        "Operating margin is falling",
+        margin_trend is not None and margin_trend < -0.02,
+        f"{margin_trend:+.1%} versus three years ago" if margin_trend is not None else "history unavailable",
+        "margin change < -2pp over three years",
+    )
+    fcf_trend = trend.get("fcf_trend")
+    add(
+        "fcf_deterioration",
+        "Free cash flow is falling",
+        fcf_trend is not None and fcf_trend < 0,
+        f"{fcf_trend:+,.0f} versus three years ago" if fcf_trend is not None else "history unavailable",
+        "FCF below its level three years ago",
+    )
+    peg = trend.get("peg")
+    add(
+        "high_peg",
+        "PEG above the quality threshold",
+        peg is not None and peg > float(quality.get("high_peg", 3.0)),
+        f"PEG {peg:.2f}" if peg is not None else "PEG unavailable",
+        f"PEG > {float(quality.get('high_peg', 3.0)):.1f}",
+    )
+    implied = reverse.get("implied_growth") if reverse else None
+    historical = trend.get("revenue_cagr_3y")
+    add(
+        "implied_growth_high",
+        "Price implies more growth than history supports",
+        implied is not None
+        and historical is not None
+        and implied > historical + float(quality.get("implied_growth_gap", 0.05)),
+        f"implied {implied:.1%} vs 3y revenue CAGR {historical:.1%}"
+        if implied is not None and historical is not None
+        else "reverse DCF unavailable",
+        "implied growth > 3y growth + 5pp",
+    )
+    equity = company.get("equity")
+    debt = company.get("total_debt")
+    leverage = debt / equity if equity and debt is not None and equity > 0 else None
+    add(
+        "high_leverage",
+        "Debt is high relative to book equity",
+        leverage is not None and leverage > float(quality.get("max_debt_to_equity", 1.5)),
+        f"debt / equity {leverage:.2f}x" if leverage is not None else "leverage unavailable",
+        f"debt / equity > {float(quality.get('max_debt_to_equity', 1.5)):.1f}x",
+    )
+    value_trap = (
+        upside is not None
+        and upside > float(quality.get("value_trap_upside", 0.30))
+        and (
+            (growth_gap is not None and growth_gap < 0)
+            or (margin_trend is not None and margin_trend < 0)
+            or (fcf_trend is not None and fcf_trend < 0)
+        )
+    )
+    add(
+        "value_trap",
+        "Cheap for a reason: trend is deteriorating",
+        bool(value_trap),
+        f"upside {upside:+.0%} with negative trend" if value_trap and upside is not None else "no conflict",
+        "upside > 30% and at least one deterioration flag",
+    )
+    return flags
+
+
+def _composite(
+    diagnostics: dict[str, Any],
+    *,
+    graph: dict[str, Any] | None,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    weights = ((config.get("valuation", {}) or {}).get("composite_weights") or {})
+    fair_mid = diagnostics.get("fair_mid")
+    price = (diagnostics.get("inputs") or {}).get("price")
+    upside = (fair_mid / price - 1) if fair_mid and price else None
+    valuation_score = 50.0 + 50.0 * _clamp(upside or 0.0, -1.0, 1.0)
+    graph_score = float((graph or {}).get("best_chokepoint") or 0.0)
+    quality = float(diagnostics.get("quality_score") or 50.0)
+    flags = diagnostics.get("risk_flags") or []
+    trend = diagnostics.get("trend") or {}
+    trend_score = 50.0
+    growth_gap = trend.get("growth_vs_peers")
+    if growth_gap is not None:
+        trend_score += 25.0 * _clamp(growth_gap / 0.20, -1.0, 1.0)
+    if trend.get("fcf_trend") is not None:
+        trend_score += 15.0 if trend["fcf_trend"] > 0 else -15.0
+    if trend.get("margin_trend") is not None:
+        trend_score += 10.0 if trend["margin_trend"] > 0 else -10.0
+    trend_score = _clamp(trend_score, 0.0, 100.0)
+    penalty = 10.0 * sum(1 for flag in flags if flag["active"])
+    total = (
+        float(weights.get("valuation", 0.40)) * valuation_score
+        + float(weights.get("graph", 0.30)) * graph_score
+        + float(weights.get("quality", 0.15)) * quality
+        + float(weights.get("trend", 0.15)) * trend_score
+        - penalty
+    )
+    return {
+        "score": round(_clamp(total, 0.0, 100.0), 1),
+        "components": {
+            "valuation": round(valuation_score, 1),
+            "graph": round(graph_score, 1),
+            "quality": round(quality, 1),
+            "trend": round(trend_score, 1),
+            "risk_penalty": round(penalty, 1),
+        },
+        "weights": weights,
+        "qualified": bool((graph or {}).get("qualified")),
+        "note": "Composite is a ranking device, not a probability or a target price.",
     }
 
 
@@ -106,9 +938,14 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
     as_of = as_of or date.today()
     company_snapshots = snapshots(conn, as_of=as_of)
     by_id = {row["company_id"]: row for row in company_snapshots}
+    exposures = {
+        row["company_id"]: row
+        for row in db.fetch_all(conn, "select * from graph_company_exposure")
+    }
     rows = []
     evaluated = 0
     with_values = 0
+    qualified_values = 0
     for company in company_snapshots:
         peer_set = peers.for_company(conn, company["company_id"])
         peer_rows = [
@@ -116,19 +953,63 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             for member in (peer_set or {}).get("members", [])
             if member["company_id"] in by_id
         ]
-        methods, diagnostics = _company_methods(company, peer_rows, config)
+        growths = [
+            row["revenue_growth_yoy"]
+            for row in peer_rows
+            if row.get("revenue_growth_yoy") is not None
+        ]
+        peer_growth = _median([float(value) for value in growths])
+        history = annual_history(conn, company["cik"])
+        methods, diagnostics = _company_methods(
+            company,
+            peer_rows,
+            peer_set,
+            config,
+            history=history,
+            peer_growth=peer_growth,
+        )
         values = [value for value in methods.values() if value is not None and value > 0]
         fair_low = min(values) if values else None
         fair_high = max(values) if values else None
         fair_mid = _median(values)
+        diagnostics["methods"] = methods
+        diagnostics["fair_mid"] = fair_mid
+        diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
+        exposure = exposures.get(company["company_id"])
+        diagnostics["graph"] = exposure
+        diagnostics["composite"] = _composite(diagnostics, graph=exposure, config=config)
+
         price = company.get("price")
         confidence = 0.0
         if price and values:
-            confidence = min(0.8, 0.35 + 0.1 * len(values) + 0.02 * len(peer_rows))
+            agreement = 1.0 - (fair_high - fair_low) / fair_mid if fair_mid else 0.0
+            confidence = _clamp(
+                0.25 + 0.10 * len(values) + 0.30 * max(0.0, agreement), 0.0, 0.90
+            )
+            if diagnostics.get("peer_set_weak"):
+                confidence *= 0.7
+            if fair_mid and (fair_high / fair_low if fair_low else 1) > 2.0:
+                confidence *= 0.85
+        diagnostics["confidence_detail"] = {
+            "value": round(confidence, 3),
+            "formula": (
+                "min(0.9, 0.25 + 0.10 x accepted methods + 0.30 x method agreement); "
+                "x0.7 for a weak peer set; x0.85 when high/low > 2"
+            ),
+            "accepted_methods": len(values),
+            "method_agreement": round(
+                1.0 - (fair_high - fair_low) / fair_mid, 3
+            )
+            if fair_mid and fair_low is not None and fair_high is not None
+            else None,
+            "peer_count": len(peer_rows),
+        }
         if company.get("market_cap"):
             evaluated += 1
         if fair_mid is not None:
             with_values += 1
+            if (exposure or {}).get("qualified"):
+                qualified_values += 1
 
         market_cap = company.get("market_cap")
         ev = company.get("enterprise_value")
@@ -156,17 +1037,22 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
                 len(peer_rows),
                 confidence,
                 Jsonb(
-                    {
+                    _serialise({
                         **diagnostics,
-                        "methods": methods,
                         "fair_value_by_method": methods,
+                        "company_ev_sales": _safe_div(ev, revenue),
+                        "company_pe": (
+                            _safe_div(market_cap, net_income)
+                            if net_income and net_income > 0
+                            else None
+                        ),
                         "revenue_growth_yoy": company.get("revenue_growth_yoy"),
                         "gross_margin": company.get("gross_margin"),
                         "operating_margin": company.get("operating_margin"),
                         "latest_quarter": _serialise(company.get("latest_quarter")),
                         "latest_annual": _serialise(company.get("latest_annual")),
                         "forms": company.get("forms", []),
-                    }
+                    })
                 ),
             )
         )
@@ -210,14 +1096,21 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         "companies": len(rows),
         "evaluated": evaluated,
         "with_fair_value": with_values,
+        "graph_qualified_with_fair_value": qualified_values,
     }
 
 
 def _serialise(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _serialise(item) for key, item in value.items()}
-    if isinstance(value, date):
+    if isinstance(value, (date, datetime)):
         return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, list):
+        return [_serialise(item) for item in value]
+    if isinstance(value, (np.floating, np.integer)):
+        return float(value)
     return value
 
 
@@ -225,7 +1118,8 @@ def latest(conn) -> list[dict[str, Any]]:
     return db.fetch_all(
         conn,
         """
-        select v.*, c.ticker, c.name, coalesce(c.archetype, 'pending') as archetype
+        select v.*, c.ticker, c.name, coalesce(c.archetype, 'pending') as archetype,
+               c.sector_key
           from company_valuation v
           join company c on c.company_id = v.company_id
          order by v.confidence desc, v.fair_mid desc nulls last
@@ -237,3 +1131,20 @@ def upside(price: float | None, fair_mid: float | None) -> float | None:
     if price is None or fair_mid is None or float(price) <= 0:
         return None
     return float(fair_mid) / float(price) - 1.0
+
+
+def explain(conn, ticker: str) -> dict[str, Any]:
+    """Return the stored valuation row plus every diagnostic needed to audit it."""
+    row = db.fetch_one(
+        conn,
+        """
+        select v.*, c.ticker, c.name, c.cik, c.archetype, c.sector, c.sector_key
+          from company_valuation v
+          join company c on c.company_id = v.company_id
+         where c.ticker = %s
+        """,
+        (ticker.upper(),),
+    )
+    if not row:
+        raise ValueError(f"no valuation for {ticker.upper()}")
+    return row

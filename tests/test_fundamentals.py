@@ -55,3 +55,30 @@ def test_growth_uses_year_ago_quarter() -> None:
     ]
     growth = _growth(rows)
     assert growth == 0.25
+
+
+def test_ttm_keeps_annual_and_fourth_quarter_at_the_same_period_end() -> None:
+    # A 10-K tags both the full year and Q4 with period_end 2025-12-31. Deduping
+    # only by date drops the annual row; the annual value must survive.
+    rows = [
+        _row(date(2025, 12, 31), 100, "annual", filed=date(2026, 2, 20)),
+        _row(date(2025, 12, 31), 27, "quarter", filed=date(2026, 2, 20)),
+        _row(date(2026, 3, 31), 26, "quarter"),
+    ]
+    value, latest = _ttm(rows)
+    assert value == 100
+    assert latest is not None and latest["period_type"] == "annual"
+
+
+def test_ttm_rolls_annual_forward_with_ytd_figures() -> None:
+    # No four contiguous quarters, but annual + current YTD - prior-year YTD
+    # gives a current trailing-twelve-month figure.
+    rows = [
+        _row(date(2024, 12, 31), 100, "annual"),
+        _row(date(2025, 9, 30), 70, "ytd"),
+        _row(date(2026, 9, 30), 80, "ytd"),
+        _row(date(2026, 9, 30), 22, "quarter"),
+    ]
+    value, latest = _ttm(rows)
+    assert value == 100 + 80 - 70
+    assert latest is not None and latest["period_type"] == "ytd"

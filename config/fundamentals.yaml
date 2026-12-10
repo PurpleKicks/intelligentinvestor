@@ -104,12 +104,143 @@ metrics:
     tags:
       - {taxonomy: us-gaap, tag: WeightedAverageNumberOfDilutedSharesOutstanding}
       - {taxonomy: us-gaap, tag: WeightedAverageNumberOfSharesOutstandingBasic}
+  depreciation_amortization:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: DepreciationDepletionAndAmortization}
+      - {taxonomy: us-gaap, tag: DepreciationAmortizationAndAccretionNet}
+      - {taxonomy: us-gaap, tag: DepreciationAndAmortization}
+  interest_expense:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: InterestExpense}
+      - {taxonomy: us-gaap, tag: InterestExpenseNonoperating}
+      - {taxonomy: us-gaap, tag: InterestIncomeExpenseNet}
+  income_tax:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: IncomeTaxExpenseBenefit}
+  total_liabilities:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: Liabilities}
+  current_assets:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: AssetsCurrent}
+  current_liabilities:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: LiabilitiesCurrent}
+  retained_earnings:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: RetainedEarningsAccumulatedDeficit}
+  receivables:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: AccountsReceivableNetCurrent}
+      - {taxonomy: us-gaap, tag: AccountsReceivableNet}
+  payables:
+    kind: instant
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: AccountsPayableCurrent}
+      - {taxonomy: us-gaap, tag: AccountsPayableAndAccruedLiabilitiesCurrent}
+  share_based_compensation:
+    kind: duration
+    unit: USD
+    tags:
+      - {taxonomy: us-gaap, tag: ShareBasedCompensation}
+      - {taxonomy: us-gaap, tag: AllocatedShareBasedCompensationExpense}
 
 valuation:
-  version: 1.0.0-preview
+  version: 2.0.0
   peer_min: 5
-  # Only simple, auditable peer multiples are enabled in Phase 2.
-  methods: [ev_sales, pe, fcf_yield]
+  # Multiple methods need at least this many economically comparable peers. A
+  # single peer is an anecdote, not a median.
+  peer_min_comparable: 2
+  # Simple, auditable methods. DCF, earnings power and residual income are
+  # cross-checks, not a replacement for the peer table.
+  methods: [ev_sales, pe, fcf_yield, dcf, epv, residual_income]
+  archetype_methods:
+    commercial_pharma: [pe, ev_sales, fcf_yield, dcf, epv, residual_income]
+    life_science_tools: [ev_sales, pe, fcf_yield, dcf, epv]
+    medical_devices: [ev_sales, pe, fcf_yield, dcf, epv, residual_income]
+    diagnostics: [ev_sales, pe, fcf_yield, dcf, epv, residual_income]
+    distributor: [pe, fcf_yield, epv]
+    healthcare_services: [ev_sales, pe, fcf_yield, dcf, epv]
+    cdmo: [ev_sales, pe, dcf, epv]
+    cro: [ev_sales, pe, dcf, epv]
+    upstream_supplier: [ev_sales, pe, fcf_yield, dcf, epv]
+    # Clinical-stage names need rNPV / cash-runway work, not peer multiples.
+    late_clinical_biotech: []
+    early_clinical_biotech: []
+    platform_biotech: []
+    pending: []
   # A method is skipped, not guessed, when the company or peer set lacks inputs.
   max_pe: 100
   min_fcf_yield: 0.01
+  # A single-name archetype still needs a documented comparison set. BrightSpring
+  # (home health, hospice and pharmacy services) is grouped with distributors:
+  # both are low-margin, route-density businesses serving the same demand.
+  peer_fallbacks:
+    healthcare_services: distributor
+  # Explicit economic groups for suppliers. Without this, Albemarle is compared
+  # with industrial-gas and nuclear companies solely because they share an
+  # archetype label.
+  peer_groups:
+    ALB: specialty_chemicals
+    APD: industrial_gases
+    LIN: industrial_gases
+    BWXT: nuclear_components
+  # Guard against a broken peer median producing an absurd per-share value.
+  # Rejected methods are recorded, never silently used.
+  max_multiple_of_price: 10.0
+
+  discount:
+    risk_free: 0.042
+    equity_risk_premium: 0.045
+    tax_rate: 0.21
+    terminal_growth: 0.025
+    years: 10
+    max_growth: 0.35
+    min_growth: -0.15
+    # Unlevered beta by business model. These are priors, not fitted values.
+    beta:
+      commercial_pharma: 0.75
+      life_science_tools: 1.05
+      medical_devices: 0.95
+      diagnostics: 0.90
+      distributor: 0.80
+      healthcare_services: 1.00
+      cdmo: 1.10
+      cro: 1.10
+      upstream_supplier: 1.15
+      default: 1.00
+
+  quality:
+    # Transparent thresholds used by the trend/quality overlay and composite.
+    min_revenue_growth: 0.00
+    share_loss_gap: -0.05
+    max_debt_to_equity: 1.50
+    high_peg: 3.0
+    value_trap_upside: 0.30
+    implied_growth_gap: 0.05
+
+  # Ranked-table weights. Valuation is the largest input, but a name cannot rank
+  # without a graph connection and a quality/trend check.
+  composite_weights:
+    valuation: 0.40
+    graph: 0.30
+    quality: 0.15
+    trend: 0.15
+

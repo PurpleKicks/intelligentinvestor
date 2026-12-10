@@ -7,11 +7,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import __version__, db, fundamentals, peers, valuation
+import pandas as pd
+
+from . import __version__, db, fundamentals, peers, sectors, valuation
 from .config import get_settings
 from .extract import engine as extract_engine
 from .extract import report as extract_report
 from .graph import compute as graph_compute
+from .graph import landscape as graph_landscape
 from .graph import seed as graph_seed
 from .http import HttpClient, HttpError
 from .ingest import fred, prices, sec
@@ -394,6 +397,132 @@ def cmd_fundamentals_value(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fundamentals_explain(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        rows = [valuation.explain(conn, ticker) for ticker in args.tickers]
+    finally:
+        conn.close()
+
+    def fmt(value: Any, digits: int = 2, suffix: str = "") -> str:
+        if value is None:
+            return "—"
+        number = float(value)
+        if suffix == "$":
+            abs_value = abs(number)
+            if abs_value >= 1e12:
+                return f"${number / 1e12:,.{digits}f}T"
+            if abs_value >= 1e9:
+                return f"${number / 1e9:,.{digits}f}B"
+            if abs_value >= 1e6:
+                return f"${number / 1e6:,.{digits}f}M"
+            return f"${number:,.{digits}f}"
+        return f"{number:,.{digits}f}{suffix}"
+
+    for row in rows:
+        metrics = row.get("metrics") or {}
+        inputs = metrics.get("inputs") or {}
+        print(f"\n{row['ticker']} — {row['name']} ({row.get('archetype')})")
+        print(f"  status: {metrics.get('valuation_status')}")
+        print(f"  note:   {metrics.get('valuation_note')}")
+        _print_counts(
+            "inputs",
+            {
+                "price": fmt(inputs.get("price"), 2, "$"),
+                "price date": inputs.get("price_date") or "—",
+                "shares": fmt(inputs.get("shares"), 0),
+                "market cap": fmt(inputs.get("market_cap"), 2, "$"),
+                "enterprise value": fmt(inputs.get("enterprise_value"), 2, "$"),
+                "debt": fmt(inputs.get("total_debt"), 2, "$"),
+                "cash": fmt(inputs.get("cash"), 2, "$"),
+                "revenue TTM": fmt(inputs.get("revenue_ttm"), 2, "$"),
+                "net income TTM": fmt(inputs.get("net_income_ttm"), 2, "$"),
+                "free cash flow TTM": fmt(inputs.get("fcf_ttm"), 2, "$"),
+                "peer set": (
+                    f"{metrics.get('peer_set_method')} "
+                    f"({metrics.get('peer_set_count')} members)"
+                ),
+            },
+        )
+
+        peers = metrics.get("peer_members") or []
+        print("\npeer observations")
+        _print_table(
+            [
+                {
+                    "ticker": peer.get("ticker") or "—",
+                    "name": (peer.get("name") or "")[:28],
+                    "market cap": fmt(peer.get("market_cap"), 2, "$"),
+                    "EV/Sales": fmt(peer.get("ev_sales"), 3, "x"),
+                    "P/E": fmt(peer.get("pe"), 2, "x"),
+                    "FCF yield": (
+                        f"{100 * float(peer['fcf_yield']):.2f}%"
+                        if peer.get("fcf_yield") is not None
+                        else "—"
+                    ),
+                    "included": ", ".join(
+                        key for key, value in (peer.get("included") or {}).items() if value
+                    )
+                    or "—",
+                }
+                for peer in peers
+            ],
+            ["ticker", "name", "market cap", "EV/Sales", "P/E", "FCF yield", "included"],
+        )
+
+        print("\nmethods")
+        _print_table(
+            [
+                {
+                    "method": detail.get("label", method),
+                    "status": "accepted" if detail.get("accepted") else "skipped",
+                    "median": fmt(detail.get("median"), 3, "x"),
+                    "peers": detail.get("peer_count", 0),
+                    "value": fmt(detail.get("value"), 2, "$"),
+                    "calculation": detail.get("calculation") or detail.get("reason") or "—",
+                }
+                for method, detail in (metrics.get("method_details") or {}).items()
+            ],
+            ["method", "status", "median", "peers", "value", "calculation"],
+        )
+
+        clinical = metrics.get("clinical")
+        if clinical:
+            _print_counts(
+                "clinical stage",
+                {
+                    "cash": fmt(clinical.get("cash"), 2, "$"),
+                    "annual burn": fmt(clinical.get("annual_burn"), 2, "$"),
+                    "cash runway": fmt(clinical.get("cash_runway_years"), 2, "y"),
+                    "revenue TTM": fmt(clinical.get("revenue_ttm"), 2, "$"),
+                    "enterprise value": fmt(clinical.get("enterprise_value"), 2, "$"),
+                    "EV/Sales": fmt(clinical.get("ev_sales"), 1, "x"),
+                },
+            )
+            print(f"  {clinical.get('note')}")
+
+        confidence = metrics.get("confidence_detail") or {}
+        _print_counts(
+            "result",
+            {
+                "fair low": fmt(row.get("fair_low"), 2, "$"),
+                "fair mid": fmt(row.get("fair_mid"), 2, "$"),
+                "fair high": fmt(row.get("fair_high"), 2, "$"),
+                "upside": (
+                    f"{100 * valuation.upside(row.get('price'), row.get('fair_mid')):.1f}%"
+                    if valuation.upside(row.get("price"), row.get("fair_mid")) is not None
+                    else "—"
+                ),
+                "confidence": (
+                    f"{100 * float(row['confidence']):.0f}% ({confidence.get('formula')})"
+                    if row.get("confidence") is not None
+                    else "—"
+                ),
+            },
+        )
+    return 0
+
+
 def cmd_fundamentals_verify(args: argparse.Namespace) -> int:
     conn = db.connect()
     try:
@@ -482,9 +611,17 @@ def cmd_fundamentals_build(args: argparse.Namespace) -> int:
         ) as handle:
             normalized = fundamentals.normalize(conn)
             peer_stats = peers.build(conn, as_of=as_of)
+            sectors.build(conn)
+            graph_landscape.build_positions(conn, as_of=as_of)
+            exposure_stats = graph_landscape.build_exposure(conn)
             value_stats = valuation.build(conn, as_of=as_of)
             handle.add_rows(normalized["rows"] + value_stats["companies"])
-            handle.note(normalized=normalized, peers=peer_stats, valuation=value_stats)
+            handle.note(
+                normalized=normalized,
+                peers=peer_stats,
+                exposure=exposure_stats,
+                valuation=value_stats,
+            )
     finally:
         conn.close()
     print(
@@ -519,7 +656,9 @@ def cmd_regime_run(args: argparse.Namespace) -> int:
                 frame, state_features, crash_features, symbol = regime_features.entity_frame(
                     panel, config, entity
                 )
+                entity_config = config["entities"][entity]
                 metrics: dict[str, Any] = {}
+                result = None
                 if not args.no_walk_forward:
                     result, metrics = regime_hmm.walk_forward(
                         frame,
@@ -539,6 +678,50 @@ def cmd_regime_run(args: argparse.Namespace) -> int:
                 as_of = latest.name.date()
                 if fit.crash_importance:
                     metrics["crash_feature_importance"] = fit.crash_importance
+
+                # Persist the explanation, not just the state. The transition matrix
+                # is the fitted HMM; the empirical table is what actually happened in
+                # the walk-forward history. Both are shown and labelled separately.
+                transition = regime_hmm.named_transition(fit)
+                metrics["transition_matrix"] = transition
+                metrics["expected_duration_weeks"] = regime_hmm.expected_durations(transition)
+                metrics["empirical_transitions"] = (
+                    regime_hmm.empirical_transitions(result) if result is not None else None
+                )
+                metrics["state_definitions"] = config.get("state_definitions") or {}
+                metrics["level"] = entity_config.get("level", "market")
+                metrics["level_label"] = (config.get("levels") or {}).get(
+                    entity_config.get("level", "market")
+                )
+                metrics["parent"] = entity_config.get("parent")
+                metrics["sector_key"] = entity_config.get("sector_key")
+                if not metrics["sector_key"] and entity_config.get("parent"):
+                    parent = config["entities"].get(entity_config["parent"], {})
+                    metrics["sector_key"] = parent.get("sector_key")
+                metrics["label"] = entity_config.get("label")
+                metrics["price_symbol"] = symbol
+
+                driver_details = []
+                latest_row = frame.loc[latest.name]
+                feature_meta = config.get("features") or {}
+                for driver in latest["drivers"]:
+                    feature = driver["feature"]
+                    meta = feature_meta.get(feature) or {}
+                    raw = latest_row.get(feature)
+                    driver_details.append(
+                        {
+                            **driver,
+                            "value": None if pd.isna(raw) else round(float(raw), 4),
+                            "purpose": meta.get("purpose"),
+                            "source": meta.get("source"),
+                        }
+                    )
+                metrics["drivers_detail"] = driver_details
+                metrics["crash_model_note"] = (
+                    "crash_prob is a separate forward-crash overlay calibrated on "
+                    "stress features; it is not the HMM crashing-state probability."
+                )
+
                 regime_publish.save_snapshot(
                     conn,
                     entity=entity,
@@ -655,6 +838,55 @@ def cmd_regime_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sectors_build(_: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        stats = sectors.build(conn)
+        rows = sectors.list_sectors(conn)
+    finally:
+        conn.close()
+    print(
+        f"\nsectors: {stats['sectors']} canonical, "
+        f"{stats['mapped']}/{stats['companies']} companies mapped"
+    )
+    if stats["unmapped"]:
+        print(f"unmapped: {', '.join(stats['unmapped'])}", file=sys.stderr)
+    _print_table(
+        [
+            {
+                "sector": row["sector_key"],
+                "label": row["label"],
+                "active": row["is_active"],
+                "companies": row["companies"],
+                "vertical": row["vertical_companies"],
+            }
+            for row in rows
+        ],
+        ["sector", "label", "active", "companies", "vertical"],
+    )
+    return 0
+
+
+def cmd_graph_exposure(args: argparse.Namespace) -> int:
+    conn = db.connect()
+    try:
+        positions = graph_landscape.build_positions(conn)
+        stats = graph_landscape.build_exposure(
+            conn,
+            chokepoint_threshold=args.chokepoint_threshold,
+            dependency_threshold=args.dependency_threshold,
+        )
+    finally:
+        conn.close()
+    print(
+        f"\ngraph exposure: {stats['qualified']}/{stats['companies']} qualified "
+        f"(chokepoint >= {stats['thresholds']['chokepoint']} or "
+        f"dependency >= {stats['thresholds']['dependency']})"
+    )
+    print(f"company positions: {positions['positions']} rows")
+    return 0
+
+
 def cmd_graph_seed(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -692,6 +924,7 @@ def cmd_graph_compute(args: argparse.Namespace) -> int:
     settings.ensure_dirs()
     conn = db.connect()
     try:
+        graph_landscape.build_positions(conn)
         anchors = args.anchors or [
             "anchor_demand:glp1_obesity",
             "anchor_demand:oncology_nsclc",
@@ -1053,6 +1286,17 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--tickers", nargs="*", help="subset of tickers")
     verify.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
     verify.set_defaults(func=cmd_fundamentals_verify)
+    explain = fundamentals_sub.add_parser(
+        "explain", help="step-by-step valuation math and peer observations"
+    )
+    explain.add_argument("tickers", nargs="+", help="ticker symbols (e.g. COR RVMD)")
+    explain.set_defaults(func=cmd_fundamentals_explain)
+
+    sectors_parser = sub.add_parser("sectors", help="canonical sectors and mapping")
+    sectors_sub = sectors_parser.add_subparsers(dest="sectors_command", required=True)
+    sectors_sub.add_parser("build", help="upsert sectors and map companies").set_defaults(
+        func=cmd_sectors_build
+    )
 
     regime_parser = sub.add_parser("regime", help="market/sector regime model")
     regime_sub = regime_parser.add_subparsers(dest="regime_command", required=True)
@@ -1083,6 +1327,13 @@ def build_parser() -> argparse.ArgumentParser:
     compute.add_argument("--depth", type=int, default=6, help="max traversal depth (1-12)")
     compute.add_argument("--yes", action="store_true", help="skip confirmation prompt")
     compute.set_defaults(func=cmd_graph_compute)
+    exposure = graph_sub.add_parser(
+        "exposure", help="build company positions and graph qualification"
+    )
+    exposure.add_argument("--chokepoint-threshold", type=float, default=20.0)
+    exposure.add_argument("--dependency-threshold", type=float, default=0.5)
+    exposure.set_defaults(func=cmd_graph_exposure)
+
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")
     report.set_defaults(func=cmd_graph_report)

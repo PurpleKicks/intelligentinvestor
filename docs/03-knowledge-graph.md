@@ -231,6 +231,51 @@ Supply chains contain cycles (equipment makes materials that make equipment). De
 connected components; collapse each SCC into a super-node for DAG metrics; keep the raw edges and
 label them `cycle=true`. Never let a cycle produce an infinite path weight.
 
+### 6.3 Two graph views
+
+The product shows two deliberately different views:
+
+1. **Primary dependency graph.** Anchor demand → products/components/materials/equipment/services.
+   No company or geography nodes. This is the chain picture and the one used for chokepoint
+   traversal.
+2. **Secondary supplier landscape.** For one selected dependency node, show which companies
+   produce it, their disclosed market share (or a revenue-share proxy clearly labelled as such),
+   relative growth, geography shares, HHI and sources. Companies and countries belong here, not
+   in the primary graph.
+
+Backend edges may still contain company/geography links; the API's `view=dependency` filter keeps
+them out of the chain view while `/api/nodes/{node_id}/suppliers` assembles the landscape.
+
+### 6.4 Units
+
+- `share_pct` is **0–100** (93.27 means 93.27%).
+- `criticality`, sub-scores, confidence and probabilities are **0–1**.
+- Raw quantities keep their source unit (`metric tons`, `tonnes`, `kg`) in node properties; they
+  are never silently treated as percentages.
+- Presentation helpers must not multiply an already-percentage value by 100. A node with a 93.27%
+  country share displays **93.27%**, not **9,327%**.
+
+### 6.5 Chokepoint inputs and the company gate
+
+`graph_chokepoint.inputs` stores the measured inputs behind a score: geography count, company
+count, top geography share, top company share, top supplier share, geography HHI and company HHI.
+Concentration falls back to measured top share/HHI only when the analyst has not set a property.
+Missing evidence scores **0**, not 1.
+
+A company is graph-qualified when it has a **published** edge to a dependency node with:
+
+```
+chokepoint_score >= 20  OR  dependency_max >= 0.5
+```
+
+The qualification is persisted in `graph_company_exposure` with the qualification reason, best
+score, best dependency, node list and chains. The ranked valuation table is built only from
+qualified rows; unmapped and below-threshold names stay visible in a separate table with the
+reason. Valuation gap alone never qualifies a name.
+
+A score of 70 is the "single point of failure" marker. Most materials do not reach it, and that is
+expected: high dependency with a moderate chokepoint score is still a real constraint.
+
 ## 7. Deep-tree examples (healthcare)
 
 ### 7.1 GLP-1 / metabolic

@@ -6,7 +6,8 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
@@ -15,6 +16,24 @@ from psycopg.types.json import Jsonb
 from .config import get_settings
 
 log = logging.getLogger(__name__)
+
+
+def _jsonable(value: Any) -> Any:
+    """Coerce run params/extras into JSON-safe values.
+
+    Run metadata is free-form and easy to fill with dates, Decimals or
+    dataclasses from the caller's result dicts. Serialise those here instead
+    of letting psycopg fail after the underlying work has already committed.
+    """
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
 
 
 @lru_cache(maxsize=1)
@@ -67,7 +86,7 @@ def record_run(
         insert into run (run_id, source, dataset, status, started_at, params, git_sha)
         values (%s, %s, %s, 'running', %s, %s, %s)
         """,
-        (run_id, source, dataset, now, Jsonb(params or {}), git_sha()),
+        (run_id, source, dataset, now, Jsonb(_jsonable(params or {})), git_sha()),
     )
     conn.commit()
 
@@ -85,7 +104,7 @@ def record_run(
                    params = params || %s::jsonb
              where run_id = %s
             """,
-            (handle.rows_written, handle.bytes_fetched, str(exc), Jsonb(handle.extras), run_id),
+            (handle.rows_written, handle.bytes_fetched, str(exc), Jsonb(_jsonable(handle.extras)), run_id),
         )
         conn.commit()
         log.error("run %s failed: %s", run_id, exc)
@@ -98,7 +117,7 @@ def record_run(
                    bytes_fetched = %s, params = params || %s::jsonb
              where run_id = %s
             """,
-            (handle.rows_written, handle.bytes_fetched, Jsonb(handle.extras), run_id),
+            (handle.rows_written, handle.bytes_fetched, Jsonb(_jsonable(handle.extras)), run_id),
         )
         conn.commit()
         log.info(

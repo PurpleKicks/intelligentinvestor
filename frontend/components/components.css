@@ -13,3 +13,20 @@
     margin-top: auto;
     padding-top: 5rem;
 }
+
+h1.brandName {
+    font-family: "Comic Sans";
+    font-size: 30px;
+    font-weight: 600;
+}
+
+div.heroTableBackCont {
+    background-color: #2564eb6d;
+    border-radius: 20px;
+    padding-left: 1rem;
+}
+
+div.heroTableFrontCont {
+    background-color: white;
+    border-radius: 40px;
+}

@@ -13,6 +13,7 @@ The model is deliberately small and explainable:
 
 from __future__ import annotations
 
+import itertools
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -492,3 +493,56 @@ def latest_snapshot(
             }
     predictions = fit.predict(usable)
     return fit, predictions
+
+
+# ---------------------------------------------------------------- explanations
+
+
+def named_transition(fit: RegimeFit) -> dict[str, dict[str, float]]:
+    """Map the fitted transition matrix from raw states to risk-ordered names.
+
+    ``fit.order[raw_state] = named_index``, so row/column reordering preserves the
+    probability mass. Rows are the current state; columns are next week's state.
+    """
+    raw = np.asarray(fit.model.transmat_, dtype=float)
+    named = np.zeros_like(raw)
+    for i in range(raw.shape[0]):
+        for j in range(raw.shape[1]):
+            named[int(fit.order[i]), int(fit.order[j])] = raw[i, j]
+    return {
+        state: {
+            target: round(float(named[i, j]), 4) for j, target in enumerate(STATE_NAMES)
+        }
+        for i, state in enumerate(STATE_NAMES)
+    }
+
+
+def empirical_transitions(result: pd.DataFrame) -> dict[str, Any]:
+    """Observed state-to-state counts from the walk-forward history.
+
+    This is the honest answer to "where do the transition probabilities come
+    from": the HMM matrix is the fitted model, this table is what actually happened
+    out of sample. The UI shows both and labels them.
+    """
+    states = result["state"].astype(str).tolist()
+    counts = {state: {target: 0 for target in STATE_NAMES} for state in STATE_NAMES}
+    for current, following in itertools.pairwise(states):
+        if current in counts and following in counts[current]:
+            counts[current][following] += 1
+    rows: dict[str, dict[str, float]] = {}
+    for state in STATE_NAMES:
+        total = sum(counts[state].values())
+        rows[state] = {
+            target: round(counts[state][target] / total, 4) if total else 0.0
+            for target in STATE_NAMES
+        }
+    return {"counts": counts, "probabilities": rows}
+
+
+def expected_durations(matrix: dict[str, dict[str, float]]) -> dict[str, float | None]:
+    """Expected weeks in a state before leaving, from the diagonal of P."""
+    out: dict[str, float | None] = {}
+    for state in STATE_NAMES:
+        stay = float(matrix.get(state, {}).get(state, 0.0))
+        out[state] = round(1.0 / (1.0 - stay), 1) if stay < 1.0 else None
+    return out

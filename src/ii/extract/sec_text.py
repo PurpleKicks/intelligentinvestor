@@ -114,6 +114,21 @@ _VERB_LIKE = re.compile(
     re.I,
 )
 
+# Business capabilities, risks and verbs are not physical inputs, even when they
+# follow "depend on". Keeping them out of the candidate list avoids polluting the
+# review queue with fragments like "acquire" or "applicable regulations".
+_NON_INPUT = re.compile(
+    r"\b(?:abil(?:e|ity)|acquire|acquiring|administration|alliances?|anyone|"
+    r"applicable|biotechnology companies|cash flows?|clinical development|"
+    r"collaborations?|commercializ\w*|compliance|cost[- ]effective|"
+    r"develop(?:s|ed|ing)?|discover(?:s|ed|ing)?|disease|distribut\w*|"
+    r"earnings|employees?|fda|financial|further|health|highly qualified|"
+    r"intellectual property|local laws|management|marketing|personnel|public|"
+    r"regulations?|regulatory|safety|scope|service providers?|skilled|"
+    r"strength|synthesis|technical|third[- ]part(?:y|ies)|timing|ultimate)\b",
+    re.I,
+)
+
 
 class _TextParser(HTMLParser):
     def __init__(self) -> None:
@@ -247,11 +262,14 @@ def _clean_candidate(phrase: str) -> str | None:
     text = re.sub(r"^(?:suppliers?|sources?|vendors?|providers?)\s+(?:for|of)\s+", "", text, flags=re.I)
     text = re.sub(r"^(?:the|our|its|their|such|certain|key|various)\s+", "", text, flags=re.I)
     text = re.sub(r"^(?:including|such as|e\.g\.|i\.e\.|namely)\s+", "", text, flags=re.I)
+    text = re.sub(r"^(?:and|or)\s+", "", text, flags=re.I)
     if len(text) < 3 or len(text.split()) > 6:
         return None
     if text.lower().startswith(_STOP_PHRASES):
         return None
     if text.lower() in _GENERIC_INPUTS:
+        return None
+    if _NON_INPUT.search(text):
         return None
     if _VERB_LIKE.search(text):
         return None

@@ -134,27 +134,94 @@ from the graph alone.
 
 ---
 
-## Phase 4 — Stage-aware valuation (3–4 weeks)
+## Phase 4 — Sector IA, graph integrity and risk-adjusted valuation
 
-**Goal:** fair-value ranges for every eligible archetype, with visible assumptions.
+**Goal:** make health care one vertical inside a sector-first product, gate valuation by a
+verified supply-chain connection, and show a fair-value range whose assumptions and risks are
+visible.
+
+Phase 4 is split so the information architecture and graph contract are settled before more
+valuation methods are added.
+
+### 4A — Sector information architecture
 
 Deliverables:
 
-- peer-multiple engine + quality adjustment + EV/equity bridge;
-- reverse-DCF engine (WACC, fade, terminal, implied growth);
-- rNPV engine for late-clinical assets (PoS, peak sales, launch curve, patent cliff, dilution);
-- watchlist output for early clinical;
-- valuation cards on the company page: range, assumptions, sensitivity.
+- `config/sectors.yaml`: eleven canonical US equity sectors plus an explicit map from the
+  vendor labels in the 900-name seed.
+- `sector` table and `company.sector_key`; `ii sectors build` is idempotent.
+- `/sectors` sector index; `/sectors/{key}` sector dashboard; `/results` is an alias for the
+  index, not a health-care page.
+- Health care is one card among eleven. The other ten show their mapped structure and an explicit
+  "vertical not built" state until their graph/fundamentals are built.
+- The market → sector → idiosyncratic-stock hierarchy is rendered as three levels. Biotech is a
+  context sub-regime of health care, never a fourth top-level risk level.
+- Regime snapshots persist the fitted HMM transition matrix, empirical walk-forward transitions,
+  expected state durations, state definitions and driver raw values. The UI presents a real
+  transition table and states that rows are current state and columns are next week.
 
-Acceptance tests:
+### 4B — Graph integrity, units and the ranking gate
 
-- 20 well-known names produce ranges a domain expert calls plausible.
-- A change in one assumption moves the range in the expected direction (sensitivity tests).
-- Negative-earnings names do not break the multiple engine.
-- rNPV for one asset reconciles with a hand-built spreadsheet.
-- No valuation uses a fact filed after the valuation date.
+Deliverables:
 
-Exit gate: every eligible name has `V`, a range and a stated confidence.
+- Close duplicate open `(src, dst, relation)` edges and enforce a partial unique index.
+- Store chokepoint inputs (`inputs` JSONB) so concentration, HHI, top geography/company share
+  and every sub-score can be audited.
+- Units are explicit: `share_pct` is 0–100, `criticality` and sub-scores are 0–1. No helper
+  multiplies both.
+- Two graph views:
+  - **primary dependency graph** — anchor demand, products, components, materials, equipment,
+    services, facilities; no company or geography clutter;
+  - **secondary supplier landscape** for a selected node — company producers, disclosed market
+    share, revenue-share proxy when disclosure is missing, relative growth, geography shares,
+    HHI and sources.
+- `company_product_position` and `graph_company_exposure` persist which companies produce a
+  node, their position and whether the company passes the graph gate.
+- Gate: a published edge from a company node to a dependency node with
+  `chokepoint_score >= 20` **or** `dependency_max >= 0.5`. The ranked table is built after the
+  gate; unnamed/unmapped companies remain visible in a separate table with the reason.
+
+### 4C — Risk-adjusted valuation
+
+Deliverables:
+
+- Keep peer multiples (EV/Sales, P/E, FCF yield) and add a fade DCF, earnings power value
+  (Greenwald), residual income (Ohlson/Penman) and a reverse DCF that reports the growth the
+  price implies.
+- Method selection stays archetype-aware and skips rather than guesses. Rejected methods keep
+  their reason, arithmetic and peer observations.
+- Peer sets use explicit economic groups for suppliers (specialty chemicals, industrial gases,
+  nuclear components) instead of a shared archetype label.
+- Add the company-specific trend/risk overlay: revenue growth vs peers, margin trend, FCF trend,
+  PEG, implied growth vs history, leverage, value-trap conflict and cash runway.
+- A composite score (valuation, graph, quality, trend, risk penalty) is shown but is a ranking
+  device, not a probability or target price. The "largest gaps" table sorts graph-qualified names
+  by gap, not by the composite.
+- Scenario/expected-return math and rNPV remain later work; clinical-stage names are still gated
+  to cash/burn/runway instead of a fake revenue multiple.
+
+### 4D — deferred to Phase 7
+
+Monitoring, watchlists, alerts, triggers and review cadence are moved to the monitoring phase.
+They are not part of Phase 4.
+
+### Acceptance tests
+
+- The default dashboard route is a sector index; health care has a dedicated route.
+- Re-parsing cannot create duplicate open edges; the unique index rejects them.
+- A node with a 93.27% country share displays 93.27%, not 9,327%.
+- A company with no published graph edge never appears in the ranked gap table.
+- Adding a qualifying edge moves a company into the gated table; removing it returns the company
+  to the unmapped table.
+- A change in growth, WACC or terminal assumptions moves the DCF range in the expected direction.
+- Negative-earnings and clinical-stage names do not break the multiple engine.
+- Every ticker in the UI links to its Yahoo Finance quote page.
+
+### Exit gate
+
+Health care is one complete sector page inside the eleven-sector index, the graph gate is
+enforced before ranking, every valuation has an evidence trail, and the other ten sectors are
+present as structure rather than silently defaulting to health care.
 
 ---
 

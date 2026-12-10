@@ -215,6 +215,49 @@ change our mind" note. Excluded from the portfolio.
 Thin margins, working capital, route density. Use P/E, EV/EBITDA, FCF yield; adjust for
 customer concentration, generic deflation, and inventory turns. Do not apply a software multiple.
 
+### 3.6 Implemented Phase 4 stack
+
+The current local build implements the boring, auditable part of the stack:
+
+| Method | Formula | Use |
+|---|---|---|
+| EV/Sales | peer median × TTM revenue − debt + cash | relative, revenue businesses |
+| P/E | peer median × TTM net income | relative, profitable businesses |
+| FCF yield | TTM FCF / peer median FCF yield | relative, cash generators |
+| Fade DCF | FCF or NOPAT grown at a fading rate, terminal value, WACC | absolute cross-check |
+| Earnings power value | NOPAT / WACC − debt + cash | no-growth Greenwald value |
+| Residual income | book equity + PV((ROE − cost of equity) × book) | accounting-based cross-check |
+| Reverse DCF | solve for the growth the current price implies | expectations check |
+
+Every method is skipped, not guessed, when inputs are missing. Rejected methods keep their reason
+and arithmetic. Peer sets use explicit economic groups for suppliers so specialty chemicals are
+not compared with industrial gases or nuclear components.
+
+### 3.7 Risk and trend overlay
+
+The valuation is not the whole decision. Each company also carries explicit observations:
+
+- revenue growth vs the peer median (market-share gain/loss proxy);
+- operating-margin trend over three years;
+- FCF trend over three years;
+- PEG, where a positive growth rate exists;
+- implied DCF growth vs the three-year revenue CAGR;
+- debt / book equity;
+- cash runway for loss-making names;
+- a "value trap" flag when a large gap coexists with deteriorating trend.
+
+The composite score combines valuation, graph qualification, quality and trend, then subtracts a
+penalty for active flags. It is a **ranking device**, not a probability or a target price. The
+"largest gaps" table is sorted by gap among graph-qualified names; the composite is shown for
+context, not used to promote an overvalued name to the top.
+
+### 3.8 What is still open
+
+- Full rNPV with probability of success and peak-sales assumptions for clinical assets.
+- Scenario/expected-return tables and position sizing, which belong to Phase 6.
+- Consensus forward estimates; the current build uses TTM and company history only.
+- Watchlists, alerts and monitoring cadence, deferred to Phase 7.
+
 ## 4. Oversubscription scorecard (healthcare)
 
 Adapted from *Oversubscribed*: demand > capacity, plus the four drivers. Each rule is a named,

@@ -76,6 +76,39 @@ def parse_label(label: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _preferred_manufacturers(node: dict[str, Any]) -> list[str]:
+    """Declared manufacturer names from the chain template, split into tokens."""
+    props = dict(node["properties"])
+    raw = props.get("manufacturer") or props.get("manufacturers") or ""
+    if isinstance(raw, list):
+        raw = ", ".join(str(item) for item in raw)
+    return [
+        part.strip()
+        for part in re.split(r"[,/;]|\band\b", str(raw), flags=re.I)
+        if part.strip()
+    ]
+
+
+def _label_manufacturers(label: dict[str, Any]) -> list[str]:
+    return parse_label(label)["manufacturers"]
+
+
+def _select_label(results: list[dict[str, Any]], node: dict[str, Any]) -> dict[str, Any]:
+    """Prefer a label from the declared manufacturer over a repackager label.
+
+    openFDA often returns repackagers first (for example A-S Medication Solutions
+    for Mounjaro). A repackager does not make the drug substance, so its name must
+    not become a ``manufactures`` edge for the product.
+    """
+    preferred = _preferred_manufacturers(node)
+    if preferred:
+        for label in results:
+            names = " | ".join(_label_manufacturers(label)).lower()
+            if any(token.lower() in names for token in preferred):
+                return label
+    return results[0]
+
+
 def extract(
     conn,
     node: dict[str, Any],
@@ -87,12 +120,19 @@ def extract(
     node_id = node["node_id"]
     if node["node_type"] not in {"product", "component"}:
         return ExtractionResult("openfda", node_id, skipped="not a product or component node")
+    if node["node_type"] == "component":
+        # A drug label names the finished-dose manufacturer, not the producer of
+        # the active ingredient. Treating that name as the API maker would put a
+        # repackager upstream of the ingredient, which is backwards.
+        return ExtractionResult(
+            "openfda", node_id, skipped="label does not identify the API manufacturer"
+        )
 
     field, query = _search_target(node)
     if not query:
         return ExtractionResult("openfda", node_id, skipped="no product/ingredient query")
 
-    url = f"{LABEL_API}?search={field}:%22{quote(query)}%22&limit=1"
+    url = f"{LABEL_API}?search={field}:%22{quote(query)}%22&limit=5"
     try:
         payload = client.get_json(url)
     except Exception as exc:  # HTTP layer already retries; treat as skip
@@ -102,10 +142,19 @@ def extract(
     if not results:
         return ExtractionResult("openfda", node_id, skipped="no openFDA label")
 
-    label = results[0]
+    label = _select_label(results, node)
     parsed = parse_label(label)
     if not parsed["ingredients"] and not parsed["manufacturers"]:
         return ExtractionResult("openfda", node_id, skipped="label has no ingredients or manufacturer")
+
+    preferred = _preferred_manufacturers(node)
+    manufacturers = parsed["manufacturers"]
+    if preferred:
+        manufacturers = [
+            name
+            for name in manufacturers
+            if any(token.lower() in name.lower() for token in preferred)
+        ]
 
     import json
 
@@ -144,6 +193,10 @@ def extract(
                 label=ingredient.title(),
                 properties={"active_ingredient": True},
             )
+            # The API of a single-ingredient product is the product itself; a
+            # self-edge adds no supply-chain information.
+            if component.node_id == f"component:{node_id.split(':', 1)[-1]}":
+                continue
             result.nodes.append(component)
             result.edges.append(
                 ExtractedEdge(
@@ -161,7 +214,7 @@ def extract(
                 )
             )
 
-    for manufacturer in parsed["manufacturers"]:
+    for manufacturer in manufacturers:
         company_id = _resolve_company(conn, manufacturer)
         result.nodes.append(
             ExtractedNode(

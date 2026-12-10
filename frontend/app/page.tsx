@@ -10,8 +10,8 @@ export default function Home() {
         <Navbar/>
         <Hero/>
         <p style={{ marginTop: "1.5rem", fontSize: "14px" }}>
-          <a href="/results" style={{ color: "#2563EB", fontWeight: 600 }}>
-            View the live results dashboard →
+          <a href="/sectors" style={{ color: "#2563EB", fontWeight: 600 }}>
+            Open the eleven-sector dashboard →
           </a>
         </p>
       </div>

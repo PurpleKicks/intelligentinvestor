@@ -14,12 +14,14 @@ engineering design lives in `docs/`, starting with `docs/README.md`.
 Phase 0, Phase 1, Phase 2 and the Phase 3 graph/extraction first cut run locally: local Postgres,
 immutable raw zone, SEC + FRED + price ingestion, universe mapping, normalized point-in-time
 fundamentals, peer sets, valuation preview, regime model, recursive USGS/openFDA/SEC extraction,
-10-Q parsing, review queue, read-only API, results dashboard and tests. See
-`docs/10-implementation-status.md`.
+10-Q parsing, review queue, local API with review actions, company detail, chain explorer and
+results dashboard. See `docs/10-implementation-status.md`.
 
-Current coverage: 900 seed names → 98 in-vertical → 98 companies with 532k XBRL facts, 228k
-normalized fundamental rows, 445k daily price rows, 62k macro observations, four supply chains,
-27 mineral facts and 93 published graph edges plus a 42-edge SEC review queue.
+Current coverage: 900 seed names → 98 in-vertical → 98 companies with 1.98M XBRL facts, 227,851
+normalized fundamental rows, 445k daily price rows, 72,891 macro observations, four supply chains,
+27 mineral facts and 88 published graph edges plus a 6-edge SEC review queue. 87 of 98 names have a
+peer-multiple fair-value range; clinical-stage names are gated out rather than forced into a
+revenue multiple.
 
 ## Quick start
 

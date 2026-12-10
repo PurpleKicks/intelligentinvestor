@@ -34,7 +34,8 @@ def compute_chain(
         if node == anchor_node:
             continue
         metrics = metrics_by_node[node]
-        sub_scores = _sub_scores(_node_properties(conn, node))
+        evidence = _evidence_inputs(conn, node)
+        sub_scores = _sub_scores(_node_properties(conn, node), evidence)
         # Confidence: minimum evidence confidence on the edges feeding this node.
         confs = _incoming_confidences(trav, node)
         confidence = min(confs) if confs else 0.5
@@ -44,6 +45,7 @@ def compute_chain(
         result["dependency_sum"] = metrics["dependency_sum"]
         result["betweenness"] = metrics["betweenness"]
         result["depth"] = depth
+        result["inputs"] = evidence
         chokepoints[node] = result
 
         # Persist per-node chokepoint.
@@ -68,20 +70,85 @@ def _node_properties(conn, node_id: str) -> dict[str, Any]:
     return dict(row["properties"]) if row else {}
 
 
-def _sub_scores(props: dict[str, Any]) -> dict[str, float]:
-    """Map structured/discretionary node properties to the six 0-1 sub-scores.
+def _evidence_inputs(conn, node_id: str) -> dict[str, Any]:
+    """Measured concentration instead of a missing hand-set property.
 
-    Missing properties score 0, not 1: absence of evidence must never look like a
-    chokepoint. Structured extraction will fill these in Phase 3+.
+    Geography shares are real cited observations (for example USGS production
+    shares). Company market shares are only used when they are explicit; no
+    revenue proxy is allowed to masquerade as a share here.
     """
+    geographies = db.fetch_all(
+        conn,
+        """
+        select e.src_node_id, e.share_pct, e.confidence
+          from graph_edges e
+          join graph_nodes n on n.node_id = e.src_node_id
+         where e.valid_to is null
+           and e.dst_node_id = %s
+           and n.node_type = 'geography'
+           and e.share_pct is not null
+         order by e.share_pct desc
+        """,
+        (node_id,),
+    )
+    companies = db.fetch_all(
+        conn,
+        """
+        select company_id, market_share_pct
+          from company_product_position
+         where node_id = %s
+           and market_share_pct is not null
+         order by market_share_pct desc
+        """,
+        (node_id,),
+    )
+    geography_shares = [float(row["share_pct"]) for row in geographies]
+    company_shares = [float(row["market_share_pct"]) for row in companies]
+    all_shares = geography_shares + company_shares
+    return {
+        "geography_count": len(geography_shares),
+        "company_count": len(company_shares),
+        "top_geography_share_pct": round(max(geography_shares), 2) if geography_shares else None,
+        "top_company_share_pct": round(max(company_shares), 2) if company_shares else None,
+        "top_supplier_share_pct": round(max(all_shares), 2) if all_shares else None,
+        "geography_hhi": round(
+            sum((share / 100.0) ** 2 for share in geography_shares), 4
+        )
+        if geography_shares
+        else None,
+        "company_hhi": round(sum((share / 100.0) ** 2 for share in company_shares), 4)
+        if company_shares
+        else None,
+    }
+
+
+def _sub_scores(props: dict[str, Any], evidence: dict[str, Any] | None = None) -> dict[str, float]:
+    """Map structured properties and measured shares to the six 0-1 sub-scores.
+
+    The property wins when the analyst set it explicitly. Otherwise a measured
+    top-supplier share is used, so a node with a 93% country share is not scored
+    as if concentration were unknown. Missing evidence still scores 0: absence of
+    evidence must never look like a chokepoint.
+    """
+    evidence = evidence or {}
+    top_share = evidence.get("top_supplier_share_pct")
+    top_geography = evidence.get("top_geography_share_pct")
+    hhi = evidence.get("geography_hhi") or evidence.get("company_hhi")
+    concentration = props.get("concentration")
+    if concentration is None and top_share is not None:
+        concentration = max(float(top_share) / 100.0, float(hhi or 0.0))
+    geographic = props.get("geographic_concentration")
+    if geographic is None and top_geography is not None:
+        geographic = float(top_geography) / 100.0
+
     substitutability = props.get("substitutability")
     qualification_months = props.get("qualification_months")
     return {
-        "concentration": _clamp(props.get("concentration", 0.0)),
+        "concentration": _clamp(concentration if concentration is not None else 0.0),
         "substitutability": 0.0 if substitutability is None else 1.0 - _clamp(substitutability),
         "capacity_tightness": _clamp(props.get("capacity_tightness", 0.0)),
         "switching_cost": 0.0 if qualification_months is None else min(float(qualification_months) / 24.0, 1.0),
-        "geographic": _clamp(props.get("geographic_concentration", 0.0)),
+        "geographic": _clamp(geographic if geographic is not None else 0.0),
         "pricing_power": _clamp(props.get("pricing_power", 0.0)),
     }
 
@@ -161,8 +228,8 @@ def store_upsert_chokepoint(
               (node_id, anchor_node, chain_version, chokepoint_score,
                concentration, substitutability, capacity_tightness, switching_cost,
                geographic, pricing_power, confidence, dependency_max, dependency_sum,
-               betweenness, computed_at)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+               betweenness, depth, inputs, computed_at)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
             on conflict (node_id, anchor_node, chain_version) do update set
               chokepoint_score = excluded.chokepoint_score,
               concentration = excluded.concentration,
@@ -175,6 +242,8 @@ def store_upsert_chokepoint(
               dependency_max = excluded.dependency_max,
               dependency_sum = excluded.dependency_sum,
               betweenness = excluded.betweenness,
+              depth = excluded.depth,
+              inputs = excluded.inputs,
               computed_at = now()
             """,
             (
@@ -192,6 +261,8 @@ def store_upsert_chokepoint(
                 metrics["dependency_max"],
                 metrics["dependency_sum"],
                 metrics["betweenness"],
+                depth,
+                Jsonb(score.get("inputs") or {}),
             ),
         )
 

@@ -185,6 +185,36 @@ def test_parse_label_falls_back_to_substance_name() -> None:
     assert openfda.parse_label(label)["ingredients"] == ["METFORMIN HYDROCHLORIDE"]
 
 
+def test_select_label_prefers_the_declared_manufacturer_over_a_repackager() -> None:
+    repackager = {
+        "openfda": {
+            "manufacturer_name": ["A-S Medication Solutions"],
+            "generic_name": ["TIRZEPATIDE"],
+        }
+    }
+    innovator = {
+        "openfda": {
+            "manufacturer_name": ["Eli Lilly and Company"],
+            "generic_name": ["TIRZEPATIDE"],
+        }
+    }
+    node = {
+        "node_id": "product:tirzepatide",
+        "node_type": "product",
+        "properties": {"manufacturer": "Eli Lilly"},
+    }
+    assert openfda._select_label([repackager, innovator], node) is innovator
+
+
+def test_preferred_manufacturers_splits_combined_names() -> None:
+    node = {
+        "node_id": "product:semaglutide",
+        "node_type": "product",
+        "properties": {"manufacturer": "Novo Nordisk / Eli Lilly"},
+    }
+    assert openfda._preferred_manufacturers(node) == ["Novo Nordisk", "Eli Lilly"]
+
+
 def test_search_target_queries_substance_for_component_nodes() -> None:
     field, query = openfda._search_target(
         {"node_id": "component:semaglutide", "node_type": "component", "properties": {}}
@@ -265,6 +295,31 @@ def test_extract_input_phrases_finds_sole_source_language() -> None:
     phrases = dict(sec_text.extract_input_phrases(sentence))
     assert "cobalt" in phrases
     assert phrases["cobalt"] is True
+
+
+def test_extract_input_phrases_ignores_business_capabilities_and_verbs() -> None:
+    sentence = (
+        "Our long-term success depends on our ability to continually discover or "
+        "acquire, develop, and commercialize innovative medicines."
+    )
+    assert sec_text.extract_input_phrases(sentence) == []
+
+    tariffs = (
+        "The precise impact of tariffs depends on their ultimate scope, timing, "
+        "and other factors."
+    )
+    assert sec_text.extract_input_phrases(tariffs) == []
+
+
+def test_extract_input_phrases_keeps_physical_inputs_from_a_supplier_list() -> None:
+    sentence = (
+        "We depend on China-based suppliers for portions of our supply chain, "
+        "including integral chemical synthesis, reagents, starting materials, "
+        "and ingredients."
+    )
+    phrases = {phrase for phrase, _ in sec_text.extract_input_phrases(sentence)}
+    assert {"reagents", "starting materials", "ingredients"} <= phrases
+    assert "portions of our supply chain" not in phrases
 
 
 def test_select_sections_supports_10q_mda_and_part_ii() -> None:

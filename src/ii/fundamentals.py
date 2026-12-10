@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from datetime import date
+from itertools import pairwise
 from typing import Any
 
 import yaml
@@ -26,6 +27,30 @@ log = logging.getLogger(__name__)
 
 SENTINEL = date(1, 1, 1)
 MIN_FACT_YEARS = 3
+
+# Some filers tag share counts in thousands while declaring the ``shares`` unit,
+# which produces values like 33 trillion shares. No company in this universe has
+# more than ten billion shares, so values above that are unit errors, not data.
+MAX_PLAUSIBLE_SHARES = 10_000_000_000
+SHARE_METRICS = {"shares_outstanding", "shares_diluted"}
+
+# Only financial reports carry statement-grade XBRL contexts. Proxy statements
+# (DEF 14A) and registration statements reuse the same tags for compensation
+# tables, which can inject absurd values such as a $1.1T "net income".
+FINANCIAL_FORMS = (
+    "10-K",
+    "10-K/A",
+    "10-Q",
+    "10-Q/A",
+    "20-F",
+    "20-F/A",
+    "40-F",
+    "40-F/A",
+    "8-K",
+    "8-K/A",
+    "6-K",
+    "6-K/A",
+)
 
 
 def load_config() -> dict[str, Any]:
@@ -73,8 +98,11 @@ def normalize(
     }
     unit_for = {metric: str(spec["unit"]) for metric, spec in config["metrics"].items()}
 
-    where = "where (f.taxonomy || '|' || f.tag) = any(%s)"
-    params: list[Any] = [[f"{taxonomy}|{tag}" for taxonomy, tag, _ in pairs]]
+    where = "where (f.taxonomy || '|' || f.tag) = any(%s) and f.form = any(%s)"
+    params: list[Any] = [
+        [f"{taxonomy}|{tag}" for taxonomy, tag, _ in pairs],
+        list(FINANCIAL_FORMS),
+    ]
     if ciks:
         where += " and f.cik = any(%s)"
         params.append(ciks)
@@ -105,6 +133,8 @@ def normalize(
         if unit and row["unit"] != unit and not (
             metric in {"eps_diluted", "shares_diluted"} and row["unit"] == "shares"
         ):
+            continue
+        if metric in SHARE_METRICS and not 0 < float(row["value"]) <= MAX_PLAUSIBLE_SHARES:
             continue
         end = row["period_end"] if row["period_end"] != SENTINEL else row["filed_at"]
         start = None if row["period_start"] == SENTINEL else row["period_start"]
@@ -180,12 +210,18 @@ def _latest(rows: list[dict[str, Any]], period_type: str | None = None) -> dict[
 
 
 def _distinct_periods(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Latest filing for each period_end."""
-    by_period: dict[date, dict[str, Any]] = {}
+    """Latest filing for each (period_end, period_type).
+
+    A 10-K reports the fourth quarter and the full year at the same period_end.
+    Keying only on the date would discard one of them and make the annual value
+    (and its YTD roll-forward) disappear.
+    """
+    by_period: dict[tuple[date, str], dict[str, Any]] = {}
     for row in rows:
-        current = by_period.get(row["period_end"])
+        key = (row["period_end"], row["period_type"])
+        current = by_period.get(key)
         if current is None or row["filed_at"] > current["filed_at"]:
-            by_period[row["period_end"]] = row
+            by_period[key] = row
     return sorted(by_period.values(), key=lambda row: row["period_end"], reverse=True)
 
 
@@ -198,12 +234,60 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def _contiguous_quarters(quarters: list[dict[str, Any]]) -> bool:
+    """True when the quarters are consecutive three-month periods.
+
+    XBRL company facts do not always tag every quarter. Summing the four most
+    recent quarter rows can silently skip a period and mix in an older one, so
+    the gaps must look like real quarters before a TTM sum is accepted.
+    """
+    for newer, older in pairwise(quarters):
+        gap = (newer["period_end"] - older["period_end"]).days
+        if not 70 <= gap <= 110:
+            return False
+    return True
+
+
 def _ttm(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any] | None]:
+    """Trailing-twelve-month value with a stale-period guard.
+
+    XBRL company facts do not tag every quarter for every filer, so summing the
+    four newest quarter rows can silently mix in a year-old period. Prefer:
+    1. four consecutive quarters newer than the latest annual;
+    2. otherwise the latest annual, when it is the newest datapoint;
+    3. otherwise roll the latest annual forward with YTD figures:
+       annual + current YTD - prior-year YTD.
+    """
     periods = _distinct_periods(rows)
-    quarters = [row for row in periods if row["period_type"] == "quarter"][:4]
-    if len(quarters) == 4:
-        return sum(float(row["value"]) for row in quarters), quarters[0]
-    annual = next((row for row in periods if row["period_type"] == "annual"), None)
+    if not periods:
+        return None, None
+    quarters = [row for row in periods if row["period_type"] == "quarter"]
+    ytds = [row for row in periods if row["period_type"] == "ytd"]
+    annuals = [row for row in periods if row["period_type"] == "annual"]
+    annual = annuals[0] if annuals else None
+    newest = periods[0]
+
+    if len(quarters) >= 4 and _contiguous_quarters(quarters[:4]):
+        newest_quarter = quarters[0]
+        if annual is None or newest_quarter["period_end"] >= annual["period_end"]:
+            return sum(float(row["value"]) for row in quarters[:4]), newest_quarter
+    if annual and annual["period_end"] >= newest["period_end"]:
+        return float(annual["value"]), annual
+    if annual and ytds:
+        latest_ytd = ytds[0]
+        prior_ytd = next(
+            (
+                row
+                for row in ytds[1:]
+                if 345 <= abs((latest_ytd["period_end"] - row["period_end"]).days) <= 385
+            ),
+            None,
+        )
+        if prior_ytd:
+            value = (
+                float(annual["value"]) + float(latest_ytd["value"]) - float(prior_ytd["value"])
+            )
+            return value, latest_ytd
     if annual:
         return float(annual["value"]), annual
     return None, None
@@ -212,7 +296,7 @@ def _ttm(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any] | Non
 def _growth(rows: list[dict[str, Any]]) -> float | None:
     periods = _distinct_periods(rows)
     quarters = [row for row in periods if row["period_type"] == "quarter"]
-    if len(quarters) >= 5:
+    if len(quarters) >= 5 and _contiguous_quarters(quarters[:5]):
         newest, year_ago = quarters[0], quarters[4]
         if float(year_ago["value"]):
             return float(newest["value"]) / float(year_ago["value"]) - 1.0
@@ -291,7 +375,13 @@ def _company_snapshot(
     eps = ttm_value("eps_diluted") or annual_value("eps_diluted")
 
     price, price_date = _latest_price(conn, company.get("ticker") or "", as_of)
-    shares = instant_value("shares_outstanding") or ttm_value("shares_diluted")
+    # Share counts are stocks, not flows: never sum four quarters of them. Use the
+    # latest cover-page count, then the latest quarter, then the latest annual.
+    shares = (
+        instant_value("shares_outstanding")
+        or quarter_value("shares_diluted")
+        or annual_value("shares_diluted")
+    )
     market_cap = price * shares if price is not None and shares else None
     cash = instant_value("cash")
     enterprise_value = None

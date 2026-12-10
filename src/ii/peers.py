@@ -1,8 +1,10 @@
 """Peer sets for the healthcare vertical.
 
 Peers are deliberately simple and reviewable: same archetype, same market-cap
-bucket when there are enough names, otherwise the archetype, otherwise the whole
-vertical. The fallback is stored with the set so the UI can label it honestly.
+bucket when there are enough names, otherwise the archetype, otherwise a
+documented archetype fallback from ``config/fundamentals.yaml``. The fallback is
+stored with the set so the UI can label it honestly; a vertical-wide set with a
+different business model is never used just to reach five peers.
 """
 
 from __future__ import annotations
@@ -35,7 +37,10 @@ def _companies(conn) -> list[dict[str, Any]]:
 
 def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
     config = load_config()
-    peer_min = int(config.get("valuation", {}).get("peer_min", 5))
+    valuation_config = config.get("valuation", {})
+    peer_min = int(valuation_config.get("peer_min", 5))
+    peer_fallbacks = dict(valuation_config.get("peer_fallbacks") or {})
+    peer_groups = dict(valuation_config.get("peer_groups") or {})
     as_of = as_of or date.today()
     companies = _companies(conn)
     by_archetype: dict[str, list[dict[str, Any]]] = {}
@@ -54,13 +59,39 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             if company["market_cap_bucket"]
             and row["market_cap_bucket"] == company["market_cap_bucket"]
         ]
-        if len(same_size) >= peer_min:
+        group = peer_groups.get(company["ticker"])
+        if group:
+            # An explicit economic group overrides the archetype. A lithium
+            # producer is not comparable with an industrial-gas distributor just
+            # because both are labelled "upstream supplier".
+            peers = [
+                row
+                for row in companies
+                if row["company_id"] != company["company_id"]
+                and peer_groups.get(row["ticker"]) == group
+            ]
+            method = "peer_group"
+        elif len(same_size) >= peer_min:
             method, peers = "archetype_size", same_size
-        elif len(same_archetype) >= peer_min:
+        elif same_archetype:
+            # A small public sub-industry may have fewer than five names. Keep the
+            # fallback inside the archetype and record the lower count; never mix
+            # a distributor with mega-cap pharma just to reach five peers.
             method, peers = "archetype", same_archetype
         else:
-            method = "vertical"
-            peers = [row for row in companies if row["company_id"] != company["company_id"]]
+            # No same-archetype peer exists. Use a documented business-model
+            # fallback when one is configured; otherwise stay empty rather than
+            # mixing a distributor with mega-cap pharma just to reach five names.
+            fallback = peer_fallbacks.get(archetype)
+            fallback_rows = [
+                row
+                for row in by_archetype.get(fallback or "", [])
+                if row["company_id"] != company["company_id"]
+            ]
+            if fallback and fallback_rows:
+                method, peers = "archetype_fallback", fallback_rows
+            else:
+                method, peers = "archetype", []
         peers = peers[:20]
         methods[method] = methods.get(method, 0) + 1
         payload_sets.append((company["company_id"], as_of, method, len(peers)))

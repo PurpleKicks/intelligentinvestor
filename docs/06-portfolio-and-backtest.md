@@ -34,6 +34,40 @@ watchlist names, `V` is null and the name is excluded from the portfolio.
 `R` mapping: probability that the market and sector are in `growing` or `flat` (not `crashing`),
 scaled. A crashing regime does not zero a name; it shrinks the score and triggers the cash switch.
 
+### 1.1 What Phase 4 implements now
+
+The full geometric composite above is still the target. The local Phase 4 build uses a simpler,
+transparent additive score so every component can be inspected:
+
+```
+composite = 0.40 × valuation_score + 0.30 × graph_score
+          + 0.15 × quality_score  + 0.15 × trend_score
+          − 10 × active_risk_flags
+```
+
+- `valuation_score` is `50 + 50 × clip(gap, −1, +1)`.
+- `graph_score` is the company's best chokepoint score (0–100).
+- `quality_score` uses margin, FCF and leverage with explicit thresholds.
+- `trend_score` uses growth vs peers, FCF trend and margin trend.
+- `active_risk_flags` are the explicit observations in `05` §3.7.
+
+The composite is **not** used to rank the "largest gaps to fair value" table. That table is
+graph-gated first and then sorted by gap. The composite is a separate ranking/portfolio input and
+still needs an out-of-sample test before it can size positions.
+
+### 1.2 Graph gate before valuation
+
+No company enters the candidate pool without a published supply-chain edge to a dependency node
+that passes:
+
+```
+chokepoint_score >= 20  OR  dependency_max >= 0.5
+```
+
+The gate exists because a valuation gap in a company with no verified chain position is just a
+cheap multiple, not evidence of an oversubscribed bottleneck. Unmapped companies stay visible in
+the dashboard with the reason; they are not silently dropped.
+
 ## 2. Expected value
 
 For each holding, define three scenarios:

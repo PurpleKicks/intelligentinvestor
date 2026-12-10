@@ -1,0 +1,839 @@
+import Link from "next/link";
+
+import {
+  loadCompany,
+  money,
+  multiple,
+  number,
+  percent,
+  price,
+  shortDate,
+  title,
+  type CompanyDetail,
+  type FactRow,
+  type MethodDetail,
+  type PeerObservation,
+  type RegimeRow,
+  type RiskObservation,
+  years,
+} from "@/lib/api";
+import "../../dashboard.css";
+
+export const instant = false;
+
+function shortId(value: string): string {
+  return value.replace(/^[a-z_]+:/, "").replaceAll("_", " ");
+}
+
+function yahooUrl(ticker: string | null | undefined): string {
+  return `https://finance.yahoo.com/quote/${(ticker ?? "").toUpperCase()}`;
+}
+
+function signed(value: number | null | undefined): { text: string; className: string } {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return { text: "—", className: "" };
+  }
+  return {
+    text: `${value >= 0 ? "+" : ""}${percent(value)}`,
+    className: value >= 0 ? "ii-pos" : "ii-neg",
+  };
+}
+
+function stateClass(state: string): string {
+  if (state === "growing") return "ii-state ii-stateGrowing";
+  if (state === "crashing") return "ii-state ii-stateCrashing";
+  return "ii-state ii-stateFlat";
+}
+
+function RegimeCard({ row }: { row: RegimeRow }) {
+  const growing = row.prob_growing ?? 0;
+  const flat = row.prob_flat ?? 0;
+  const crashing = row.prob_crashing ?? 0;
+  const total = growing + flat + crashing || 1;
+  return (
+    <div className="ii-card ii-regimeCard">
+      <div className="ii-regimeTop">
+        <span className="ii-entity">{row.entity}</span>
+        <span className={stateClass(row.state)}>{row.state}</span>
+      </div>
+      <div className="ii-probBar" aria-hidden="true">
+        <span className="ii-probGrowing" style={{ width: `${(growing / total) * 100}%` }} />
+        <span className="ii-probFlat" style={{ width: `${(flat / total) * 100}%` }} />
+        <span className="ii-probCrashing" style={{ width: `${(crashing / total) * 100}%` }} />
+      </div>
+      <div className="ii-probLabels">
+        <span>grow {percent(growing, 0)}</span>
+        <span>flat {percent(flat, 0)}</span>
+        <span>crash {percent(crashing, 0)}</span>
+      </div>
+      <div className="ii-regimeFoot">
+        <span>as of {shortDate(row.as_of)}</span>
+        <span>crash overlay {percent(row.crash_prob, 0)}</span>
+      </div>
+    </div>
+  );
+}
+
+function factValue(fact: FactRow): string {
+  if (fact.value === null) return "—";
+  if (fact.metric.includes("share")) return number(fact.value, 0);
+  if (fact.metric.startsWith("eps")) return number(fact.value, 2);
+  return money(fact.value, 2);
+}
+
+function MethodRow({ name, detail }: { name: string; detail: MethodDetail }) {
+  const accepted = detail.accepted === true;
+  return (
+    <tr>
+      <td>
+        <strong>{detail.label ?? name}</strong>
+        <div className="ii-faint ii-mono ii-small">{name}</div>
+      </td>
+      <td>
+        <span className={`ii-statusBadge ${accepted ? "ii-statusAccepted" : "ii-statusSkipped"}`}>
+          {accepted ? "accepted" : "skipped"}
+        </span>
+      </td>
+      <td className="ii-num">{multiple(detail.median)}</td>
+      <td className="ii-num">{detail.peer_count ?? 0}</td>
+      <td className="ii-num">{detail.input_label ?? "—"}</td>
+      <td className="ii-num">{money(detail.company_input, 1)}</td>
+      <td className="ii-num">{price(detail.value)}</td>
+      <td className="ii-mono ii-small">
+        {detail.calculation ?? detail.reason ?? "No arithmetic recorded."}
+        {detail.formula && <div className="ii-faint">{detail.formula}</div>}
+      </td>
+    </tr>
+  );
+}
+
+function PeerRow({ peer }: { peer: PeerObservation }) {
+  const excluded = Object.entries(peer.included ?? {})
+    .filter(([, included]) => !included)
+    .map(([method]) => method);
+  return (
+    <tr>
+      <td className="ii-ticker">
+        {peer.ticker ? (
+          <a className="ii-link" href={yahooUrl(peer.ticker)} target="_blank" rel="noreferrer">
+            {peer.ticker} ↗
+          </a>
+        ) : (
+          "—"
+        )}
+      </td>
+      <td className="ii-companyName">{peer.name ?? "—"}</td>
+      <td className="ii-num">{money(peer.market_cap, 1)}</td>
+      <td className="ii-num">{multiple(peer.ev_sales)}</td>
+      <td className="ii-num">{multiple(peer.pe)}</td>
+      <td className="ii-num">{percent(peer.fcf_yield, 2)}</td>
+      <td className="ii-mono ii-small">
+        {excluded.length === 0 ? (
+          <span className="ii-pos">all methods</span>
+        ) : (
+          <span className="ii-faint">excluded: {excluded.join(", ")}</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function RiskRow({ item }: { item: RiskObservation }) {
+  return (
+    <div className={`ii-observation ${item.active ? "ii-observationActive" : ""}`}>
+      <span className={`ii-observationDot ${item.active ? "ii-observationDotActive" : ""}`} />
+      <div>
+        <div className="ii-observationHead">
+          <strong>{item.label}</strong>
+          <span className={item.active ? "ii-neg ii-mono ii-small" : "ii-faint ii-mono ii-small"}>
+            {item.active ? "active" : "quiet"}
+          </span>
+        </div>
+        <div className="ii-observationDetail">{item.detail}</div>
+        <div className="ii-faint ii-mono ii-small">trigger: {item.threshold}</div>
+      </div>
+    </div>
+  );
+}
+
+function ValuationPanel({ data }: { data: CompanyDetail }) {
+  const value = data.valuation;
+  const metrics = value?.metrics ?? {};
+  const methods = Object.entries(metrics.method_details ?? {});
+  const clinical = metrics.clinical;
+  const confidence = metrics.confidence_detail;
+  const upside = signed(value?.upside);
+
+  if (!value) {
+    return (
+      <div className="ii-card ii-empty">
+        No valuation row. Run <code>ii fundamentals build</code>.
+      </div>
+    );
+  }
+
+  return (
+    <div className="ii-valuationGrid">
+      <div className="ii-card ii-valuationMain">
+        <div className="ii-cardHead">
+          <div>
+            <h3>Peer-multiple valuation</h3>
+            <span className="ii-mono ii-faint">{metrics.valuation_note}</span>
+          </div>
+          <span
+            className={`ii-statusBadge ${
+              metrics.valuation_status === "clinical_stage"
+                ? "ii-statusClinical"
+                : metrics.valuation_status === "multiple_range"
+                  ? "ii-statusAccepted"
+                  : "ii-statusSkipped"
+            }`}
+          >
+            {title(metrics.valuation_status)}
+          </span>
+        </div>
+
+        <div className="ii-fairGrid">
+          <div className="ii-fairCell">
+            <span>fair low</span>
+            <strong>{money(value.fair_low, 2)}</strong>
+          </div>
+          <div className="ii-fairCell ii-fairCellMid">
+            <span>fair mid</span>
+            <strong>{money(value.fair_mid, 2)}</strong>
+          </div>
+          <div className="ii-fairCell">
+            <span>fair high</span>
+            <strong>{money(value.fair_high, 2)}</strong>
+          </div>
+          <div className="ii-fairCell">
+            <span>upside</span>
+            <strong className={upside.className}>{upside.text}</strong>
+          </div>
+          <div className="ii-fairCell">
+            <span>price</span>
+            <strong>{price(value.price)}</strong>
+            <small>{shortDate(metrics.inputs?.price_date as string | null)}</small>
+          </div>
+        </div>
+
+        {clinical ? (
+          <div className="ii-clinical">
+            <div className="ii-sectionEyebrow">clinical stage</div>
+            <div className="ii-kpiGrid">
+              <div className="ii-kpi">
+                <span>cash</span>
+                <strong>{money(clinical.cash, 2)}</strong>
+              </div>
+              <div className="ii-kpi">
+                <span>annual burn</span>
+                <strong>{money(clinical.annual_burn, 2)}</strong>
+              </div>
+              <div className="ii-kpi">
+                <span>runway</span>
+                <strong>{years(clinical.cash_runway_years)}</strong>
+              </div>
+              <div className="ii-kpi">
+                <span>EV / Sales</span>
+                <strong>{multiple(clinical.ev_sales, 1)}</strong>
+              </div>
+            </div>
+            <p className="ii-note">{clinical.note}</p>
+          </div>
+        ) : (
+          <div className="ii-tableWrap">
+            <table className="ii-table ii-tableWide">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th className="ii-num">Peer median</th>
+                  <th className="ii-num">Peers</th>
+                  <th>Input</th>
+                  <th className="ii-num">Company input</th>
+                  <th className="ii-num">Per share</th>
+                  <th>Arithmetic</th>
+                </tr>
+              </thead>
+              <tbody>
+                {methods.map(([name, detail]) => (
+                  <MethodRow key={name} name={name} detail={detail} />
+                ))}
+              </tbody>
+            </table>
+            {methods.length === 0 && (
+              <div className="ii-empty">
+                No method was evaluated. The allowed methods for this archetype are{" "}
+                <code>{metrics.allowed_methods?.join(", ") || "none"}</code>.
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="ii-confidenceBox">
+          <div>
+            <span className="ii-sectionEyebrow">confidence (not a probability)</span>
+            <strong>{percent(value.confidence, 0)}</strong>
+          </div>
+          <p>
+            {confidence?.formula ?? "No confidence formula recorded."} This is a data-coverage
+            score, not a probability that the price converges. Accepted methods:{" "}
+            {confidence?.accepted_methods ?? 0}; peers: {confidence?.peer_count ?? value.peer_count}.
+          </p>
+        </div>
+      </div>
+
+      <div className="ii-card ii-valuationSide">
+        <div className="ii-cardHead">
+          <h3>Inputs</h3>
+          <span className="ii-mono ii-faint">as of {shortDate(metrics.inputs?.price_date as string | null)}</span>
+        </div>
+        <div className="ii-detailList">
+          {[
+            ["price", price(metrics.inputs?.price as number | null)],
+            ["shares", number(metrics.inputs?.shares as number | null, 0)],
+            ["market cap", money(metrics.inputs?.market_cap as number | null, 2)],
+            ["enterprise value", money(metrics.inputs?.enterprise_value as number | null, 2)],
+            ["debt", money(metrics.inputs?.total_debt as number | null, 2)],
+            ["cash", money(metrics.inputs?.cash as number | null, 2)],
+            ["revenue TTM", money(metrics.inputs?.revenue_ttm as number | null, 2)],
+            ["net income TTM", money(metrics.inputs?.net_income_ttm as number | null, 2)],
+            ["free cash flow TTM", money(metrics.inputs?.fcf_ttm as number | null, 2)],
+            ["gross margin", percent(metrics.inputs?.gross_margin as number | null, 2)],
+            ["operating margin", percent(metrics.inputs?.operating_margin as number | null, 2)],
+            ["revenue growth", percent(metrics.inputs?.revenue_growth_yoy as number | null, 2)],
+          ].map(([label, item]) => (
+            <div key={label} className="ii-detailRow">
+              <span>{label}</span>
+              <strong>{item}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PeerPanel({ data }: { data: CompanyDetail }) {
+  const metrics = data.valuation?.metrics ?? {};
+  const peers = (metrics.peer_members ?? []) as PeerObservation[];
+  const set = data.peers;
+  return (
+    <div className="ii-card ii-tableWrap">
+      <div className="ii-cardHead">
+        <div>
+          <h3>Peer set</h3>
+          <span className="ii-mono ii-faint">
+            {set?.method ?? metrics.peer_set_method ?? "—"} · {set?.member_count ?? peers.length}{" "}
+            members
+          </span>
+        </div>
+        <span className="ii-tag">{metrics.peer_set_note ?? "same archetype"}</span>
+      </div>
+      <table className="ii-table ii-tableWide">
+        <thead>
+          <tr>
+            <th>Ticker</th>
+            <th>Peer</th>
+            <th className="ii-num">Market cap</th>
+            <th className="ii-num">EV / Sales</th>
+            <th className="ii-num">P / E</th>
+            <th className="ii-num">FCF yield</th>
+            <th>Included in median</th>
+          </tr>
+        </thead>
+        <tbody>
+          {peers.map((peer) => (
+            <PeerRow key={peer.ticker ?? peer.name} peer={peer} />
+          ))}
+        </tbody>
+      </table>
+      {peers.length === 0 && (
+        <div className="ii-empty">No peer observations stored. Rebuild valuations.</div>
+      )}
+    </div>
+  );
+}
+
+function RiskPanel({ data }: { data: CompanyDetail }) {
+  return (
+    <div className="ii-riskGrid">
+      <div className="ii-grid3">
+        {data.regime.map((row) => (
+          <RegimeCard key={row.entity} row={row} />
+        ))}
+      </div>
+      <div className="ii-card ii-riskObservations">
+        <div className="ii-cardHead">
+          <div>
+            <h3>Risk stack</h3>
+            <span className="ii-mono ii-faint">{data.risk.note}</span>
+          </div>
+          <span className="ii-tag">{data.risk.active_count} active</span>
+        </div>
+        {data.risk.observations.map((item) => (
+          <RiskRow key={item.key} item={item} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GraphPanel({ data }: { data: CompanyDetail }) {
+  if (!data.graph_node) {
+    return (
+      <div className="ii-card ii-empty">
+        No company node in the graph yet. This company is valued but not connected to a supply
+        chain in the current extraction.
+      </div>
+    );
+  }
+  return (
+    <div className="ii-graphSplit">
+      <div className="ii-card">
+        <div className="ii-cardHead">
+          <h3>Chain positions</h3>
+          <span className="ii-mono ii-faint">{data.graph_edges.length} live edges</span>
+        </div>
+        <div className="ii-summaryList">
+          <div>
+            <span>Chains</span>
+            <p>
+              {data.chains.length === 0
+                ? "No published chain includes this company yet."
+                : data.chains.map((chain) => (
+                    <Link
+                      key={chain.anchor_node}
+                      className="ii-link ii-linkBlock"
+                      href={`/graph?anchor=${encodeURIComponent(chain.anchor_node)}`}
+                    >
+                      {shortId(chain.anchor_node)} →
+                    </Link>
+                  ))}
+            </p>
+          </div>
+          <div>
+            <span>Chokepoint scores</span>
+            {data.graph_scores.length === 0 ? (
+              <p>No chokepoint score for this company.</p>
+            ) : (
+              data.graph_scores.map((score) => (
+                <div key={`${score.anchor_node}-${score.chain_version}`} className="ii-scoreLine">
+                  <span>{shortId(score.anchor_node)}</span>
+                  <strong>{number(score.chokepoint_score, 0)}/100</strong>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="ii-card ii-tableWrap">
+        <div className="ii-cardHead">
+          <h3>Graph edges</h3>
+          <span className="ii-mono ii-faint">hypothesis edges are not scored</span>
+        </div>
+        <table className="ii-table">
+          <thead>
+            <tr>
+              <th>Relation</th>
+              <th>Edge</th>
+              <th>Status</th>
+              <th className="ii-num">Confidence</th>
+              <th>Quote</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.graph_edges.map((edge) => (
+              <tr key={edge.edge_id}>
+                <td className="ii-mono">{edge.relation}</td>
+                <td className="ii-mono ii-small">
+                  {shortId(edge.src_node_id)} → {shortId(edge.dst_node_id)}
+                </td>
+                <td>
+                  <span className={`ii-tag ${edge.status === "hypothesis" ? "ii-tagWarn" : ""}`}>
+                    {edge.status}
+                  </span>
+                </td>
+                <td className="ii-num">{percent(edge.confidence, 0)}</td>
+                <td className="ii-quote ii-small">{edge.quote ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data.graph_edges.length === 0 && (
+          <div className="ii-empty">No published edges for this company node.</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type TimelinePeriod = {
+  key: string;
+  period_end: string;
+  period_type: string;
+  filed_at: string;
+  forms: string[];
+  versionDates: string[];
+  metrics: FactRow[];
+};
+
+const TIMELINE_METRICS = new Set([
+  "revenue",
+  "gross_profit",
+  "operating_income",
+  "net_income",
+  "eps_diluted",
+  "operating_cash_flow",
+  "shares_diluted",
+]);
+
+const METRIC_ORDER = [
+  "revenue",
+  "net_income",
+  "operating_cash_flow",
+  "eps_diluted",
+  "shares_diluted",
+  "gross_profit",
+  "operating_income",
+];
+
+function buildTimeline(facts: FactRow[]): (TimelinePeriod & { versions: number })[] {
+  const groups = new Map<string, TimelinePeriod>();
+  for (const row of facts) {
+    if (row.period_type !== "annual" && row.period_type !== "quarter" && row.period_type !== "ytd") {
+      continue;
+    }
+    if (!TIMELINE_METRICS.has(row.metric)) continue;
+    const key = `${row.period_end}|${row.period_type}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        period_end: row.period_end,
+        period_type: row.period_type,
+        filed_at: row.filed_at,
+        forms: [],
+        versionDates: [],
+        metrics: [],
+      };
+      groups.set(key, group);
+    }
+    if (row.filed_at > group.filed_at) group.filed_at = row.filed_at;
+    if (row.form && !group.forms.includes(row.form)) group.forms.push(row.form);
+    if (!group.versionDates.includes(row.filed_at)) group.versionDates.push(row.filed_at);
+    if (!group.metrics.some((item) => item.metric === row.metric)) {
+      group.metrics.push(row);
+    }
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      forms: group.forms.sort(),
+      metrics: group.metrics
+        .sort((a, b) => METRIC_ORDER.indexOf(a.metric) - METRIC_ORDER.indexOf(b.metric))
+        .slice(0, 5),
+      versions: new Set(group.versionDates).size,
+    }))
+    .sort((a, b) => b.period_end.localeCompare(a.period_end))
+    .slice(0, 16);
+}
+
+function FactsPanel({ data }: { data: CompanyDetail }) {
+  const timeline = buildTimeline(data.facts);
+  return (
+    <div className="ii-stack">
+      <div className="ii-card ii-timeline">
+        <div className="ii-cardHead">
+          <div>
+            <h3>Evidence timeline</h3>
+            <span className="ii-mono ii-faint">
+              annual, quarterly and year-to-date filings on one chronological track
+            </span>
+          </div>
+          <span className="ii-tag">{timeline.length} periods</span>
+        </div>
+        <div className="ii-timelineList">
+          {timeline.map((period) => (
+            <div className="ii-timelineItem" key={period.key}>
+              <div className="ii-timelineDate">
+                <strong>{shortDate(period.period_end)}</strong>
+                <span>{period.period_type}</span>
+              </div>
+              <div className="ii-timelineBody">
+                <div className="ii-timelineMeta">
+                  {period.forms.join(" · ")} · filed {shortDate(period.filed_at)}
+                  {period.versions > 1 ? ` · ${period.versions} filing versions` : ""}
+                </div>
+                <div className="ii-timelineMetrics">
+                  {period.metrics.map((fact) => (
+                    <span className="ii-timelineMetric" key={fact.metric}>
+                      <span>{fact.metric.replaceAll("_", " ")}</span>
+                      <strong>{factValue(fact)}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+          {timeline.length === 0 && (
+            <div className="ii-empty">No annual or quarterly facts to place on the timeline.</div>
+          )}
+        </div>
+      </div>
+
+      <div className="ii-card ii-tableWrap">
+        <div className="ii-cardHead">
+          <div>
+            <h3>Fundamental evidence</h3>
+            <span className="ii-mono ii-faint">
+              {data.facts.length} rows · source tag, form, period and filing date
+            </span>
+          </div>
+          <a className="ii-link" href={data.sec_url} target="_blank" rel="noreferrer">
+            SEC filings →
+          </a>
+        </div>
+        <table className="ii-table ii-tableWide">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th className="ii-num">Value</th>
+              <th>Period end</th>
+              <th>Type</th>
+              <th>Form</th>
+              <th>Filed</th>
+              <th>XBRL tag</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.facts.map((fact, index) => (
+              <tr key={`${fact.metric}-${fact.period_end}-${fact.source_tag}-${index}`}>
+                <td className="ii-mono ii-small">{fact.metric}</td>
+                <td className="ii-num">{factValue(fact)}</td>
+                <td className="ii-mono ii-small">{shortDate(fact.period_end)}</td>
+                <td>
+                  <span className="ii-tag">{fact.period_type}</span>
+                </td>
+                <td className="ii-mono ii-small">{fact.form ?? "—"}</td>
+                <td className="ii-mono ii-small">{shortDate(fact.filed_at)}</td>
+                <td className="ii-mono ii-small ii-faint">{fact.source_tag}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data.facts.length === 0 && <div className="ii-empty">No normalized facts.</div>}
+      </div>
+    </div>
+  );
+}
+
+export default async function CompanyPage({
+  params,
+}: {
+  params: Promise<{ ticker: string }>;
+}) {
+  const { ticker } = await params;
+  let data: CompanyDetail | null = null;
+  let error: string | null = null;
+  try {
+    data = await loadCompany(ticker);
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : "unknown error";
+  }
+
+  if (!data) {
+    return (
+      <main className="ii-page">
+        <div className="ii-shell">
+          <div className="ii-card ii-empty" style={{ marginTop: 80 }}>
+            <div className="ii-sectionEyebrow">company unavailable</div>
+            <h1 className="ii-heroTitle" style={{ fontSize: 32 }}>
+              {ticker.toUpperCase()}
+            </h1>
+            <p>
+              Start the API on port 8000, or check the ticker. <code>{error}</code>
+            </p>
+            <Link className="ii-link" href="/sectors">
+              ← All sectors
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const snapshot = data.snapshot;
+  const value = data.valuation;
+  const upside = signed(value?.upside);
+
+  return (
+    <main className="ii-page">
+      <div className="ii-shell">
+        <header className="ii-topbar">
+          <div className="ii-brand">
+            <span className="ii-brandMark">Intelligent Investor</span>
+            <span className="ii-brandMeta">company evidence</span>
+          </div>
+          <nav className="ii-nav">
+            <Link href="/" className="ii-navLink">
+              Home
+            </Link>
+            <Link href="/sectors" className="ii-navLink">
+              Sectors
+            </Link>
+            <Link href={`/sectors/${data.company.sector_key ?? "health_care"}`} className="ii-navLink">
+              Sector
+            </Link>
+            <Link href="/graph" className="ii-navLink">
+              Graph
+            </Link>
+            <a className="ii-navLink" href={data.sec_url} target="_blank" rel="noreferrer">
+              SEC
+            </a>
+          </nav>
+        </header>
+
+        <section className="ii-companyHero">
+          <div>
+            <div className="ii-eyebrow">
+              <a
+                className="ii-link"
+                href={data.yahoo_url ?? yahooUrl(data.company.ticker)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {data.company.ticker} ↗
+              </a>{" "}
+              · {title(data.company.archetype)} · {data.company.sector ?? "sector unknown"}
+            </div>
+            <h1 className="ii-companyTitle">{data.company.name}</h1>
+            <p className="ii-companyLede">
+              {data.company.sic_description ?? "No SIC description"} · {data.company.market_cap_bucket ?? "—"}{" "}
+              cap · {snapshot?.facts ?? 0} normalized facts · {data.facts.length} evidence rows
+              shown.
+            </p>
+          </div>
+          <div className="ii-companyPrice">
+            <span>price</span>
+            <strong>{price(snapshot?.price)}</strong>
+            <small>
+              {shortDate(snapshot?.price_date)} · {money(snapshot?.market_cap, 1)} market cap
+            </small>
+            <span className={`ii-upsideBig ${upside.className}`}>{upside.text} to fair mid</span>
+          </div>
+        </section>
+
+        <section className="ii-kpiStrip">
+          <div className="ii-kpi">
+            <span>Enterprise value</span>
+            <strong>{money(snapshot?.enterprise_value, 1)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>Revenue TTM</span>
+            <strong>{money(snapshot?.revenue_ttm ?? snapshot?.revenue, 1)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>Net income TTM</span>
+            <strong>{money(snapshot?.net_income_ttm ?? snapshot?.net_income, 1)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>Free cash flow TTM</span>
+            <strong>{money(snapshot?.fcf, 1)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>Cash</span>
+            <strong>{money(snapshot?.cash, 1)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>Cash runway</span>
+            <strong>{years(value?.metrics?.cash_runway_years)}</strong>
+          </div>
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">01 · valuation</div>
+              <h2 className="ii-sectionTitle">How the fair value was computed</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Every accepted and rejected method is shown with its median, peer count, input and
+              arithmetic. Nothing is rounded into a single opaque score.
+            </div>
+          </div>
+          <ValuationPanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">02 · peers</div>
+              <h2 className="ii-sectionTitle">Peer observations</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Medians only include peers that pass the method filters. Excluded peers stay visible
+              with the reason.
+            </div>
+          </div>
+          <PeerPanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">03 · risk</div>
+              <h2 className="ii-sectionTitle">Market, sector and company risk stack</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Regime probabilities compound with company observations. Thresholds are explicit;
+              there is no blended risk score yet.
+            </div>
+          </div>
+          <RiskPanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">04 · graph</div>
+              <h2 className="ii-sectionTitle">Supply-chain exposure</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Live graph edges and chokepoint scores for this company node. Open the graph to walk
+              the chain.
+            </div>
+          </div>
+          <GraphPanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">05 · evidence</div>
+              <h2 className="ii-sectionTitle">Fundamental rows behind the numbers</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Point-in-time rows, newest first. The XBRL tag and filing date let you tie the number
+              back to the source.
+            </div>
+          </div>
+          <FactsPanel data={data} />
+        </section>
+
+        <footer className="ii-footer">
+          <span>
+            <strong>Not investment advice.</strong> Public data only: SEC EDGAR, USGS, openFDA,
+            FRED, yfinance.
+          </span>
+          <span>
+            <a className="ii-link" href={data.yahoo_url ?? yahooUrl(data.company.ticker)} target="_blank" rel="noreferrer">
+              {data.company.ticker} ↗
+            </a>{" "}
+            · {data.facts.length} evidence rows · {shortDate(snapshot?.price_date)}
+          </span>
+        </footer>
+      </div>
+    </main>
+  );
+}

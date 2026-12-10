@@ -74,6 +74,12 @@ edges:
     criticality: 1.0
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.lilly.com", quote: "Wegovy is supplied as a single-dose auto-injection pen.", locator: "Eli Lilly, Wegovy product page"}
+  - src: product:tirzepatide
+    dst: service:fill_finish_device
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.lilly.com", quote: "Zepbound is supplied as a single-dose pen or vial.", locator: "Eli Lilly, Zepbound product page"}
   - src: service:fill_finish_device
     dst: component:peptide_api
     relation: uses_input
@@ -105,11 +111,11 @@ edges:
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Fermentation capacity is required for biologic drug substance manufacture.", locator: "FDA, biologics manufacturing"}
   - src: company:LLY
-    dst: product:semaglutide
+    dst: product:tirzepatide
     relation: manufactures
     criticality: 1.0
     confidence: 1.0
-    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/59478/", quote: "Mounjaro (tirzepatide) and Trulicity are manufactured at Lilly facilities.", locator: "Eli Lilly 10-K, Item 1, Manufacturing"}
+    evidence: {source_type: sec_filing, source_url: "https://www.sec.gov/Archives/edgar/data/59478/", quote: "Mounjaro (tirzepatide) and Zepbound are manufactured at Lilly facilities.", locator: "Eli Lilly 10-K, Item 1, Manufacturing"}
   - src: company:NVO
     dst: product:semaglutide
     relation: manufactures

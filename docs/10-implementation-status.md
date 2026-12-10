@@ -1,6 +1,7 @@
 # 10 — Implementation Status
 
-Last verified: **2026-12-08** (Phase 0, Phase 1, Phase 2 and the Phase 3 first cut run locally)
+Last verified: **2026-12-10** (Phase 0–3 plus the Phase 4 first cut: sector IA, graph gate and
+risk-adjusted valuation run locally)
 
 ## What runs today
 
@@ -8,20 +9,23 @@ Last verified: **2026-12-08** (Phase 0, Phase 1, Phase 2 and the Phase 3 first c
 |---|---|
 | Python package + CLI | `src/ii`, `uv run ii ...` |
 | Local Postgres | Docker `postgres:16-alpine` on `localhost:5433` |
-| Migrations | `sql/001`–`sql/006`, checksum-enforced |
+| Migrations | `sql/001`–`sql/008`, checksum-enforced |
 | Raw zone | `data/raw/{source}/{dataset}/as_of=.../{sha256}.{ext}` + `.meta.json` |
 | Provenance | `run`, `raw_object`, `data_incident`, `graph_source_document` tables |
 | Universe | 900-row seed parsed; 98 in-vertical; 897/900 tickers map to CIK |
 | SEC | ticker map, submissions, XBRL companyfacts, filings, securities; 10-K/10-Q/20-F/40-F |
 | FRED | 10 regime series, keyless CSV fallback |
 | Prices | 98 company tickers + 5 ETFs via yfinance; dividends/splits stored separately |
-| Fundamentals (Phase 2) | 228,147 point-in-time rows for 98 names across 18 curated metrics |
-| Peers + valuation (Phase 2) | 98 peer sets; preview multiples for 94 names |
+| Fundamentals (Phase 2) | 227,851 point-in-time rows for 98 names across 18 curated metrics |
+| Peers + valuation (Phase 2) | 98 peer sets; preview multiples for 87 names; 8 clinical-stage names correctly skipped |
 | Regime (Phase 1) | 3-state causal HMM + crash overlay for market/healthcare/biotech |
 | Graph (Phase 3) | 4 hand-authored healthcare chains; relation-aware traversal; chokepoint scores |
 | Extraction (Phase 3) | recursive USGS + openFDA + SEC extractors; 10-Q MD&A/risk parsing; review queue |
-| API + UI | FastAPI read endpoints + Next.js `/results` dashboard |
-| Tests | 66 passing, including DB-backed point-in-time and extraction parser tests |
+| Sector IA (Phase 4A) | 11-sector taxonomy in `config/sectors.yaml`; `/sectors` index; `/sectors/{key}` dashboard |
+| Graph integrity (Phase 4B) | duplicate-edge cleanup + partial unique index; `inputs` JSONB; dependency/supplier dual view; persisted company gate |
+| Valuation (Phase 4C) | peer multiples + fade DCF + EPV + residual income + reverse DCF; trend/risk flags; composite |
+| API + UI | FastAPI reads + review actions; Next.js `/sectors`, `/sectors/[sector]`, `/company/[ticker]`, `/graph` |
+| Tests | 77+ passing, including DB-backed point-in-time, extraction parser, sector gate and valuation tests |
 | Lint | ruff clean; frontend TypeScript build clean |
 
 ## Verified numbers
@@ -29,16 +33,24 @@ Last verified: **2026-12-08** (Phase 0, Phase 1, Phase 2 and the Phase 3 first c
 | Table | Rows |
 |---|---|
 | `company` | 98 |
-| `security` | 99 |
-| `filing` | 22,000+ |
-| `fact` | 532,087 (531,997 reported-period, 90 future-dated schedules) |
-| `company_fundamental` | 228,147 |
-| `company_valuation` | 98 (94 with a fair-value range) |
+| `security` | 105 |
+| `filing` | 87,857 |
+| `fact` | 1,984,484 |
+| `company_fundamental` | 227,851 |
+| `company_valuation` | 98 (86 with a fair-value range) |
 | `prices_daily` | 445,588 across 103 symbols |
-| `peer_set` / `peer_member` | 98 / 1,446 |
-| `macro_series` | 62,215 |
-| `graph_nodes` / live `graph_edges` | 99 / 93 |
-| `run` (ok) | 12+ |
+| `peer_set` / `peer_member` | 98 / 1,219 |
+| `macro_series` | 72,891 |
+| `sector` | 11 |
+| `graph_nodes` / live `graph_edges` | 230 / 94 (88 published + 6 hypothesis) |
+| `graph_company_exposure` | 98 (5 qualified) |
+| `company_product_position` | 12 |
+| `graph_source_document` | 12 |
+| `run` (ok) | 46 |
+
+Sector mapping: all 98 in-vertical companies carry a `sector_key`; 94 are Health Care, 3
+Materials (ALB, APD, LIN) and 1 Industrials (BWXT). Five companies pass the graph gate
+(APD, LIN, MRK, GEHC, ICLR).
 
 Pilot scope: the top 20 in-vertical names by seed market cap — LLY, JNJ, ABBV, MRK, TMO, AMGN,
 LIN, GILD, ABT, PFE, DHR, ISRG, VRTX, MDT, BMY, SYK, MCK, REGN, MRNA, APD.
@@ -70,10 +82,14 @@ make universe-report
 make ingest-healthcare     # full 98-name healthcare universe (LIMIT=98)
 make ingest-fred
 uv run ii ingest prices --companies
+uv run ii sectors build
 uv run ii fundamentals build
 uv run ii fundamentals report
+uv run ii graph compute --yes
+uv run ii graph exposure
+uv run ii regime run
 uv run uvicorn ii.api:app --port 8000
-cd frontend && npm run dev  # /results
+cd frontend && npm run dev  # /sectors, /sectors/health_care, /company/LLY, /graph
 make test
 make doctor
 ```
@@ -82,33 +98,39 @@ Single company: `uv run ii ingest sec LLY`. Arbitrary list: `uv run ii ingest se
 
 ## Guarantees exercised
 
-- **Idempotency:** re-running `ii ingest sec LLY` and the full `make pilot` left the fact count at
-  532,087 and the raw-object count at 51.
+- **Idempotency:** re-running `ii ingest sec LLY` and the full `make pilot` left the fact count and
+  the raw-object count unchanged (as of this build: 1,984,484 facts, 373 raw objects).
 - **Point-in-time:** facts are keyed and filtered by `filed_at`; a test proves a fact filed after
   T is invisible at T.
 - **Raw immutability:** the same bytes hash to the same path and are written once; metadata is
   created once.
 - **Loud failure:** HTTP errors mark the `run` row `failed`, record a `data_incident`, and do not
   silently substitute stale data.
-- **Schedule facts:** 90 XBRL facts whose stated period is after the filing date are flagged
+- **Schedule facts:** 274 XBRL facts whose stated period is after the filing date are flagged
   `is_future_dated` rather than deleted or mixed into reported fundamentals.
 
 ## Known gaps (carried into Phase 3/4)
 
-1. **10-Q text is fresh, annual coverage is deep.** Both are extracted, but a company page does
-   not yet merge quarterly and annual claims into one evidence timeline.
+1. **Chain templates contain seed-only companies.** Novo Nordisk (NVO) and Catalent (CTLT) are
+   hand-authored nodes inside the GLP-1 chain but are not in the 98-name US-listed company table,
+   so the SEC extractor cannot expand them. Their seed evidence is visible; their filings are not
+   ingested.
 2. **Filings are recent-only.** SEC `filings.recent` (~1,000 per company); the older `filings.files`
    archives are not ingested. Enough for scoring, not enough for a 2010 backtest.
 3. **Archetypes are config-driven.** They are no longer `pending`, but classification still relies
    on `config/universe.yaml` hints rather than derived pipeline-stage facts.
-4. **Valuation is a preview.** EV/Sales, P/E and FCF-yield medians only. Reverse DCF, rNPV and
-   scenario tables are Phase 4.
+4. **Valuation is still ballpark.** Peer multiples, fade DCF, EPV, residual income and a reverse
+   DCF are implemented, but rNPV, scenario/expected-return tables and consensus forward estimates
+   are not. Clinical-stage names are gated to cash/burn/runway instead of a fake revenue multiple.
+   Ten of the eleven sectors still show structure only; health care is the reference vertical.
 5. **Peer sets use archetype + size.** Growth and margin similarity are not yet part of the peer
-   distance, so the fallback label matters.
+   distance, so the fallback label matters. A single-name archetype now uses a documented
+   business-model fallback (`healthcare_services → distributor`) instead of a vertical-wide set.
 6. **SEC User-Agent is a placeholder.** Set `SEC_USER_AGENT` with a real contact before any
    non-local run.
-7. **Extraction noise.** SEC dependency phrasing is broad; every SEC edge stays `hypothesis` until
-   reviewed. Material promotion fires only on an exact USGS commodity match.
+7. **SEC extraction still needs review.** The deterministic parser now rejects business
+   capabilities, verbs and generic risk phrases, but every SEC edge remains `hypothesis` until a
+   reviewer accepts it. LIN’s three older edges predate the stricter filter.
 8. **Only top-900 names are investable.** Small-cap chokepoint suppliers must be added as graph
    nodes in Phase 3.
 
@@ -150,12 +172,15 @@ uv run ii fundamentals verify --tickers LLY MRK JNJ
   flow, capex, FCF, EPS, cash, inventory, equity, assets, current/non-current debt and shares.
 - Prices include raw `close`, adjusted `adj_close`, and separate `price_action` rows for dividends
   and splits.
-- Peer sets: same archetype + market-cap bucket (67), archetype fallback (18), vertical fallback
-  (13); the method is stored on every set.
-- Valuation preview: peer-median EV/Sales, P/E and FCF yield; 94/98 names get a range. Every method
-  records its peer count and is skipped when inputs are missing or negative.
+- Peer sets: same archetype + market-cap bucket (67), archetype fallback (30), documented
+  business-model fallback (1); the method is stored on every set. A single-name archetype never
+  mixes in a vertical-wide set with a different business model.
+- Valuation preview: peer-median EV/Sales, P/E and FCF yield; 87/98 names get a range. Every method
+  records its peer count and is skipped when inputs are missing, negative, or the implied value is
+  more than 10x above / below the market price. 8 clinical-stage names are gated out and 3
+  commercial names (ASND, BNTX, SMMT) have no comparable inputs.
 - Coverage: 98/98 have CIK, prices, archetype and peers; 96/98 have three years of annual facts.
-- `uv run pytest -q` passes 66 tests; `uv run ruff check src tests` is clean.
+- `uv run pytest -q` passes 77 tests; `uv run ruff check src tests` is clean.
 
 ## Phase 3 — supply-chain graph (first cut)
 
@@ -173,8 +198,8 @@ make graph       # seed all templates, compute chains, print report
   `supplies`, `provides_service`, `distributes`, `operates_facility`, `develops`, `patents`
   walk dst→src. Non-supply relations are excluded.
 - Chokepoints: 6 weighted sub-scores × minimum edge confidence; missing properties score 0,
-  never 1.
-- Current chain sizes: GLP-1 14 nodes / depth 5, NSCLC 20 / 5, MRI 23 / 5,
+  never 1. Discovery depth is persisted on `graph_chokepoint` so the explorer can order the chain.
+- Current chain sizes: GLP-1 12 nodes / depth 5, NSCLC 19 / 5, MRI 23 / 5,
   biologics 9 / 4. No node yet crosses the 70 single-point threshold.
 
 ## Phase 3 — deterministic extraction (verified)
@@ -192,26 +217,35 @@ uv run ii graph review --limit 30
 - Recursive engine with resumable worklist, depth/node caps and a confidence gate for enqueueing.
 - USGS: production, reserves, country shares, HHI, substitutes; 27 mineral facts and 38 published
   supply/substitute edges.
-- openFDA: active ingredients and manufacturers (products and components); 6 published edges.
+- openFDA: active ingredients and manufacturers. Manufacturer labels are selected only when they
+  match the chain template’s declared manufacturer; a repackager label (for example A-S Medication
+  Solutions for Mounjaro) is not promoted into a `manufactures` edge. Component nodes are skipped
+  because a finished-dose label does not identify the API maker. 3 published edges.
 - SEC: latest annual report (10-K/20-F/40-F) plus the latest 10-Q; 10-Q MD&A and Part II risk
   factors are selected and cited with 10-Q locators. Strict verbatim quotes; SEC output is
-  hypothesis-only under the confirmed review policy.
+  hypothesis-only under the confirmed review policy. Business capabilities, verbs and generic risk
+  phrases are filtered out before a candidate node is created.
 - 10-Q text extraction reuses the stored XBRL facts rather than re-ingesting filings; quarterly
   facts already existed in `fact`.
 - Raw-material promotion: a discovered `component:` node moves to `material:` only when a USGS
   commodity page matches its name. `promote_node` repoints edges, mineral facts and expansion
   state transactionally, preserving evidence.
-- Review queue: `ii graph review|accept|reject`; hypothesis edges are excluded from scores.
+- Review queue: `ii graph review|accept|reject`; the UI calls `POST /api/review/{edge_id}/accept`
+  or `/reject`. Hypothesis edges are excluded from scores.
 - Optional LLM interface (`llm` extractor): provider chain, JSON schema, verbatim-quote
   validation, hypothesis-only output; skipped when no provider is configured. Local test model is
   `gemma4:e2b` (`OLLAMA_MODEL`).
 - Deterministic re-parses replace their own open edges, so parser fixes remove stale output
-  (verified by refreshing titanium/platinum and re-running the MRI chain).
+  (verified by refreshing titanium/platinum, LLY and the GLP-1 products).
 - Titanium regression fixed: production uses the sponge-metal columns; capacity/pigment columns
   are ignored. World production is 366,300 t; China is 70.98% (was 64.0% with capacity values).
+- GLP-1 seed corrected: LLY manufactures tirzepatide (Mounjaro/Zepbound), not semaglutide, and
+  tirzepatide now connects to fill-finish capacity.
 
-Current extraction state: 27 materials, 59 components, 16 geographies, 15 companies, 7 products;
-93 published open edges (46 seed, 38 USGS, 6 openFDA) and 42 hypothesis SEC edges.
+Current extraction state: 27 materials, 60 components, 16 geographies, 16 companies, 7 products,
+4 anchors, 4 equipment, 3 services and 3 indications; 88 published open edges (47 seed, 38 USGS,
+3 openFDA) and 6 hypothesis SEC edges (LLY reagents/starting materials/ingredients and LIN’s three
+older inputs).
 `ii extract report` shows coverage, skipped/failed reasons and unexpanded high-value nodes.
 
 ## Phase 2/3 results UI (first cut)
@@ -221,18 +255,89 @@ uv run uvicorn ii.api:app --port 8000
 cd frontend && npm run dev   # http://localhost:5678/results
 ```
 
-- FastAPI read-only endpoints: `/api/meta`, `/api/regime`, `/api/chains`, `/api/chains/{anchor}`,
+- FastAPI read endpoints: `/api/meta`, `/api/regime`, `/api/chains`, `/api/chains/{anchor}`,
   `/api/nodes/{node_id}`, `/api/companies`, `/api/companies/{ticker}`, `/api/review`,
-  `/api/search`.
-- The API only reads published tables; no model or LLM runs at request time.
+  `/api/search`. Two review actions: `POST /api/review/{edge_id}/accept` and `/reject`; they only
+  change an edge’s review status, never its evidence.
+- GET endpoints only read published tables; no model or LLM runs at request time.
 - Next.js `/results` dashboard shows dataset coverage, regime probabilities, largest peer-multiple
-  gaps, chain chokepoints and the SEC review queue.
-- The existing home sketch is preserved; it links to `/results`.
+  gaps, chain chokepoints and the SEC review queue with accept/reject buttons.
+- `/company/[ticker]` shows the full valuation arithmetic (accepted and rejected methods), peer
+  observations, risk stack, graph exposure, and an annual/quarterly/YTD evidence timeline followed
+  by the auditable fact table.
+- `/graph` is a chain explorer with depth filtering, node detail and evidence quotes; the legacy
+  home sketch is preserved.
+- Accepting a hypothesis edge publishes it immediately. Run `uv run ii graph compute --yes` to
+  rescore the affected chains.
+
+## Phase 4 — sector IA, graph gate, risk-adjusted valuation (first cut, 2026-12-10)
+
+```bash
+uv run ii sectors build       # 11 sectors, 98 companies mapped
+uv run ii graph compute --yes # rescore chains; persist chokepoint inputs
+uv run ii graph exposure      # company gate + product positions
+uv run ii fundamentals build  # 98 valued, 86 with a fair value
+uv run ii regime run          # persist transition matrices + drivers
+```
+
+### 4A — sector information architecture
+
+- `config/sectors.yaml` is the canonical eleven-sector taxonomy plus an explicit mapping from the
+  TradingView labels and a small set of business-model overrides (APD/LIN/ALB → Materials,
+  BWXT → Industrials).
+- `sql/009_phase4_information_architecture.sql` adds the `sector` table and `company.sector_key`.
+  `ii sectors build` is idempotent and reports any unmapped company.
+- `/sectors` is the default product surface; `/sectors/health_care` is one sector page and
+  `/results` is a redirect to the index. Health care is never the implicit default.
+- The market → sector → idiosyncratic-stock hierarchy is rendered as exactly three levels. Biotech
+  is a context sub-regime of health care, not a fourth level.
+- Regime snapshots now persist the fitted HMM transition matrix, empirical walk-forward
+  transitions, expected state durations, state definitions and driver raw values. The UI shows a
+  real transition table (rows = current week, columns = next week) and states the horizon.
+
+### 4B — graph integrity and the ranking gate
+
+- Duplicate open `(src, dst, relation)` edges are closed and
+  `graph_edges_open_unique` enforces one open edge per triple.
+- `graph_chokepoint.inputs` stores the measured inputs (geography/company counts, top shares,
+  HHI) so every sub-score is auditable. `share_pct` is 0–100; `criticality` and sub-scores are
+  0–1. The 9,327% display bug is gone.
+- Two views: a primary dependency graph (no companies or geographies) and a secondary supplier
+  landscape for a selected node (`/api/nodes/{node_id}/suppliers`).
+- `company_product_position` stores producers and disclosed market share; `graph_company_exposure`
+  stores the gate result. Gate: published edge to a dependency node with
+  `chokepoint_score >= 20` **or** `dependency_max >= 0.5`.
+- `/api/opportunities` returns the graph-qualified ranking, a "qualified but not valued" list and
+  the unmapped list with reasons. The ranked table is sorted by gap *after* the gate.
+
+### 4C — risk-adjusted valuation
+
+- `src/ii/valuation.py` implements EV/Sales, P/E, FCF yield, a fade DCF, earnings power value,
+  residual income and a reverse DCF. Methods are skipped, never guessed, and rejected methods keep
+  their reason and arithmetic.
+- Peer sets use explicit `peer_group` overrides where the archetype label is misleading
+  (ALB/APD/LIN/BWXT). ALB now compares with specialty chemicals, not industrial gases.
+- The trend/risk overlay reports revenue growth vs peers, margin trend, FCF trend, PEG, implied
+  growth vs history, leverage, cash runway and a value-trap conflict. Each is a named observation
+  with a threshold, not a probability.
+- The composite (valuation, graph, quality, trend, risk penalty) is a ranking device shown for
+  context; it is not used to sort the "largest gaps" table.
+
+### 4D — deferred
+
+Monitoring, watchlists, alerts, triggers and review cadence are deferred to Phase 7.
+
+Current local state: 98 companies across 11 sectors; 94 Health Care; 5 graph-qualified
+(APD, LIN, MRK, GEHC, ICLR); 86/98 with a fair value; `uv run pytest -q -m "not network"`, ruff and
+the Next.js build are clean.
 
 ## Next
 
 1. Confirm chokepoint weights and deep-chain launch scope (docs/09, section 4).
-2. Expand extraction from the MRI/NSCLC anchors to GLP-1 and biologics, then rebuild chain scores.
-3. Merge annual and quarterly claims into one evidence timeline on the company page.
-4. Add company detail, chain explorer and review actions to the UI.
-5. Replace the peer-multiple preview with the Phase 4 stage-aware valuation methods.
+2. Add NVO and CTLT to the company/universe tables (or map their CIKs into the graph seed) so the
+   GLP-1 and biologics templates can be expanded from their own filings.
+3. Build the second vertical so the sector-first IA is exercised by more than one sector.
+4. Add older SEC filing archives for a longer backtest window.
+5. Wire accepted review actions into an automatic rescore (today the reviewer must run
+   `ii graph compute --yes`).
+6. Phase 7: monitoring, watchlists, alerts and review cadence.

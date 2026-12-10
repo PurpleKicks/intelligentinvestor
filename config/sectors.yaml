@@ -1,0 +1,108 @@
+# Canonical US equity sectors.
+#
+# The TradingView 20-sector labels in the seed CSV are not a market taxonomy; they
+# split health care into "Health technology", "Health services" and
+# "Distribution services" and put CRO/CDMO names in "Commercial services". This
+# file is the reviewable mapping from those labels to the eleven market sectors
+# the product uses.
+#
+# `active` marks the sectors with a built vertical. Health care is the Phase 4
+# reference implementation; the other ten show the same shell with seed counts
+# and an explicit "data not built" state.
+version: 1
+as_of: 2026-12-10
+
+sectors:
+  - key: information_technology
+    label: Information Technology
+    short: Tech
+    etf: XLK
+    order: 10
+  - key: health_care
+    label: Health Care
+    short: Health
+    etf: XLV
+    order: 20
+    active: true
+    vertical: healthcare
+  - key: financials
+    label: Financials
+    short: Financials
+    etf: XLF
+    order: 30
+  - key: consumer_discretionary
+    label: Consumer Discretionary
+    short: Cons. Disc.
+    etf: XLY
+    order: 40
+  - key: consumer_staples
+    label: Consumer Staples
+    short: Staples
+    etf: XLP
+    order: 50
+  - key: energy
+    label: Energy
+    short: Energy
+    etf: XLE
+    order: 60
+  - key: industrials
+    label: Industrials
+    short: Industrials
+    etf: XLI
+    order: 70
+  - key: materials
+    label: Materials
+    short: Materials
+    etf: XLB
+    order: 80
+  - key: real_estate
+    label: Real Estate
+    short: Real Estate
+    etf: XLRE
+    order: 90
+  - key: utilities
+    label: Utilities
+    short: Utilities
+    etf: XLU
+    order: 100
+  - key: communication_services
+    label: Communication Services
+    short: Comms
+    etf: XLC
+    order: 110
+
+# TradingView labels (from USmarkcapCompanies.csv) -> canonical sector key.
+# Health-adjacent labels all land in Health Care because the vertical's business
+# model, not the vendor label, is what matters.
+label_map:
+  Health technology: health_care
+  Health services: health_care
+  Distribution services: health_care
+  Commercial services: health_care
+  Process industries: materials
+  Electronic technology: information_technology
+  Producer manufacturing: industrials
+  Industrial services: industrials
+  Non-energy minerals: materials
+  Consumer non-durables: consumer_staples
+  Consumer durables: consumer_discretionary
+  Retail trade: consumer_discretionary
+  Consumer services: consumer_discretionary
+  Energy minerals: energy
+  Utilities: utilities
+  Finance: financials
+  Real estate: real_estate
+  Communications: communication_services
+  Technology services: information_technology
+
+# Business-model overrides where the vendor label is misleading for a supplier.
+# These names are in the health-care vertical but their equity sector is the
+# market sector of the underlying business.
+ticker_overrides:
+  APD: materials
+  LIN: materials
+  ALB: materials
+  BWXT: industrials
+  ICLR: health_care
+  FDS: health_care
+  CTLT: health_care

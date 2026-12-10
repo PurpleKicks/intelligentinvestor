@@ -14,6 +14,19 @@ crash:
   drawdown_threshold: 0.15
   peak_to_trough_threshold: 0.20
 
+# Shown verbatim in the UI. The three levels are market -> sector -> stock; the
+# HMM only describes the first two. Biotech is a context sub-regime, not a third
+# top-level risk level.
+state_definitions:
+  growing: "Trend and credit conditions are supportive; drawdown risk is below its base rate."
+  flat: "Mixed signals. The model has no directional edge; treat sector and stock risk as the drivers."
+  crashing: "Stress regime: credit, volatility and trend are jointly deteriorating. Not a forecast date."
+
+levels:
+  market: "Level 1 — US equity market"
+  sector: "Level 2 — sector"
+  context: "Context — sub-regime, not a risk level"
+
 # Forward-crash probability is a separate supervised overlay. The HMM describes the regime;
 # its crash-state probability alone does not rank out-of-sample crashes, so the published
 # probability comes from this small, validated model on the stress features below.
@@ -118,6 +131,7 @@ features:
 entities:
   market:
     label: "US equity market"
+    level: market
     price_symbol: SPY
     crash: {drawdown_threshold: 0.15, peak_to_trough_threshold: 0.20}
     # Parsimonious state inputs: financial stress + trend + turbulence.
@@ -148,6 +162,8 @@ entities:
       - spy_vol_13w
   healthcare:
     label: "US healthcare"
+    level: sector
+    sector_key: health_care
     price_symbol: XLV
     # Healthcare is lower-vol than the S&P; a 15% 13-week fall is almost nonexistent.
     crash: {drawdown_threshold: 0.12, peak_to_trough_threshold: 0.17}
@@ -178,6 +194,8 @@ entities:
       - xlv_rel_13w
   biotech:
     label: "US biotech"
+    level: context
+    parent: healthcare
     price_symbol: XBI
     # Biotech routinely has 15% drawdowns; 25% is the crash threshold that separates events.
     crash: {drawdown_threshold: 0.25, peak_to_trough_threshold: 0.30}

@@ -7,9 +7,9 @@ export default function Navbar() {
     return (
         <>
         <div className="navbar">
-            This is the navbar!
+            <h1 className="brandName">Intelligent Investor</h1>
         <span >
-            <PrimaryButton name={"button"} destination="/hello"/>
+            <PrimaryButton name={"Open dashboard"} destination="/sectors"/>
             </span>
         </div>
         </>

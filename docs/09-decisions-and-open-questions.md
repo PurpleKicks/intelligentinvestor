@@ -24,6 +24,12 @@
 | ADR-018 | **Universe:** 98 investable names; small-cap chokepoints graph-only | user confirmed business-model inclusion; the 900-name seed stops at ~$7.8B, so rare-material suppliers stay visible but non-investable | Phase 3 universe review |
 | ADR-019 | **Branding deferred** | trademark/name decision is not on the critical path; working name is used in code only | before public launch |
 | ADR-020 | **XBRL schedules flagged, not deleted** | future-dated maturity/obligation facts are known at filing time but are not reported-period fundamentals | never |
+| ADR-021 | **Sector-first IA; health care is 1 of 11** | a health-care-only dashboard reads as the whole product; the taxonomy must be visible and the default route must be the sector index | after the second vertical is built |
+| ADR-022 | **Two graph views** | the dependency chain is unreadable when company and geography nodes are mixed in; supplier concentration belongs in a secondary view for one selected node | if a combined export is requested |
+| ADR-023 | **Graph gate before valuation ranking** | a cheap multiple without a verified chain position is not the product thesis | after a backtest shows the gate destroys signal |
+| ADR-024 | **Percent units are explicit** | `share_pct` is 0–100; `criticality`/scores are 0–1. Mixed units produced a 9,327% display bug | never |
+| ADR-025 | **Watchlists/monitoring deferred to Phase 7** | Phase 4 is IA, graph integrity and valuation; alerts need a stable data refresh first | when Phase 7 starts |
+| ADR-026 | **No formula silently guesses** | missing valuation inputs skip a method and keep the reason; clinical-stage names show cash/runway instead of a fake multiple | never |
 
 ## 2. Assumptions
 
