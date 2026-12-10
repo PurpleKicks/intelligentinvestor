@@ -299,7 +299,9 @@ revenue-share proxy only for valued companies, geography shares, and HHI. Data l
 Breakthrough platforms carry `breakthrough_year` / `fda_event`: mRNA-LNP (2020), ADC
 conjugation (2011), CAR-T (2017), AAV (2017), siRNA/GalNAc (2018-19), radioligand
 theranostics (2022), GLP-1 class (2017-23), PD-1 (2014), single-use bioprocessing (2010s),
-superconducting MRI, PET imaging. Traversal from a platform root flips `unblocks` to a
+superconducting MRI, PET imaging, and RAS(ON) inhibition (daraxonrasib/RMC-6236,
+Revolution Medicines — a Phase 3 platform inflection: a breakthrough need not wait for approval
+when late-stage data unblocks a previously undruggable family). Traversal from a platform root flips `unblocks` to a
 forward hop (platform -> products), then follows the decomposition down.
 
 **One graph, many roots.** Breakthroughs are entry points into a single shared graph, not

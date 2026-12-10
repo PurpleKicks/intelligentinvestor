@@ -1,0 +1,218 @@
+chain:
+  anchor: platform:ras_on_inhibition
+  version: "1.0.0"
+  description: "BOM for the RAS(ON) inhibition breakthrough: oral molecular-glue inhibitors of active RAS (daraxonrasib/RMC-6236, Revolution Medicines) unblock the undruggable RAS family; decomposed to small-molecule synthesis, cyclophilin recruitment, protein reagents and oral dosage."
+nodes:
+  - id: platform:ras_on_inhibition
+    type: platform
+    label: "RAS(ON) inhibition platform"
+    properties: {root: true, breakthrough_year: 2024, fda_event: "First pan-RAS(ON) inhibitor clinical data (daraxonrasib/RMC-6236, ASCO 2024); Phase 3 RASolute-302 in pancreatic cancer", originator: "Revolution Medicines", description: "Oral molecular glues engage GTP-bound (active) RAS via cyclophilin A, covering G12C/G12D/G12V and wild-type RAS - the family considered undruggable for 40 years"}
+  - id: product:daraxonrasib
+    type: product
+    label: "Daraxonrasib (RMC-6236) pan-RAS(ON) inhibitor"
+    properties: {modality: "small molecule (molecular glue)", approval_status: "phase3", manufacturer: "Revolution Medicines"}
+  - id: product:kras_g12c_inhibitor
+    type: product
+    label: "KRAS G12C covalent inhibitors (sotorasib/adagrasib-class)"
+    properties: {modality: "small molecule (covalent, GDP-state)", approval_status: "approved"}
+  - id: component:small_molecule_api
+    type: component
+    label: "Small molecule API"
+    properties: {criticality: 1.0}
+  - id: component:core_scaffold_intermediate
+    type: component
+    label: "Core scaffold intermediate"
+    properties: {qualification_months: 6}
+  - id: material:heterocyclic_building_blocks
+    type: material
+    label: "Heterocyclic building blocks"
+    properties: {concentration: 0.6}
+  - id: material:organic_solvents
+    type: material
+    label: "Organic process solvents"
+    properties: {concentration: 0.4}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: equipment:small_molecule_reactor_train
+    type: equipment
+    label: "Small-molecule reactor train"
+    properties: {capacity_tightness: 0.5}
+  - id: material:stainless_steel
+    type: material
+    label: "Stainless steel 316L (pharma grade)"
+    properties: {concentration: 0.5}
+  - id: component:crystallization_purification
+    type: component
+    label: "Crystallization and purification"
+    properties: {qualification_months: 6}
+  - id: component:cyclophilin_recruitment
+    type: component
+    label: "Cyclophilin A ternary-complex recruitment"
+    properties: {description: "Drug first binds cyclophilin A; the complex then engages active RAS (molecular glue mechanism)"}
+  - id: component:ras_protein_reagents
+    type: component
+    label: "RAS protein reagents (screening and biochemistry)"
+    properties: {concentration: 0.6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: material:cell_culture_media
+    type: material
+    label: "Cell culture media and feeds"
+    properties: {concentration: 0.6, qualification_months: 6}
+  - id: component:oral_dosage_form
+    type: component
+    label: "Oral dosage form (tablets/capsules)"
+    properties: {}
+  - id: equipment:tableting_press
+    type: equipment
+    label: "Tablet press and encapsulation line"
+    properties: {}
+  - id: component:excipients_pharma
+    type: component
+    label: "Pharma excipients (binders and fillers)"
+    properties: {concentration: 0.4}
+  - id: material:microcrystalline_cellulose
+    type: material
+    label: "Microcrystalline cellulose"
+    properties: {}
+  - id: company:RVMD
+    type: company
+    label: "Revolution Medicines, Inc."
+    properties: {ticker: "RVMD", archetype: "late_clinical_biotech", country: "US"}
+edges:
+  - src: platform:ras_on_inhibition
+    dst: product:daraxonrasib
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "Daraxonrasib (RMC-6236) is a RAS(ON) multi-selective inhibitor in Phase 3 (RASolute-302) for metastatic pancreatic ductal adenocarcinoma.", locator: "Revolution Medicines, daraxonrasib program"}
+  - src: platform:ras_on_inhibition
+    dst: product:kras_g12c_inhibitor
+    relation: unblocks
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-grants-accelerated-approval-first-targeted-treatment-breast-cancer", quote: "Sotorasib (2021) was the first KRAS G12C inhibitor approved, proving RAS druggable in one allele.", locator: "FDA, sotorasib approval"}
+  - src: product:daraxonrasib
+    dst: component:small_molecule_api
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "Daraxonrasib is an orally bioavailable small molecule that inhibits active RAS.", locator: "Revolution Medicines, mechanism"}
+  - src: product:kras_g12c_inhibitor
+    dst: component:small_molecule_api
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Sotorasib is a small-molecule covalent KRAS G12C inhibitor.", locator: "FDA label, Lumakras"}
+  - src: component:small_molecule_api
+    dst: component:core_scaffold_intermediate
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Small-molecule APIs are built through multi-step synthesis from scaffold intermediates.", locator: "FDA, small molecule manufacture"}
+  - src: component:core_scaffold_intermediate
+    dst: material:heterocyclic_building_blocks
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Heterocyclic building blocks are coupled to assemble drug scaffolds.", locator: "FDA, small molecule manufacture"}
+  - src: component:small_molecule_api
+    dst: equipment:small_molecule_reactor_train
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "GMP small-molecule steps run in contained reactor trains.", locator: "FDA, API manufacture"}
+  - src: equipment:small_molecule_reactor_train
+    dst: material:stainless_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "316L stainless steel is the standard wetted material for GMP reactors.", locator: "FDA, equipment materials"}
+  - src: equipment:small_molecule_reactor_train
+    dst: material:organic_solvents
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Reaction and crystallization steps consume large solvent volumes.", locator: "FDA, API manufacture"}
+  - src: material:organic_solvents
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Bulk organic solvents derive from petrochemical feedstocks.", locator: "DOE, petrochemicals overview"}
+  - src: component:small_molecule_api
+    dst: component:crystallization_purification
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Crystallization controls API polymorph and purity before formulation.", locator: "FDA, API purification"}
+  - src: component:crystallization_purification
+    dst: material:organic_solvents
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Crystallization is performed from organic solvent systems.", locator: "FDA, API purification"}
+  - src: product:daraxonrasib
+    dst: component:cyclophilin_recruitment
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "Daraxonrasib first binds cyclophilin A, forming a complex that engages active RAS (molecular glue).", locator: "Revolution Medicines, ternary complex mechanism"}
+  - src: component:cyclophilin_recruitment
+    dst: component:ras_protein_reagents
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "RAS(ON) inhibitor discovery required recombinant RAS protein assays in the GTP-bound state.", locator: "Revolution Medicines, RAS tri-complex discovery"}
+  - src: component:ras_protein_reagents
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Recombinant proteins are produced by microbial or cell-culture fermentation.", locator: "Thermo Fisher, protein expression"}
+  - src: equipment:fermentation
+    dst: material:cell_culture_media
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "CHO cells require chemically defined media and feeds for production.", locator: "Thermo Fisher, cell culture media"}
+  - src: product:daraxonrasib
+    dst: component:oral_dosage_form
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "Daraxonrasib is administered orally as a small-molecule dosage form.", locator: "Revolution Medicines, daraxonrasib dosing"}
+  - src: component:oral_dosage_form
+    dst: component:small_molecule_api
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Oral dosage forms contain the API blended with excipients.", locator: "FDA, drug product manufacture"}
+  - src: component:oral_dosage_form
+    dst: equipment:tableting_press
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Tablets are compressed on rotary presses; capsules filled on encapsulation lines.", locator: "FDA, dosage form manufacture"}
+  - src: component:oral_dosage_form
+    dst: component:excipients_pharma
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Binders, fillers and disintegrants comprise most of tablet mass.", locator: "FDA, excipients in formulations"}
+  - src: component:excipients_pharma
+    dst: material:microcrystalline_cellulose
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Microcrystalline cellulose is a ubiquitous tablet filler/binder excipient.", locator: "FDA inactive ingredient database"}
+  - src: company:RVMD
+    dst: product:daraxonrasib
+    relation: develops
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.revolutionmedicines.com/", quote: "Revolution Medicines is developing daraxonrasib (RMC-6236) in the Phase 3 RASolute-302 trial.", locator: "Revolution Medicines, RASolute-302 announcement"}
