@@ -991,6 +991,51 @@ def cmd_graph_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_oversubscription_build(args: argparse.Namespace) -> int:
+    """Build the oversubscription scorecard for a sector (or one ticker)."""
+    from .oversubscription import build_scores, company_detail
+
+    conn = db.connect()
+    try:
+        if getattr(args, "ticker", None):
+            detail = company_detail(conn, args.ticker)
+            if not detail:
+                print(f"no oversubscription detail for {args.ticker}")
+                return 0
+            print(
+                f"\n{detail.ticker} · {detail.name} · score={detail.score} "
+                f"band={detail.band or '—'} conf={detail.confidence} "
+                f"coverage={detail.coverage} qualified={detail.qualified}"
+            )
+            for driver in detail.drivers:
+                dscore = f"{driver.score:.2f}" if driver.score is not None else "—"
+                print(f"  [{driver.label}] score={dscore} coverage={driver.coverage}")
+                for rule in driver.rules:
+                    value = rule.value if rule.value is not None else "—"
+                    rscore = f"{rule.score:.2f}" if rule.score is not None else "—"
+                    fired = "FIRED" if rule.active else "     "
+                    print(
+                        f"    {fired} {rule.rule_id} ({rule.source}) "
+                        f"value={value} score={rscore} thr={rule.threshold}"
+                    )
+            return 0
+        scores = build_scores(conn, args.sector or "health_care", limit=args.limit)
+    finally:
+        conn.close()
+
+    print(f"\noversubscription scorecard · {args.sector or 'health_care'} · {len(scores)} companies")
+    for s in scores[: args.limit or 20]:
+        tag = " [OVERSUBSCRIBED]" if s.band == "oversubscribed" else f" [{s.band}]" if s.band else ""
+        low = " LOW-CONF" if s.low_confidence else ""
+        score = f"{s.score}" if s.score is not None else "—"
+        print(
+            f"  {s.ticker or '—'}: score={score} band={s.band or '—'} "
+            f"conf={s.confidence} cov={s.coverage} qualified={s.qualified} "
+            f"best_choke={s.best_chokepoint}{tag}{low}"
+        )
+    return 0
+
+
 def cmd_extract_run(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -1350,6 +1395,12 @@ def build_parser() -> argparse.ArgumentParser:
     reject = graph_sub.add_parser("reject", help="close hypothesis edges by id")
     reject.add_argument("edge_ids", nargs="+", type=int)
     reject.set_defaults(func=cmd_graph_reject)
+
+    oversub_parser = sub.add_parser("oversubscription", help="oversubscription scorecard")
+    oversub_parser.add_argument("--sector", default="health_care", help="sector key")
+    oversub_parser.add_argument("--limit", type=int, default=None, help="max companies to show")
+    oversub_parser.add_argument("--ticker", default=None, help="show the full driver/rule breakdown for one ticker")
+    oversub_parser.set_defaults(func=cmd_oversubscription_build)
 
     extract_parser = sub.add_parser("extract", help="recursive supply-chain extraction")
     extract_sub = extract_parser.add_subparsers(dest="extract_command", required=True)

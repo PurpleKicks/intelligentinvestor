@@ -13,6 +13,7 @@ import {
   type ChainRow,
   type CompanyRow,
   type RegimeRow,
+  type OversubSummary,
   type SectorDashboard,
 } from "@/lib/api";
 
@@ -573,8 +574,102 @@ function ReviewQueue({ review }: { review: SectorDashboard["review"] }) {
   );
 }
 
+
+function OversubscriptionTable({ data }: { data: OversubSummary }) {
+  const rows = data.ranked.slice(0, 12);
+  const driverScore = (row: OversubSummary["ranked"][number], driverId: string) =>
+    row.drivers.find((d) => d.driver_id === driverId)?.score ?? null;
+  return (
+    <div>
+      <div className={styles.chainMetrics} style={{ flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+        {Object.entries(data.counts).map(([band, count]) => (
+          <span key={band} className={styles.tag}>
+            {title(band)}: {count}
+          </span>
+        ))}
+      </div>
+      <div className={`${styles.card} ${styles.tableWrap}`}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Company</th>
+              <th className={styles.num}>Score</th>
+              <th>Band</th>
+              <th className={styles.num}>Conf / Cov</th>
+              <th>Graph gate</th>
+              <th className={styles.num}>Demand</th>
+              <th className={styles.num}>Capacity</th>
+              <th className={styles.num}>Share gain</th>
+              <th className={styles.num}>Pricing</th>
+              <th className={styles.num}>Regime</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const ticker = row.ticker ?? "";
+              return (
+                <tr key={row.company_id}>
+                  <td className={styles.ticker}>
+                    <a
+                      className={styles.link}
+                      href={`https://finance.yahoo.com/quote/${ticker}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {ticker || "—"} ↗
+                    </a>
+                  </td>
+                  <td className={styles.companyName}>
+                    <Link className={styles.linkMuted} href={`/company/${ticker}`}>
+                      {row.name}
+                    </Link>
+                  </td>
+                  <td className={styles.num}>{number(row.score, 1)}</td>
+                  <td>
+                    <span className={row.low_confidence ? styles.tagWarn : styles.tag}>
+                      {title(row.band ?? "unscored")}
+                      {row.low_confidence ? " · low-conf" : ""}
+                    </span>
+                  </td>
+                  <td className={styles.num}>
+                    {percent(row.confidence, 0)} / {percent(row.coverage, 0)}
+                  </td>
+                  <td>
+                    <span className={styles.tag}>
+                      {row.qualified ? "qualified" : "not gated"} ·{" "}
+                      {number(row.best_chokepoint ?? 0, 0)}
+                    </span>
+                  </td>
+                  <td className={styles.num}>{number(driverScore(row, "demand_supply_tension"), 2)}</td>
+                  <td className={styles.num}>{number(driverScore(row, "capacity_constraint"), 2)}</td>
+                  <td className={styles.num}>{number(driverScore(row, "market_share_gain"), 2)}</td>
+                  <td className={styles.num}>{number(driverScore(row, "pricing_power"), 2)}</td>
+                  <td className={styles.num}>{number(driverScore(row, "regime_tailwind"), 2)}</td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={11} className={styles.empty}>
+                  No oversubscription scores yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.note}>
+        Coverage-adjusted composite: drivers without evidence contribute 0 to the score and lower
+        confidence — they are never renormalized away. Open a company page for the full
+        rule-by-rule breakdown ("why this fired").
+      </p>
+    </div>
+  );
+}
+
 function DashboardView({ data }: { data: SectorDashboard }) {
-  const { meta, current, regime, opportunities, chains, review } = data;
+  const { meta, current, regime, opportunities, chains, review, oversubscription } = data;
   const counts = meta.counts;
   const companies = [...opportunities.qualified, ...opportunities.unmapped];
   const analysed = companies.filter((company) => company.valuation?.fair_mid).length;
@@ -929,11 +1024,28 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           )}
         </section>
 
+        {isHealthcare && oversubscription && (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <div>
+                <div className={styles.sectionEyebrow}>05 · oversubscription scorecard</div>
+                <h2 className={styles.sectionTitle}>Demand versus capacity to deliver</h2>
+              </div>
+              <div className={styles.sectionNote}>
+                The <em>Oversubscribed</em> lens: demand exceeding capacity. Five drivers, fourteen
+                named rules with evidence on every company page. Missing data lowers coverage and
+                confidence — it never reads as a perfect score.
+              </div>
+            </div>
+            <OversubscriptionTable data={oversubscription} />
+          </section>
+        )}
+
         {isHealthcare && (
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <div>
-                <div className={styles.sectionEyebrow}>05 · evidence</div>
+                <div className={styles.sectionEyebrow}>06 · evidence</div>
                 <h2 className={styles.sectionTitle}>SEC review queue</h2>
               </div>
               <div className={styles.sectionNote}>

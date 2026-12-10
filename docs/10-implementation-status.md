@@ -1,7 +1,7 @@
 # 10 — Implementation Status
 
-Last verified: **2026-12-10** (Phase 0–3 plus the Phase 4 first cut: sector IA, graph gate and
-risk-adjusted valuation run locally)
+Last verified: **2026-12-10** (Phase 0–3, Phase 4 first cut, and the Phase 5 oversubscription
+scorecard first cut run locally)
 
 ## What runs today
 
@@ -25,7 +25,8 @@ risk-adjusted valuation run locally)
 | Graph integrity (Phase 4B) | duplicate-edge cleanup + partial unique index; `inputs` JSONB; dependency/supplier dual view; persisted company gate |
 | Valuation (Phase 4C) | peer multiples + fade DCF + EPV + residual income + reverse DCF; trend/risk flags; composite |
 | API + UI | FastAPI reads + review actions; Next.js `/sectors`, `/sectors/[sector]`, `/company/[ticker]`, `/graph` |
-| Tests | 77+ passing, including DB-backed point-in-time, extraction parser, sector gate and valuation tests |
+| Oversubscription (Phase 5) | registry YAML + rule engine; coverage-adjusted 0–100 composite; CLI + API + sector/company UI |
+| Tests | 99 passing, including DB-backed point-in-time, extraction parser, sector gate, valuation and scorecard tests |
 | Lint | ruff clean; frontend TypeScript build clean |
 
 ## Verified numbers
@@ -325,11 +326,37 @@ uv run ii regime run          # persist transition matrices + drivers
 
 ### 4D — deferred
 
-Monitoring, watchlists, alerts, triggers and review cadence are deferred to Phase 7.
+Monitoring, watchlists, alerts, triggers and review cadence are deferred to Phase 7 (not Phase 4 scope).
+
+## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
+
+```bash
+uv run ii oversubscription --sector health_care --limit 15
+uv run ii oversubscription --sector materials --ticker APD   # full rule breakdown
+```
+
+- `config/oversubscribed.yaml`: 5 drivers / 14 rules with source, threshold, direction, lo/hi
+  calibration band, confidence and note. Driver weights: demand–supply 0.30, capacity 0.25,
+  share gain 0.20, pricing 0.15, regime 0.10.
+- `src/ii/oversubscription.py`: evidence assembly from graph chokepoints (measured sub-scores
+  only), exposure, positions, valuation and regime. Missing evidence is null per rule/driver;
+  the composite is coverage-adjusted (missing driver = 0 contribution + lower confidence).
+- API: `GET /api/oversubscription?sector=` summary/ranked; `GET /api/oversubscription/{ticker}`
+  full breakdown; embedded in `/api/companies/{ticker}`.
+- UI: sector dashboard section 05 ranked table; company page section 05 rule-by-rule evidence
+  cards with FIRED markers.
+- Verified: APD 40.8 balanced (coverage 0.665; dependency + substitutability fired on helium),
+  LIN 37.8, ALB 4.5 commodity; health care max is PODD 37.5 but LOW-CONF (coverage 0.27) because
+  it has no graph exposure. `tests/test_oversubscription.py` pins the registry sums, rule
+  directions (incl. the inverted `categorical_not`), measured-only evidence and live ranking.
+
+Still open: LLM qualitative extraction (allocation/KOL/convenience), backlog/shortage proxies
+beyond node properties, expert review of 10 names.
 
 Current local state: 98 companies across 11 sectors; 94 Health Care; 5 graph-qualified
-(APD, LIN, MRK, GEHC, ICLR); 86/98 with a fair value; `uv run pytest -q -m "not network"`, ruff and
-the Next.js build are clean.
+(APD, LIN, MRK, GEHC, ICLR); 86/98 with a fair value; `uv run pytest -q -m "not network"` passes
+99 tests, ruff is clean, and the Next.js build compiles (exit code is gated by a Next.js security
+advisory, not a code error).
 
 ## Next
 

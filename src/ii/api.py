@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
+from dataclasses import asdict as _asdict
 from datetime import date
 from typing import Any
 
@@ -21,6 +22,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__, db, fundamentals, peers, sectors, valuation
 from .graph import landscape as graph_landscape
+from .oversubscription import company_detail as oversubscription_detail
+from .oversubscription import summary as oversubscription_summary
 
 log = logging.getLogger(__name__)
 
@@ -591,6 +594,31 @@ def opportunities(sector: str = Query("health_care")) -> dict[str, Any]:
     }
 
 
+@app.get("/api/oversubscription")
+def oversubscription(sector: str = Query("health_care")) -> dict[str, Any]:
+    """Oversubscription scorecard: demand vs capacity, rule by rule.
+
+    Computes a 0-100 composite from the registry in config/oversubscribed.yaml
+    for every company in ``sector``. Returns the composite, band, per-driver
+    breakdown and per-rule evidence so the UI can show "why this fired".
+    """
+    with _connection() as conn:
+        result = oversubscription_summary(conn, sector)
+    return jsonable_encoder(result)
+
+
+@app.get("/api/oversubscription/{ticker}")
+def oversubscription_one(ticker: str) -> dict[str, Any]:
+    """Full driver/rule breakdown for one company: every rule value and why it fired."""
+    from dataclasses import asdict
+
+    with _connection() as conn:
+        detail = oversubscription_detail(conn, ticker)
+    if not detail:
+        raise HTTPException(status_code=404, detail=f"no oversubscription detail for {ticker}")
+    return jsonable_encoder(asdict(detail))
+
+
 @app.get("/api/companies/{ticker}")
 def company(ticker: str) -> dict[str, Any]:
     ticker = ticker.upper()
@@ -701,6 +729,7 @@ def company(ticker: str) -> dict[str, Any]:
             """,
             (row["company_id"],),
         )
+        oversub_detail = oversubscription_detail(conn, ticker)
         if value is not None:
             value["upside"] = valuation.upside(
                 (snapshot or {}).get("price"), value.get("fair_mid")
@@ -720,6 +749,7 @@ def company(ticker: str) -> dict[str, Any]:
                 "graph_edges": graph_edges,
                 "graph_scores": graph_scores,
                 "graph_exposure": exposure,
+                "oversubscription": _asdict(oversub_detail) if oversub_detail else None,
                 "positions": positions,
                 "chains": chains,
                 "yahoo_url": _yahoo_url(ticker),

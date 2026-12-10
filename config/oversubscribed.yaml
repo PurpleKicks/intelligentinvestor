@@ -1,0 +1,220 @@
+# Oversubscription scorecard registry — healthcare.
+#
+# Based on the *Oversubscribed* lens: demand exceeds capacity to deliver.
+# Each rule is a named, cited fact with a direction and weight. Missing data
+# yields null + lower confidence, never a silent zero.
+#
+# Weights within a driver sum to 1.0; driver weights sum to 1.0.
+
+version: 1.0.0
+entity: healthcare
+as_of: 2026-12-10
+
+drivers:
+  - id: demand_supply_tension
+    label: Demand–supply tension
+    weight: 0.30
+    description: Is demand for what this company supplies exceeding capacity?
+
+  - id: capacity_constraint
+    label: Capacity constraint
+    weight: 0.25
+    description: Can supply keep up, or are nodes tight / single-sourced?
+
+  - id: market_share_gain
+    label: Market share & share gain
+    weight: 0.20
+    description: Is the company winning share in its key nodes?
+
+  - id: pricing_power
+    label: Pricing power
+    weight: 0.15
+    description: Can the company raise price without losing volume?
+
+  - id: regime_tailwind
+    label: Regime tailwind
+    weight: 0.10
+    description: Is the market/sector regime favourable?
+
+rules:
+  # ---------------------------------------------------------------- demand–supply tension
+  - id: node_chokepoint
+    driver: demand_supply_tension
+    label: Supplies a chokepoint node
+    weight: 0.50
+    source: graph_chokepoint.chokepoint_score
+    threshold: 70.0
+    lo: 0.0
+    hi: 70.0
+    direction: higher
+    confidence: 0.9
+    note: ">70 is a \"single point of failure\" node; exposure signals tight demand."
+
+  - id: capacity_tightness
+    driver: demand_supply_tension
+    label: Capacity tightness at supplied node
+    weight: 0.30
+    source: graph_chokepoint.sub_scores.capacity_tightness
+    lo: 0.30
+    hi: 0.90
+    threshold: 0.70
+    direction: higher
+    confidence: 0.7
+    note: Utilization, lead time, backlog or shortage status at the node.
+
+  - id: dependency_depth
+    driver: demand_supply_tension
+    label: Deep dependency on a constrained input
+    weight: 0.20
+    source: graph_company_exposure.best_dependency
+    lo: 0.20
+    hi: 1.00
+    threshold: 0.50
+    direction: higher
+    confidence: 0.8
+    note: Path dependency of 0.5+ means half of demand flows through this node.
+
+  # ---------------------------------------------------------------- capacity constraint
+  - id: low_substitutability
+    driver: capacity_constraint
+    label: Few qualified substitutes
+    weight: 0.45
+    source: graph_chokepoint.sub_scores.substitutability
+    lo: 0.30
+    hi: 0.80
+    threshold: 0.60
+    direction: higher
+    confidence: 0.7
+    note: "The stored sub-score is difficulty (1 - substitutability property); higher means buyers cannot route around the node. Only counted when the node property is actually set."
+
+  - id: high_geographic_concentration
+    driver: capacity_constraint
+    label: Supply concentrated in one country
+    weight: 0.35
+    source: graph_chokepoint.inputs.top_geography_share_pct
+    lo: 40.0
+    hi: 90.0
+    threshold: 70.0
+    direction: higher
+    confidence: 0.8
+    note: ">70% from one country raises export-control / political risk."
+
+  - id: high_concentration
+    driver: capacity_constraint
+    label: Supplier concentration (HHI / top share)
+    weight: 0.20
+    source: graph_chokepoint.sub_scores.concentration
+    lo: 0.30
+    hi: 0.90
+    threshold: 0.60
+    direction: higher
+    confidence: 0.7
+    note: Few producers => capacity cannot be added quickly.
+
+  # ---------------------------------------------------------------- market share & share gain
+  - id: disclosed_market_share
+    driver: market_share_gain
+    label: Disclosed market share in a key node
+    weight: 0.40
+    source: company_product_position.market_share_pct
+    lo: 5.0
+    hi: 40.0
+    threshold: 15.0
+    direction: higher
+    confidence: 0.9
+    note: Explicitly disclosed share (not a proxy).
+
+  - id: share_gain
+    driver: market_share_gain
+    label: Gaining share vs prior period
+    weight: 0.30
+    source: company_product_position.share_change_pct
+    lo: -5.0
+    hi: 10.0
+    threshold: 0.0
+    direction: higher
+    confidence: 0.7
+    note: Positive share_change_pct means the company is taking share.
+
+  - id: growth_vs_peers
+    driver: market_share_gain
+    label: Revenue growth above peer median
+    weight: 0.30
+    source: valuation.trend.growth_vs_peers
+    lo: -0.10
+    hi: 0.20
+    threshold: 0.0
+    direction: higher
+    confidence: 0.8
+    note: Growing faster than peers = demand shifting toward this name.
+
+  # ---------------------------------------------------------------- pricing power
+  - id: gross_margin
+    driver: pricing_power
+    label: High gross margin
+    weight: 0.50
+    source: company_valuation.inputs.gross_margin
+    lo: 0.25
+    hi: 0.75
+    threshold: 0.60
+    direction: higher
+    confidence: 0.8
+    note: High margins suggest pricing power / differentiated supply.
+
+  - id: node_pricing_power
+    driver: pricing_power
+    label: Supplied node has pricing power
+    weight: 0.30
+    source: graph_chokepoint.sub_scores.pricing_power
+    lo: 0.30
+    hi: 0.90
+    threshold: 0.70
+    direction: higher
+    confidence: 0.7
+    note: Node-level ability to raise price without losing volume.
+
+  - id: fcf_yield
+    driver: pricing_power
+    label: Strong FCF yield
+    weight: 0.20
+    source: company_valuation.fcf_yield
+    lo: 0.0
+    hi: 0.08
+    threshold: 0.03
+    direction: higher
+    confidence: 0.6
+    note: Positive and growing free cash flow supports pricing power.
+
+  # ---------------------------------------------------------------- regime tailwind
+  - id: sector_growing
+    driver: regime_tailwind
+    label: Sector regime is growing
+    weight: 0.60
+    source: regime_snapshot.sector.state
+    threshold: growing
+    direction: categorical
+    confidence: 0.8
+    note: Health care sector HMM state = growing.
+
+  - id: market_not_crashing
+    driver: regime_tailwind
+    label: Market regime is not crashing
+    weight: 0.40
+    source: regime_snapshot.market.state
+    threshold: crashing
+    direction: categorical_not
+    confidence: 0.8
+    note: Market state other than crashing is a mild tailwind.
+
+# Composite thresholds for labeling.
+bands:
+  oversubscribed: 70.0   # score >= 70 => meaningfully oversubscribed
+  constrained: 50.0      # score >= 50 => capacity-constrained
+  balanced: 30.0         # score >= 30 => balanced supply/demand
+  # below 30 => commodity / oversupplied
+
+# Confidence floor: below this, the score is labelled "low confidence".
+min_confidence: 0.40
+# Evidence-coverage floor: share of driver weight that must have evidence
+# before a score is treated as decision-grade.
+min_coverage: 0.50

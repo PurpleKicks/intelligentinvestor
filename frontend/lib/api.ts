@@ -461,6 +461,58 @@ export type SupplierLandscape = {
   };
 };
 
+
+export type OversubRule = {
+  rule_id: string;
+  label: string;
+  driver: string;
+  weight: number;
+  value: number | string | null;
+  score: number | null;
+  active: boolean;
+  threshold: number | string | null;
+  direction: string;
+  confidence: number;
+  note: string;
+  source: string;
+};
+
+export type OversubDriver = {
+  driver_id: string;
+  label: string;
+  weight: number;
+  score: number | null;
+  coverage: number;
+  rules?: OversubRule[];
+};
+
+export type OversubRanked = {
+  ticker: string | null;
+  name: string | null;
+  company_id: string;
+  score: number | null;
+  band: string | null;
+  confidence: number;
+  coverage: number;
+  low_confidence: boolean;
+  qualified: boolean;
+  best_chokepoint: number | null;
+  drivers: OversubDriver[];
+};
+
+export type OversubSummary = {
+  sector: string;
+  companies: number;
+  counts: Record<string, number>;
+  ranked: OversubRanked[];
+  top: OversubRanked[];
+};
+
+export type OversubDetail = OversubRanked & {
+  sector_key: string | null;
+  drivers: OversubDriver[];
+};
+
 export type CompanyDetail = {
   company: {
     company_id: string;
@@ -490,6 +542,7 @@ export type CompanyDetail = {
   graph_exposure: GraphExposure | null;
   positions: SupplierPosition[];
   chains: { anchor_node: string }[];
+  oversubscription: OversubDetail | null;
   sec_url: string;
   yahoo_url?: string | null;
 };
@@ -581,10 +634,22 @@ export async function loadSectorDashboard(sector: string) {
     current?.vertical === "healthcare"
       ? await get<ReviewRow[]>("/api/review?limit=12")
       : [];
-  return { meta, sectors, current, regime, opportunities, chains, review };
+  const oversubscription =
+    current?.vertical === "healthcare"
+      ? await get<OversubSummary>(`/api/oversubscription?sector=${encodeURIComponent(key)}`)
+      : null;
+  return { meta, sectors, current, regime, opportunities, chains, review, oversubscription };
 }
 
 export type SectorDashboard = Awaited<ReturnType<typeof loadSectorDashboard>>;
+
+export async function loadOversubscription(sector: string): Promise<OversubSummary> {
+  return get<OversubSummary>(`/api/oversubscription?sector=${encodeURIComponent(sector)}`);
+}
+
+export async function loadOversubscriptionDetail(ticker: string): Promise<OversubDetail> {
+  return get<OversubDetail>(`/api/oversubscription/${encodeURIComponent(ticker)}`);
+}
 
 export async function loadChains(): Promise<ChainRow[]> {
   return get<ChainRow[]>("/api/chains");

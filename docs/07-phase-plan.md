@@ -247,6 +247,31 @@ Acceptance tests:
 
 Exit gate: a reader can see *why* a company is judged oversubscribed, rule by rule.
 
+**Status (2026-12-10):** first cut built and verified.
+
+- `config/oversubscribed.yaml`: 5 drivers (demand–supply tension 30%, capacity constraint 25%,
+  market share & share gain 20%, pricing power 15%, regime tailwind 10%) and 14 rules, each with
+  source, threshold, direction, an explicit lo/hi calibration band, confidence and note.
+- `src/ii/oversubscription.py`: rule engine assembling evidence from graph chokepoints (measured
+  sub-scores only — an unmeasured 0 stays null), company exposure, product positions, valuation
+  (`fcf_yield`, `trend.growth_vs_peers`, gross margin) and regime snapshots. The composite is
+  coverage-adjusted: drivers without evidence contribute 0 and lower coverage/confidence; they are
+  never renormalized away (the first cut renormalized and scored unmapped names 100 — fixed).
+- CLI `ii oversubscription --sector ... [--ticker APD]` prints the ranked table or the full
+  rule-by-rule breakdown with FIRED markers.
+- API `GET /api/oversubscription?sector=` (summary + ranked with driver scores) and
+  `GET /api/oversubscription/{ticker}` (full breakdown); the company endpoint embeds the detail.
+- UI: sector dashboard section 05 (ranked table with band, confidence/coverage, gate status and
+  per-driver scores) and company page section 05 (every rule value, score, threshold, source and
+  "why this fired").
+- Current state: APD scores 40.8 (balanced, coverage 0.665) on helium evidence — dependency 1.0 and
+  substitutability difficulty 0.9 fired; ALB (unmapped commodity) scores 4.5. Health care has no
+  "oversubscribed" name yet because its qualified names sit on downstream product nodes with no
+  measured constraint; unmapped names are capped by low coverage and flagged LOW-CONF.
+
+Still open: LLM extraction for qualitative rules (allocation language, KOL, convenience), backlog /
+shortage-specific proxies beyond node properties, and the domain-expert review of 10 names.
+
 ---
 
 ## Phase 6 — Composite, portfolio and backtest (3–4 weeks)

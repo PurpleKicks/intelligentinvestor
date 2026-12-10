@@ -379,6 +379,108 @@ function RiskPanel({ data }: { data: CompanyDetail }) {
   );
 }
 
+
+function OversubscriptionPanel({ data }: { data: CompanyDetail }) {
+  const detail = data.oversubscription;
+  if (!detail) {
+    return (
+      <div className="ii-card ii-empty">
+        No oversubscription score for this company yet. Run the scorecard build
+        (<code>ii oversubscription</code>).
+      </div>
+    );
+  }
+  const formatValue = (value: number | string | null): string => {
+    if (value === null || value === undefined) return "— no evidence";
+    return typeof value === "number" ? number(value, 3) : String(value);
+  };
+  const formatThreshold = (value: number | string | null): string => {
+    if (value === null || value === undefined) return "—";
+    return typeof value === "number" ? number(value, 3) : String(value);
+  };
+  return (
+    <div className="ii-stack">
+      <div className="ii-card">
+        <div className="ii-cardHead">
+          <div>
+            <h3>Oversubscription score</h3>
+            <span className="ii-mono ii-faint">
+              demand vs capacity · coverage-adjusted composite
+            </span>
+          </div>
+          <span className={detail.low_confidence ? "ii-tagWarn" : "ii-tag"}>
+            {detail.score === null ? "unscored" : `${number(detail.score, 1)} · ${title(detail.band)}`}
+            {detail.low_confidence ? " · low confidence" : ""}
+          </span>
+        </div>
+        <div className="ii-kpiGrid" style={{ padding: "0 18px" }}>
+          <div className="ii-kpi">
+            <span>confidence</span>
+            <strong>{percent(detail.confidence, 0)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>evidence coverage</span>
+            <strong>{percent(detail.coverage, 0)}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>graph gate</span>
+            <strong>{detail.qualified ? "qualified" : "not gated"}</strong>
+          </div>
+          <div className="ii-kpi">
+            <span>best chokepoint</span>
+            <strong>{number(detail.best_chokepoint, 1)}</strong>
+          </div>
+        </div>
+        <p className="ii-note" style={{ padding: "0 18px 18px" }}>
+          Drivers without evidence stay null and contribute 0 to the composite — they are never
+          renormalized away. Confidence is coverage × mean rule confidence.
+        </p>
+      </div>
+      {detail.drivers.map((driver) => (
+        <div key={driver.driver_id} className="ii-card ii-tableWrap">
+          <div className="ii-cardHead">
+            <h3>{driver.label}</h3>
+            <span className="ii-mono ii-faint">
+              score {driver.score === null ? "—" : number(driver.score, 2)} · coverage{" "}
+              {percent(driver.coverage, 0)} · weight {percent(driver.weight, 0)}
+            </span>
+          </div>
+          <table className="ii-table">
+            <thead>
+              <tr>
+                <th>Rule</th>
+                <th>Evidence</th>
+                <th className="ii-num">Value</th>
+                <th className="ii-num">Score</th>
+                <th className="ii-num">Threshold</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(driver.rules ?? []).map((rule) => (
+                <tr key={rule.rule_id}>
+                  <td>
+                    <span className={rule.active ? "ii-tagWarn" : "ii-tag"}>
+                      {rule.active ? "fired" : title(rule.direction)}
+                    </span>{" "}
+                    {rule.label}
+                    <div className="ii-mono ii-faint">{rule.note}</div>
+                  </td>
+                  <td className="ii-mono">{rule.source}</td>
+                  <td className="ii-num">{formatValue(rule.value)}</td>
+                  <td className="ii-num">{rule.score === null ? "—" : number(rule.score, 2)}</td>
+                  <td className="ii-num">{formatThreshold(rule.threshold)}</td>
+                  <td className="ii-mono ii-faint">conf {percent(rule.confidence, 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GraphPanel({ data }: { data: CompanyDetail }) {
   if (!data.graph_node) {
     return (
@@ -810,7 +912,21 @@ export default async function CompanyPage({
         <section className="ii-section">
           <div className="ii-sectionHead">
             <div>
-              <div className="ii-sectionEyebrow">05 · evidence</div>
+              <div className="ii-sectionEyebrow">05 · oversubscription</div>
+              <h2 className="ii-sectionTitle">Demand versus capacity, rule by rule</h2>
+            </div>
+            <div className="ii-sectionNote">
+              Every rule shows its raw evidence value, score and threshold. "Fired" means the
+              value met the registry threshold in <code>config/oversubscribed.yaml</code>.
+            </div>
+          </div>
+          <OversubscriptionPanel data={data} />
+        </section>
+
+        <section className="ii-section">
+          <div className="ii-sectionHead">
+            <div>
+              <div className="ii-sectionEyebrow">06 · evidence</div>
               <h2 className="ii-sectionTitle">Fundamental rows behind the numbers</h2>
             </div>
             <div className="ii-sectionNote">
