@@ -1,0 +1,140 @@
+chain:
+  anchor: anchor_demand:oligonucleotide
+  version: "1.0.0"
+  description: "Breakthrough-first oligonucleotide chain: siRNA approvals and GalNAc conjugation unblock programmable gene silencing; decomposed to solid-phase synthesis, phosphoramidites, purification and delivery."
+nodes:
+  - id: anchor_demand:oligonucleotide
+    type: anchor_demand
+    label: "US oligonucleotide therapeutics market"
+    properties: {tam_usd_b: 15, growth_pct: 20}
+  - id: indication:rare_liver_disease
+    type: indication
+    label: "Rare liver and metabolic diseases"
+    properties: {}
+  - id: product:sirna_therapeutic
+    type: product
+    label: "siRNA therapeutics (Onpattro/Amvuttra/Givlaari-class)"
+    properties: {modality: "siRNA/ASO oligonucleotide", approval_status: "approved"}
+  - id: platform:sirna_galnac
+    type: platform
+    label: "siRNA/GalNAc delivery platform"
+    properties: {breakthrough_year: 2018, fda_event: "First siRNA approval (Onpattro/patisiran LNP, 2018); first GalNAc conjugate (Givlaari, 2019)", description: "Chemically modified oligonucleotides silence disease genes; GalNAc conjugation targets hepatocytes"}
+  - id: component:oligonucleotide_api
+    type: component
+    label: "Oligonucleotide API (siRNA/ASO)"
+    properties: {criticality: 1.0}
+  - id: component:phosphoramidite_building_blocks
+    type: component
+    label: "Phosphoramidite building blocks (modified nucleosides)"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: component:solid_support_cpg
+    type: component
+    label: "Solid support (controlled-pore glass)"
+    properties: {concentration: 0.6}
+  - id: equipment:oligonucleotide_synthesizer
+    type: equipment
+    label: "Oligonucleotide synthesizer"
+    properties: {capacity_tightness: 0.5}
+  - id: component:ion_exchange_resin
+    type: component
+    label: "Ion-exchange chromatography resin"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:filters_membranes
+    type: component
+    label: "Filters and membranes (sterile filtration)"
+    properties: {concentration: 0.7}
+  - id: component:galnac_conjugate
+    type: component
+    label: "GalNAc conjugate"
+    properties: {criticality: 0.9}
+  - id: material:galnac_ligand
+    type: material
+    label: "GalNAc targeting ligand"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:lipids_lnp
+    type: component
+    label: "LNP lipid mixture"
+    properties: {criticality: 1.0}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+edges:
+  - src: anchor_demand:oligonucleotide
+    dst: indication:rare_liver_disease
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Onpattro is indicated for polyneuropathy of hereditary transthyretin amyloidosis.", locator: "FDA label, Onpattro"}
+  - src: indication:rare_liver_disease
+    dst: product:sirna_therapeutic
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Givlaari (givosiran) is a GalNAc-conjugated siRNA for acute hepatic porphyria.", locator: "FDA label, Givlaari"}
+  - src: platform:sirna_galnac
+    dst: product:sirna_therapeutic
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/drugs/news-events-human-drugs/new-drug-therapy-approvals-2018", quote: "Onpattro (2018) was the first siRNA therapeutic approved by the FDA.", locator: "FDA, 2018 new drug approvals"}
+  - src: product:sirna_therapeutic
+    dst: component:oligonucleotide_api
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Patisiran is a synthetic double-stranded siRNA encapsulated in lipid nanoparticles.", locator: "FDA label, Onpattro description"}
+  - src: component:oligonucleotide_api
+    dst: component:phosphoramidite_building_blocks
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Oligonucleotides are assembled cycle-by-cycle from phosphoramidite monomers.", locator: "FDA, oligonucleotide manufacture"}
+  - src: component:oligonucleotide_api
+    dst: component:solid_support_cpg
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Chain assembly occurs on controlled-pore glass solid support.", locator: "FDA, oligonucleotide manufacture"}
+  - src: component:oligonucleotide_api
+    dst: equipment:oligonucleotide_synthesizer
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Automated synthesizers run solid-phase oligonucleotide synthesis.", locator: "FDA, oligonucleotide manufacture"}
+  - src: component:oligonucleotide_api
+    dst: component:ion_exchange_resin
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Ion-exchange purification separates full-length oligonucleotide from failure sequences.", locator: "FDA, oligonucleotide purification"}
+  - src: component:oligonucleotide_api
+    dst: component:filters_membranes
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Ultrafiltration and sterile filtration polish the final oligonucleotide API.", locator: "FDA, oligonucleotide purification"}
+  - src: product:sirna_therapeutic
+    dst: component:galnac_conjugate
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Givosiran is conjugated to a GalNAc ligand for hepatocyte uptake.", locator: "FDA label, Givlaari description"}
+  - src: component:galnac_conjugate
+    dst: material:galnac_ligand
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "The triantennary GalNAc ligand binds the asialoglycoprotein receptor.", locator: "FDA label, Givlaari mechanism"}
+  - src: product:sirna_therapeutic
+    dst: component:lipids_lnp
+    relation: uses_input
+    criticality: 0.8
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Patisiran siRNA is encapsulated in lipid nanoparticles for liver delivery.", locator: "FDA label, Onpattro composition"}
+  - src: product:sirna_therapeutic
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Sterile fill-finish at qualified sites is required for parenteral oligonucleotides.", locator: "FDA, sterile drug products"}

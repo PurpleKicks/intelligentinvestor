@@ -638,10 +638,33 @@ export async function loadSectorDashboard(sector: string) {
     current?.vertical === "healthcare"
       ? await get<OversubSummary>(`/api/oversubscription?sector=${encodeURIComponent(key)}`)
       : null;
-  return { meta, sectors, current, regime, opportunities, chains, review, oversubscription };
+  const deep =
+    current?.vertical === "healthcare"
+      ? await get<DeepResponse>("/api/graph/deep?limit=12&min_depth=3")
+      : null;
+  return { meta, sectors, current, regime, opportunities, chains, review, oversubscription, deep };
 }
 
 export type SectorDashboard = Awaited<ReturnType<typeof loadSectorDashboard>>;
+
+
+export type DeepNode = {
+  node_id: string;
+  node_type: string | null;
+  label: string | null;
+  anchor_count: number;
+  anchors: string[];
+  dependency_sum_x: number;
+  dependency_max_x: number;
+  best_chokepoint: number;
+  max_depth: number;
+};
+
+export type DeepResponse = { min_depth: number; nodes: DeepNode[] };
+
+export async function loadGraphDeep(limit = 12, minDepth = 3): Promise<DeepResponse> {
+  return get<DeepResponse>(`/api/graph/deep?limit=${limit}&min_depth=${minDepth}`);
+}
 
 export async function loadOversubscription(sector: string): Promise<OversubSummary> {
   return get<OversubSummary>(`/api/oversubscription?sector=${encodeURIComponent(sector)}`);

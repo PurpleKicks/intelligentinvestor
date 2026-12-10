@@ -55,6 +55,10 @@ nodes:
     type: company
     label: "BWX Technologies, Inc."
     properties: {ticker: "BWXT", archetype: "upstream_supplier", country: "US"}
+  - id: platform:pd1_checkpoint
+    type: platform
+    label: "PD-1 checkpoint blockade platform"
+    properties: {breakthrough_year: 2014, fda_event: "First PD-1 inhibitor approvals (pembrolizumab/nivolumab, 2014)", description: "Antibody blockade of PD-1 releases T-cell anti-tumor activity across indications"}
 edges:
   - src: anchor_demand:oncology_nsclc
     dst: indication:nsclc
@@ -134,3 +138,9 @@ edges:
     criticality: 0.1
     confidence: 0.4
     evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "No qualified substitute for enriched Yb-176 targets in Lu-177 production.", locator: "USGS, rare earths"}
+  - src: platform:pd1_checkpoint
+    dst: product:pembrolizumab
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-keytruda-advanced-melanoma", quote: "Keytruda (pembrolizumab) was approved for advanced melanoma in September 2014.", locator: "FDA press announcement, Keytruda approval"}

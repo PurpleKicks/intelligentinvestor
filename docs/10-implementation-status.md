@@ -273,6 +273,39 @@ cd frontend && npm run dev   # http://localhost:5678/results
 - Accepting a hypothesis edge publishes it immediately. Run `uv run ii graph compute --yes` to
   rescore the affected chains.
 
+
+## Phase 3b — breakthrough-first deep product graph (2026-12-10)
+
+```bash
+uv run ii graph seed all
+uv run ii graph compute --yes --depth 9
+uv run ii graph deep --limit 20 --min-depth 3
+curl localhost:8000/api/graph/deep?limit=12
+```
+
+- Diagnosis: the starter graph (4 siloed templates, ~10 nodes each, depth ~3) could not support
+  conclusions, and Phase 6 portfolio/backtest outputs on it are plumbing tests, not signal
+  (docs/06 §8 already labels them as such; treat the 100%-cash snapshot the same way).
+- Rebuild: one unified healthcare product graph. Subdomains are anchor views, not silos;
+  shared deep nodes (elastomer closures, single-use bags/film, borosilicate glass, protein A
+  resin → agarose → red algae, PVDF membranes, cell-culture media) exist once and accumulate
+  dependency across anchors. `material:resins` and `material:specialty_polymers` edges were
+  closed as superseded by canonical nodes.
+- Breakthroughs: 9 `platform` nodes with `unblocks` edges (mRNA-LNP, ADC conjugation, CAR-T,
+  AAV, siRNA/GalNAc, radioligand theranostics, GLP-1 class, PD-1, single-use bioprocessing),
+  each decomposed 4-6 levels into inputs. Templates: 5 new breakthrough files + deepened
+  GLP-1 (SPPS, fatty-acid linker, pen device), biologics (single-use depth), imaging
+  (NbTi wire, cryo compressor, PET/LYSO/cyclotron branch sharing lutetium with radiopharma),
+  oncology (PD-1 platform).
+- Analytics: `ii graph deep` cross-anchor totals (top: elastomer closures Σdep 5.61 over 6
+  anchors; single-use bags 8 anchors; multilayer film choke 35.1 at depth 7). Sector dashboard
+  shows the table; explorer colours platforms amber. 7 companies now pass the gate.
+- Migration `sql/011_breakthrough_platform.sql`; traversal treats `unblocks` as a backward hop
+  (tested). USGS extraction pass added geography evidence for ytterbium/silicon/glass inputs.
+- Next data work: deepen winners (ionizable lipids/IP, agarose supply, PVDF membrane makers,
+  elastomer/butyl rubber, borosilicate tube supply), second-level platforms (CRISPR editing,
+  continuous manufacturing, AI discovery compute), then attach companies to mature nodes.
+
 ## Phase 4 — sector IA, graph gate, risk-adjusted valuation (first cut, 2026-12-10)
 
 ```bash
@@ -355,8 +388,9 @@ uv run ii oversubscription --sector materials --ticker APD   # full rule breakdo
 Still open: LLM qualitative extraction (allocation/KOL/convenience), backlog/shortage proxies
 beyond node properties, expert review of 10 names.
 
-Current local state: 98 companies across 11 sectors; 94 Health Care; 5 graph-qualified
-(APD, LIN, MRK, GEHC, ICLR); 87/98 with a fair value; `uv run pytest -q -m "not network"` passes
+Current local state: 98 companies across 11 sectors; 94 Health Care; 7 graph-qualified
+(APD, BWXT, DGX, GEHC, ICLR, LIN, MRK); 87/98 with a fair value; unified product graph of
+331 nodes / 234 live edges across 9 anchors (Phase 3b below). `uv run pytest -q -m "not network"` passes
 116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch engaged;
 see Phase 6 below).
 
@@ -392,7 +426,8 @@ uv run ii portfolio report
 4. Add older SEC filing archives for a longer backtest window.
 5. Wire accepted review actions into an automatic rescore (today the reviewer must run
    `ii graph compute --yes`).
-6. Widen the graph-qualified pool: review SEC hypothesis edges (12+ positions exist; only
-   5 companies qualify) and add NVO/CTLT filings — this gates everything downstream.
+6. Deepen Phase 3b winners (ionizable lipids, agarose/red algae, PVDF, elastomers, borosilicate
+   tube supply) and second-level platforms (CRISPR, continuous manufacturing); only then attach
+   more companies and review SEC hypothesis edges — products before stocks (ADR-029).
 7. Persist weekly HMM regime history so backtests can use real probabilities historically.
 8. Phase 7: monitoring, watchlists, alerts and review cadence.

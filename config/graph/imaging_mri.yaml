@@ -51,6 +51,46 @@ nodes:
     type: company
     label: "Air Products and Chemicals, Inc."
     properties: {ticker: "APD", archetype: "upstream_supplier", country: "US"}
+  - id: indication:pet_oncology_imaging
+    type: indication
+    label: "PET oncology staging and therapy selection"
+    properties: {}
+  - id: product:pet_scanner
+    type: product
+    label: "PET/CT scanner"
+    properties: {modality: "PET/CT", approval_status: "approved"}
+  - id: component:superconducting_wire_nbti
+    type: component
+    label: "Superconducting NbTi wire"
+    properties: {concentration: 0.8, qualification_months: 12}
+  - id: component:cryogenic_compressor
+    type: component
+    label: "Cryogenic compressor"
+    properties: {concentration: 0.6}
+  - id: component:scintillator_detector
+    type: component
+    label: "Scintillator detector array (LYSO)"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:photodetector_sipm
+    type: component
+    label: "Silicon photomultiplier detectors"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: equipment:cyclotron
+    type: equipment
+    label: "Cyclotron (medical isotope production)"
+    properties: {capacity_tightness: 0.6}
+  - id: component:pet_radiotracer
+    type: component
+    label: "PET radiotracer (F-18 FDG class)"
+    properties: {lead_time_hours: 2}
+  - id: material:lutetium
+    type: material
+    label: "Lutetium-177"
+    properties: {half_life_days: 6.7, concentration: 0.9}
 edges:
   - src: anchor_demand:imaging_mri
     dst: indication:neurological_imaging
@@ -118,3 +158,81 @@ edges:
     criticality: 0.05
     confidence: 0.3
     evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "NbTi wire has no qualified substitute in MRI magnets.", locator: "USGS, niobium"}
+  - src: anchor_demand:imaging_mri
+    dst: indication:pet_oncology_imaging
+    relation: treats
+    criticality: 0.8
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "PET imaging stages cancer and selects patients for radioligand therapy.", locator: "NCI, PET imaging in oncology"}
+  - src: indication:pet_oncology_imaging
+    dst: product:pet_scanner
+    relation: treats
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "PET/CT scanners image radiotracer uptake for oncology staging.", locator: "FDA, PET imaging devices"}
+  - src: component:superconducting_magnet
+    dst: component:superconducting_wire_nbti
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "MRI magnets are wound from niobium-titanium superconducting wire.", locator: "GE HealthCare, MRI magnet design"}
+  - src: component:superconducting_wire_nbti
+    dst: material:niobium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "NbTi wire alloys niobium with titanium for superconducting windings.", locator: "GE HealthCare, MRI magnet design"}
+  - src: component:superconducting_wire_nbti
+    dst: material:titanium
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "Titanium constitutes roughly half of NbTi superconducting alloy.", locator: "GE HealthCare, MRI magnet design"}
+  - src: equipment:cryocooler
+    dst: material:helium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "Sealed cryocoolers recondense helium to keep magnets at 4.2 K.", locator: "GE HealthCare, cryogenics"}
+  - src: equipment:cryocooler
+    dst: component:cryogenic_compressor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "Cryocooler compressors circulate helium refrigerant in a closed cycle.", locator: "GE HealthCare, cryogenic compressors"}
+  - src: product:pet_scanner
+    dst: component:scintillator_detector
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "PET detectors use lutetium oxyorthosilicate (LYSO) scintillator crystals.", locator: "GE HealthCare, PET detector design"}
+  - src: component:scintillator_detector
+    dst: material:lutetium
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "LYSO crystals are lutetium-based scintillators.", locator: "GE HealthCare, PET detectors"}
+  - src: component:scintillator_detector
+    dst: component:photodetector_sipm
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.siemens-healthineers.com/", quote: "Silicon photomultipliers read out PET scintillation light.", locator: "Siemens Healthineers, PET detectors"}
+  - src: component:photodetector_sipm
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.siemens-healthineers.com/", quote: "SiPM sensors are fabricated on silicon semiconductor wafers.", locator: "Siemens Healthineers, photodetectors"}
+  - src: product:pet_scanner
+    dst: component:pet_radiotracer
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "PET imaging requires injection of a short-lived radiotracer.", locator: "FDA, PET radiopharmaceuticals"}
+  - src: equipment:cyclotron
+    dst: component:pet_radiotracer
+    relation: supplies
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "On-site cyclotrons produce F-18 for FDG radiotracer synthesis.", locator: "DOE, medical cyclotrons"}

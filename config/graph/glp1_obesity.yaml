@@ -55,6 +55,50 @@ nodes:
     type: company
     label: "Catalent, Inc."
     properties: {ticker: "CTLT", archetype: "cdmo", country: "US"}
+  - id: platform:glp1_class
+    type: platform
+    label: "GLP-1 incretin platform"
+    properties: {breakthrough_year: 2017, fda_event: "Semaglutide approved for diabetes (2017), obesity (Wegovy 2021); dual GIP/GLP-1 tirzepatide (2022/2023)", description: "Incretin peptides engineered for weekly dosing; class expanded into obesity and cardiometabolic outcomes"}
+  - id: equipment:peptide_synthesizer
+    type: equipment
+    label: "Peptide synthesizer (SPPS plant)"
+    properties: {capacity_tightness: 0.7}
+  - id: component:spps_resin
+    type: component
+    label: "Solid-phase peptide synthesis resin"
+    properties: {concentration: 0.6, qualification_months: 6}
+  - id: component:fatty_acid_linker
+    type: component
+    label: "Fatty-acid linker (albumin binding)"
+    properties: {concentration: 0.6}
+  - id: component:pen_auto_injector
+    type: component
+    label: "Pen auto-injector device"
+    properties: {qualification_months: 12}
+  - id: component:pen_cartridge
+    type: component
+    label: "Pen cartridge (glass)"
+    properties: {qualification_months: 12}
+  - id: component:elastomer_closures
+    type: component
+    label: "Elastomer stoppers and closures"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:pen_spring_mechanism
+    type: component
+    label: "Pen spring/dose mechanism"
+    properties: {}
+  - id: component:injection_needle
+    type: component
+    label: "Injection needle (29-32G)"
+    properties: {}
+  - id: material:stainless_steel
+    type: material
+    label: "Stainless steel 316L (pharma grade)"
+    properties: {concentration: 0.5}
+  - id: material:borosilicate_glass
+    type: material
+    label: "Borosilicate glass"
+    properties: {concentration: 0.5}
 edges:
   - src: anchor_demand:glp1_obesity
     dst: indication:obesity
@@ -134,3 +178,81 @@ edges:
     criticality: 0.2
     confidence: 0.5
     evidence: {source_type: hand_authored, source_url: "https://www.fda.gov", quote: "Alternative peptide synthesis routes exist but require revalidation.", locator: "FDA, chemistry manufacturing controls"}
+  - src: platform:glp1_class
+    dst: product:semaglutide
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Wegovy (semaglutide) was approved for chronic weight management in 2021.", locator: "FDA label, Wegovy approval"}
+  - src: platform:glp1_class
+    dst: product:tirzepatide
+    relation: unblocks
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Zepbound (tirzepatide) was approved for chronic weight management in 2023.", locator: "FDA label, Zepbound approval"}
+  - src: component:peptide_api
+    dst: component:spps_resin
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Therapeutic peptides are assembled by solid-phase synthesis on resin supports.", locator: "FDA, peptide manufacture"}
+  - src: component:peptide_api
+    dst: component:fatty_acid_linker
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Semaglutide carries a fatty-acid chain that enables weekly dosing.", locator: "FDA label, Ozempic chemistry"}
+  - src: component:peptide_api
+    dst: equipment:peptide_synthesizer
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "SPPS plants cycle coupling and deprotection steps at scale.", locator: "FDA, peptide manufacture"}
+  - src: service:fill_finish_device
+    dst: component:pen_auto_injector
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Wegovy is supplied in a single-dose pen injector.", locator: "FDA label, Wegovy presentation"}
+  - src: component:pen_auto_injector
+    dst: component:pen_cartridge
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.lilly.com", quote: "Pen devices deliver drug from an internal glass cartridge.", locator: "Lilly, pen device presentation"}
+  - src: component:pen_auto_injector
+    dst: component:elastomer_closures
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Cartridges are sealed with elastomer septa and plungers.", locator: "FDA, container closure systems"}
+  - src: component:pen_auto_injector
+    dst: component:pen_spring_mechanism
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.lilly.com", quote: "Spring-driven mechanisms meter and deliver each dose.", locator: "Lilly, pen device presentation"}
+  - src: component:pen_auto_injector
+    dst: component:injection_needle
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pens are used with single-use needles for subcutaneous injection.", locator: "FDA label, Wegovy instructions"}
+  - src: component:pen_cartridge
+    dst: material:borosilicate_glass
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Type I borosilicate glass is the standard primary container for injectables.", locator: "FDA, container closure systems"}
+  - src: component:pen_spring_mechanism
+    dst: material:stainless_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Device springs and mechanisms use medical-grade stainless steel.", locator: "FDA, device materials"}
+  - src: component:injection_needle
+    dst: material:stainless_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Hypodermic needles are cannulae of stainless steel tubing.", locator: "FDA, needle materials"}

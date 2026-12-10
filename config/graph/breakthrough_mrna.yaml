@@ -1,0 +1,288 @@
+chain:
+  anchor: anchor_demand:mrna_therapeutics
+  version: "1.0.0"
+  description: "Breakthrough-first mRNA-LNP chain: platform unblocks vaccines and personalized therapies, decomposed to lipids, enzymes, mixing, cold chain and packaging."
+nodes:
+  - id: anchor_demand:mrna_therapeutics
+    type: anchor_demand
+    label: "US mRNA therapeutics market"
+    properties: {tam_usd_b: 30, growth_pct: 20}
+  - id: indication:viral_vaccines
+    type: indication
+    label: "Viral vaccines (respiratory)"
+    properties: {seasonal: true}
+  - id: indication:solid_tumors
+    type: indication
+    label: "Solid tumors (personalized vaccines)"
+    properties: {personalized: true}
+  - id: product:mrna_vaccine
+    type: product
+    label: "mRNA vaccines (Comirnaty/Spikevax-class)"
+    properties: {modality: "mRNA-LNP", approval_status: "approved"}
+  - id: product:personalized_neoantigen_vaccine
+    type: product
+    label: "Personalized neoantigen vaccines"
+    properties: {modality: "mRNA-LNP", approval_status: "clinical"}
+  - id: platform:mrna_lnp
+    type: platform
+    label: "mRNA-LNP platform"
+    properties: {breakthrough_year: 2020, fda_event: "First mRNA vaccine approvals (Comirnaty, Aug 2021; EUA Dec 2020)", description: "IVT mRNA in lipid nanoparticles; drug substance redesigned by sequence"}
+  - id: component:mrna_drug_substance
+    type: component
+    label: "mRNA drug substance (in-vitro transcription)"
+    properties: {lead_time_weeks: 12}
+  - id: component:plasmid_dna_template
+    type: component
+    label: "Plasmid DNA template"
+    properties: {qualification_months: 6}
+  - id: component:nucleotides_ntp
+    type: component
+    label: "Nucleotides (NTPs incl. modified)"
+    properties: {concentration: 0.6}
+  - id: component:enzymes_ivt
+    type: component
+    label: "IVT enzymes (T7 polymerase, capping enzymes)"
+    properties: {concentration: 0.7, qualification_months: 6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: equipment:lnp_microfluidic_mixer
+    type: equipment
+    label: "LNP microfluidic mixer"
+    properties: {capacity_tightness: 0.6}
+  - id: component:microfluidic_chip
+    type: component
+    label: "Microfluidic mixing chip/cartridge"
+    properties: {concentration: 0.6, qualification_months: 9}
+  - id: material:borosilicate_glass
+    type: material
+    label: "Borosilicate glass"
+    properties: {concentration: 0.5}
+  - id: component:lipids_lnp
+    type: component
+    label: "LNP lipid mixture"
+    properties: {criticality: 1.0}
+  - id: component:ionizable_lipid
+    type: component
+    label: "Ionizable cationic lipid"
+    properties: {concentration: 0.7, substitutability: 0.4, qualification_months: 12}
+  - id: material:cholesterol
+    type: material
+    label: "Cholesterol (pharma grade)"
+    properties: {concentration: 0.5}
+  - id: component:phospholipid_dspc
+    type: component
+    label: "DSPC phospholipid"
+    properties: {concentration: 0.6}
+  - id: component:peg_lipid
+    type: component
+    label: "PEG-lipid conjugate"
+    properties: {concentration: 0.7}
+  - id: component:filters_membranes
+    type: component
+    label: "Filters and membranes (sterile filtration)"
+    properties: {concentration: 0.7}
+  - id: material:pvdf_membrane
+    type: material
+    label: "PVDF filtration membranes"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+  - id: component:glass_vials_syringes
+    type: component
+    label: "Glass vials and prefilled syringes"
+    properties: {qualification_months: 12}
+  - id: component:elastomer_closures
+    type: component
+    label: "Elastomer stoppers and closures"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: service:ultracold_chain
+    type: service
+    label: "Ultra-cold chain distribution (-60 to -90 C)"
+    properties: {capacity_tightness: 0.6}
+  - id: equipment:ultra_low_temperature_freezer
+    type: equipment
+    label: "Ultra-low temperature freezer"
+    properties: {}
+  - id: component:cryogenic_compressor
+    type: component
+    label: "Cryogenic compressor"
+    properties: {concentration: 0.6}
+edges:
+  - src: anchor_demand:mrna_therapeutics
+    dst: indication:viral_vaccines
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-covid-19-vaccine", quote: "FDA approved the first COVID-19 vaccine, Comirnaty, in August 2021.", locator: "FDA press announcement, Comirnaty approval"}
+  - src: anchor_demand:mrna_therapeutics
+    dst: indication:solid_tumors
+    relation: treats
+    criticality: 0.8
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Personalized neoantigen vaccines are in clinical trials for solid tumors.", locator: "NCI, neoantigen vaccines"}
+  - src: indication:viral_vaccines
+    dst: product:mrna_vaccine
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "Comirnaty is indicated for prevention of COVID-19 caused by SARS-CoV-2.", locator: "FDA, Comirnaty product page"}
+  - src: indication:solid_tumors
+    dst: product:personalized_neoantigen_vaccine
+    relation: treats
+    criticality: 0.8
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Neoantigen vaccines are manufactured per patient from tumor sequencing.", locator: "NCI, personalized cancer vaccines"}
+  - src: platform:mrna_lnp
+    dst: product:mrna_vaccine
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-covid-19-vaccine", quote: "The first mRNA-LNP vaccine approval proved the platform at population scale.", locator: "FDA, Comirnaty approval history"}
+  - src: platform:mrna_lnp
+    dst: product:personalized_neoantigen_vaccine
+    relation: unblocks
+    criticality: 0.8
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "The same LNP platform enables rapid per-patient vaccine manufacture.", locator: "NCI, mRNA cancer vaccines"}
+  - src: product:mrna_vaccine
+    dst: component:mrna_drug_substance
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "Comirnaty drug substance is mRNA produced by in-vitro transcription.", locator: "FDA label, Comirnaty description"}
+  - src: product:personalized_neoantigen_vaccine
+    dst: component:mrna_drug_substance
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "Personalized vaccines use the same IVT mRNA drug-substance process.", locator: "NCI, neoantigen vaccine manufacture"}
+  - src: component:mrna_drug_substance
+    dst: component:plasmid_dna_template
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.biontech.com/", quote: "mRNA is transcribed in vitro from a plasmid DNA template.", locator: "BioNTech, mRNA production overview"}
+  - src: component:mrna_drug_substance
+    dst: component:nucleotides_ntp
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.modernatx.com/", quote: "IVT consumes nucleotide triphosphates including modified nucleotides.", locator: "Moderna, mRNA platform"}
+  - src: component:mrna_drug_substance
+    dst: component:enzymes_ivt
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.modernatx.com/", quote: "T7 RNA polymerase and capping enzymes drive the IVT reaction.", locator: "Moderna, mRNA platform"}
+  - src: component:plasmid_dna_template
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Plasmid templates are produced by bacterial fermentation at scale.", locator: "FDA, plasmid production for mRNA"}
+  - src: platform:mrna_lnp
+    dst: component:lipids_lnp
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "The LNP is composed of ionizable lipid, phospholipid, cholesterol and PEG-lipid.", locator: "FDA label, Comirnaty composition"}
+  - src: component:lipids_lnp
+    dst: component:ionizable_lipid
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "ALC-0315 is the ionizable lipid in Comirnaty nanoparticles.", locator: "FDA label, Comirnaty composition"}
+  - src: component:lipids_lnp
+    dst: material:cholesterol
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "Cholesterol is a structural LNP component in Comirnaty.", locator: "FDA label, Comirnaty composition"}
+  - src: component:lipids_lnp
+    dst: component:phospholipid_dspc
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "DSPC is a phospholipid component of Comirnaty LNPs.", locator: "FDA label, Comirnaty composition"}
+  - src: component:lipids_lnp
+    dst: component:peg_lipid
+    relation: uses_input
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "ALC-0159 PEG-lipid stabilizes Comirnaty nanoparticles.", locator: "FDA label, Comirnaty composition"}
+  - src: product:mrna_vaccine
+    dst: equipment:lnp_microfluidic_mixer
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.biontech.com/", quote: "LNPs are formed by microfluidic mixing of lipid and mRNA streams.", locator: "BioNTech, LNP formulation process"}
+  - src: equipment:lnp_microfluidic_mixer
+    dst: component:microfluidic_chip
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.biontech.com/", quote: "Staggered-herringbone microfluidic cartridges control nanoparticle size.", locator: "BioNTech, microfluidic formulation"}
+  - src: component:microfluidic_chip
+    dst: material:borosilicate_glass
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.precigenics.com/", quote: "Microfluidic chips for GMP LNP production are machined from glass blocks.", locator: "Precision NanoSystems, NanoAssemblr cartridges"}
+  - src: product:mrna_vaccine
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Sterile fill-finish in qualified facilities is required for vaccines.", locator: "FDA, sterile drug products guidance"}
+  - src: service:cdmo_fill_finish
+    dst: component:glass_vials_syringes
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Vaccines are filled into glass vials with elastomer closures.", locator: "FDA, Comirnaty presentation"}
+  - src: component:glass_vials_syringes
+    dst: material:borosilicate_glass
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Type I borosilicate glass is the standard primary container for injectables.", locator: "FDA, container closure systems"}
+  - src: component:glass_vials_syringes
+    dst: component:elastomer_closures
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Vials are sealed with coated elastomer stoppers.", locator: "FDA label, Comirnaty presentation"}
+  - src: service:cdmo_fill_finish
+    dst: component:filters_membranes
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Sterilizing-grade 0.22 micron filtration is required before aseptic filling.", locator: "FDA, sterile processing guidance"}
+  - src: component:filters_membranes
+    dst: material:pvdf_membrane
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.merckmillipore.com/", quote: "PVDF membranes are widely used for sterilizing-grade filtration.", locator: "Merck Millipore, sterilizing filters"}
+  - src: product:mrna_vaccine
+    dst: service:ultracold_chain
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/vaccines-blood-biologics/vaccines/comirnaty", quote: "Comirnaty must be stored at -90 to -60 degrees C before use.", locator: "FDA label, Comirnaty storage"}
+  - src: service:ultracold_chain
+    dst: equipment:ultra_low_temperature_freezer
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Ultra-low freezers maintain -80 C storage for mRNA products.", locator: "Thermo Fisher, ULT freezers"}
+  - src: equipment:ultra_low_temperature_freezer
+    dst: component:cryogenic_compressor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Cascade refrigeration compressors enable -80 C operation.", locator: "Thermo Fisher, ULT freezer design"}

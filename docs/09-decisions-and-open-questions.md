@@ -30,6 +30,9 @@
 | ADR-024 | **Percent units are explicit** | `share_pct` is 0–100; `criticality`/scores are 0–1. Mixed units produced a 9,327% display bug | never |
 | ADR-025 | **Watchlists/monitoring deferred to Phase 7** | Phase 4 is IA, graph integrity and valuation; alerts need a stable data refresh first | when Phase 7 starts |
 | ADR-026 | **No formula silently guesses** | missing valuation inputs skip a method and keep the reason; clinical-stage names show cash/runway instead of a fake multiple | never |
+| ADR-027 | **Breakthrough-first graph** | platform approvals (mRNA-LNP, ADC, CAR-T, AAV, GalNAc, radioligand) unblock downstream product families; map platforms and their input subtrees before mapping companies | when a second sector's breakthrough taxonomy is defined |
+| ADR-028 | **One unified graph, anchors as views** | subdomain silos hide shared deep dependencies (closures, films, resins, glass) that accumulate across therapies | never |
+| ADR-029 | **Products before stocks** | starter company data produced no meaningful conclusions; decompose products/supply chains first, attach companies to mature nodes later. Portfolio/backtest outputs are plumbing tests until then | when the product graph reaches depth >= 6 on core anchors |
 
 ## 2. Assumptions
 

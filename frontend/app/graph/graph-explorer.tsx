@@ -34,6 +34,10 @@ const COLORS: Record<string, { fill: string; stroke: string; ink: string }> = {
   geography: { fill: "#fefce8", stroke: "#a16207", ink: "#713f12" },
   regulation: { fill: "#faf5ff", stroke: "#7e22ce", ink: "#581c87" },
   channel: { fill: "#f0f9ff", stroke: "#0369a1", ink: "#0c4a6e" },
+  platform: { fill: "#fef3c7", stroke: "#b45309", ink: "#78350f" },
+  equipment: { fill: "#ecfeff", stroke: "#0e7490", ink: "#155e75" },
+  service: { fill: "#f5f3ff", stroke: "#6d28d9", ink: "#4c1d95" },
+  indication: { fill: "#fff1f2", stroke: "#be123c", ink: "#881337" },
 };
 
 function colors(type: string) {
@@ -421,9 +425,12 @@ export default function GraphExplorer({
             <span className="ii-graphLegendItem">
               {[
                 "anchor_demand",
+                "platform",
                 "product",
                 "component",
                 "material",
+                "equipment",
+                "service",
                 ...(view === "full" ? ["company", "geography"] : []),
               ].map((type) => (
                 <span key={type} className="ii-graphLegendItem">

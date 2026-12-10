@@ -1,0 +1,158 @@
+chain:
+  anchor: anchor_demand:radiopharma
+  version: "1.0.0"
+  description: "Breakthrough-first radioligand chain: theranostics approval unblocks targeted radiopharmaceuticals, decomposed to isotope production, chelator chemistry, hot cells and decay-clock logistics."
+nodes:
+  - id: anchor_demand:radiopharma
+    type: anchor_demand
+    label: "US radiopharmaceutical therapy market"
+    properties: {tam_usd_b: 12, growth_pct: 25}
+  - id: indication:psma_prostate_cancer
+    type: indication
+    label: "PSMA-positive prostate cancer"
+    properties: {}
+  - id: product:lu177
+    type: product
+    label: "Lu-177 vipivotide tetraxetan (Pluvicto)"
+    properties: {modality: "radiopharmaceutical", route: "IV infusion", approval_status: "approved", manufacturer: "Novartis"}
+  - id: platform:radioligand_theranostics
+    type: platform
+    label: "Radioligand theranostics platform"
+    properties: {breakthrough_year: 2022, fda_event: "First PSMA radioligand approval (Pluvicto/Lu-177 vipivotide tetraxetan, Mar 2022)", description: "Paired diagnostic imaging and therapeutic isotope delivery on one targeting ligand"}
+  - id: component:radioligand_drug_substance
+    type: component
+    label: "Radioligand drug substance (radiolabeled)"
+    properties: {criticality: 1.0, lead_time_hours: 72}
+  - id: component:chelator_ligand_complex
+    type: component
+    label: "Chelator-ligand complex (unlabeled precursor)"
+    properties: {qualification_months: 12}
+  - id: component:chelator_dota
+    type: component
+    label: "DOTA chelator"
+    properties: {concentration: 0.6}
+  - id: component:peptide_api
+    type: component
+    label: "Peptide drug substance (API)"
+    properties: {criticality: 1.0, lead_time_weeks: 40}
+  - id: material:lutetium
+    type: material
+    label: "Lutetium-177"
+    properties: {half_life_days: 6.7, concentration: 0.9}
+  - id: material:yb176
+    type: material
+    label: "Yb-176 enriched target material"
+    properties: {concentration: 0.95, qualification_months: 18, country: "Russia/China"}
+  - id: material:ytterbium
+    type: material
+    label: "Ytterbium (rare earth)"
+    properties: {concentration: 0.7, substitutability: 0.3}
+  - id: equipment:reactor_irradiation
+    type: equipment
+    label: "Nuclear reactor irradiation (HFIR, HFR, BR2)"
+    properties: {capacity_tightness: 0.9, qualified_reactors: 4}
+  - id: equipment:cyclotron
+    type: equipment
+    label: "Cyclotron (medical isotope production)"
+    properties: {capacity_tightness: 0.6}
+  - id: service:radiopharmacy_logistics
+    type: service
+    label: "Radiopharmacy production and decay-clock logistics"
+    properties: {lead_time_hours: 72}
+  - id: equipment:hot_cell_shielding
+    type: equipment
+    label: "Shielded hot cells and synthesis modules"
+    properties: {capacity_tightness: 0.6}
+  - id: equipment:dose_calibrator
+    type: equipment
+    label: "Dose calibrator"
+    properties: {}
+  - id: service:labeling_processing
+    type: service
+    label: "Radiopharmaceutical labeling and processing"
+    properties: {}
+edges:
+  - src: anchor_demand:radiopharma
+    dst: indication:psma_prostate_cancer
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto is indicated for PSMA-positive metastatic castration-resistant prostate cancer.", locator: "FDA label, Pluvicto"}
+  - src: indication:psma_prostate_cancer
+    dst: product:lu177
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto delivers lutetium Lu-177 radiation to PSMA-expressing tumor cells.", locator: "FDA label, Pluvicto mechanism"}
+  - src: platform:radioligand_theranostics
+    dst: product:lu177
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-novel-radioligand-therapy-metastatic-castration-resistant-prostate", quote: "Pluvicto (2022) was the first PSMA-targeted radioligand therapy approved in the US.", locator: "FDA press announcement, Pluvicto approval"}
+  - src: product:lu177
+    dst: component:radioligand_drug_substance
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Pluvicto is lutetium Lu-177 vipivotide tetraxetan, a radioligand-PSMA conjugate.", locator: "FDA label, Pluvicto description"}
+  - src: component:radioligand_drug_substance
+    dst: component:chelator_ligand_complex
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "The ligand chelates Lu-177 through a DOTA chelator moiety.", locator: "FDA label, Pluvicto description"}
+  - src: component:chelator_ligand_complex
+    dst: component:chelator_dota
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Vipivotide tetraxetan contains a DOTA chelator that binds lutetium-177.", locator: "FDA label, Pluvicto chemistry"}
+  - src: component:chelator_ligand_complex
+    dst: component:peptide_api
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "The PSMA-binding moiety is a peptide-like targeting ligand.", locator: "FDA label, Pluvicto description"}
+  - src: component:radioligand_drug_substance
+    dst: material:lutetium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Each dose contains lutetium Lu-177 (half-life 6.7 days) chelated to the ligand.", locator: "FDA label, Pluvicto composition"}
+  - src: material:yb176
+    dst: material:ytterbium
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Yb-176 targets are enriched from natural ytterbium before irradiation.", locator: "DOE, Lu-177 target production"}
+  - src: product:lu177
+    dst: service:radiopharmacy_logistics
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Doses are prepared and shipped against the 6.7-day Lu-177 half-life.", locator: "FDA label, Pluvicto handling"}
+  - src: service:radiopharmacy_logistics
+    dst: equipment:hot_cell_shielding
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Radiolabeling is performed in shielded hot cells with remote synthesis modules.", locator: "FDA, radiopharmaceutical production"}
+  - src: service:radiopharmacy_logistics
+    dst: equipment:dose_calibrator
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Patient doses are assayed in a calibrated dose calibrator before administration.", locator: "FDA label, Pluvicto administration"}
+  - src: product:lu177
+    dst: service:labeling_processing
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Radiolabeling of the precursor with Lu-177 completes the drug substance.", locator: "FDA label, Pluvicto preparation"}
+  - src: equipment:cyclotron
+    dst: component:radioligand_drug_substance
+    relation: substitutes
+    criticality: 0.3
+    confidence: 0.7
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cyclotrons produce complementary medical isotopes (F-18, Ac-225 routes) alongside reactor Lu-177.", locator: "DOE, medical isotope production"}

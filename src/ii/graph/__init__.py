@@ -34,6 +34,7 @@ NODE_TYPES = (
     "regulation",
     "trial",
     "patent",
+    "platform",
 )
 
 RELATIONS = (
@@ -54,6 +55,7 @@ RELATIONS = (
     "substitutes",
     "competes_with",
     "depends_on",
+    "unblocks",
 )
 
 STATUSES = ("published", "hypothesis")
@@ -80,6 +82,9 @@ BACKWARD_RELATIONS = frozenset(
         "operates_facility",
         "develops",
         "patents",
+        # platform --unblocks--> product: walking upstream from the enabled
+        # product reaches the breakthrough platform, then its own inputs.
+        "unblocks",
     }
 )
 TRAVERSAL_RELATIONS = FORWARD_RELATIONS | BACKWARD_RELATIONS

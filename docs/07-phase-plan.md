@@ -132,6 +132,18 @@ Acceptance tests:
 Exit gate: an analyst can answer "what does this company depend on, and what would break it?"
 from the graph alone.
 
+**Phase 3b status (2026-12-10):** rebuilt breakthrough-first. The four starter templates were
+~10 nodes at depth 3 in silos; the graph is now one unified product graph (331 active nodes,
+234 live edges, 9 platforms, 9 anchors, depth 5-7) seeded from nine templates in
+`config/graph/`. New: `platform` node type + `unblocks` relation (migration 011), five
+breakthrough templates (mRNA, ADC, cell/gene, radiopharma, oligonucleotide), deepened
+GLP-1/biologics/imaging/oncology templates with canonical shared nodes, `ii graph deep`
+cross-anchor aggregation, and platform support in the API dependency view and explorer.
+Deepest shared dependencies today: elastomer closures (6 anchors), single-use bags (8),
+borosilicate glass (6), multilayer film at depth 7. Company attachment is deliberately
+staged after product decomposition (ADR-029); 7 companies currently pass the graph gate.
+
+
 ---
 
 ## Phase 4 — Sector IA, graph integrity and risk-adjusted valuation

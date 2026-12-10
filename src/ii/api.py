@@ -21,6 +21,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__, db, fundamentals, peers, sectors, valuation
+from .graph import deep as graph_deep
 from .graph import landscape as graph_landscape
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
@@ -493,6 +494,14 @@ def chain(
             if edge["src_node_id"] in visible and edge["dst_node_id"] in visible
         ]
         return {"summary": summary, "nodes": nodes, "edges": edges, "view": view}
+
+
+@app.get("/api/graph/deep")
+def graph_deep_nodes(limit: int = Query(25, ge=1, le=200), min_depth: int = Query(3, ge=0, le=12)) -> dict[str, Any]:
+    """Deepest shared dependencies across all anchors in the unified graph."""
+    with _connection() as conn:
+        nodes = graph_deep.deep_dependencies(conn, limit=limit, min_depth=min_depth)
+    return jsonable_encoder({"min_depth": min_depth, "nodes": nodes})
 
 
 @app.get("/api/nodes/{node_id}")

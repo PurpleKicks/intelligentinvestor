@@ -669,7 +669,7 @@ function OversubscriptionTable({ data }: { data: OversubSummary }) {
 }
 
 function DashboardView({ data }: { data: SectorDashboard }) {
-  const { meta, current, regime, opportunities, chains, review, oversubscription } = data;
+  const { meta, current, regime, opportunities, chains, review, oversubscription, deep } = data;
   const counts = meta.counts;
   const companies = [...opportunities.qualified, ...opportunities.unmapped];
   const analysed = companies.filter((company) => company.valuation?.fair_mid).length;
@@ -1018,6 +1018,60 @@ function DashboardView({ data }: { data: SectorDashboard }) {
                   </div>
                 )}
               </div>
+
+              {deep && deep.nodes.length > 0 && (
+                <div className={styles.card} style={{ marginTop: 16 }}>
+                  <div className={styles.cardHead}>
+                    <div>
+                      <h3>Deepest shared dependencies</h3>
+                      <span className={styles.monoMuted}>
+                        one unified graph: nodes at depth ≥ {deep.min_depth} accumulating
+                        dependency across every anchor that flows through them
+                      </span>
+                    </div>
+                    <Link className={styles.link} href="/graph">
+                      open graph →
+                    </Link>
+                  </div>
+                  <div className={styles.tableWrap} style={{ border: 0 }}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Node</th>
+                          <th>Type</th>
+                          <th className={styles.num}>Anchors</th>
+                          <th className={styles.num}>Σ dependency</th>
+                          <th className={styles.num}>Best chokepoint</th>
+                          <th className={styles.num}>Max depth</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {deep.nodes.map((node) => (
+                          <tr key={node.node_id}>
+                            <td className={styles.companyName}>
+                              {node.label ?? node.node_id}
+                              <div className={styles.monoMuted}>{node.node_id}</div>
+                            </td>
+                            <td>
+                              <span className={styles.tag}>{title(node.node_type ?? "")}</span>
+                            </td>
+                            <td className={styles.num}>{node.anchor_count}</td>
+                            <td className={styles.num}>{number(node.dependency_sum_x, 2)}</td>
+                            <td className={styles.num}>{number(node.best_chokepoint, 1)}</td>
+                            <td className={styles.num}>{node.max_depth}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className={styles.note}>
+                    Breakthrough platforms (amber in the graph explorer) are first-class nodes:
+                    mRNA-LNP, ADC conjugation, CAR-T, AAV, GalNAc-siRNA, radioligand theranostics,
+                    GLP-1 and single-use bioprocessing each <em>unblock</em> downstream products,
+                    whose own inputs then stack beneath them.
+                  </p>
+                </div>
+              )}
             </>
           ) : (
             <div className={`${styles.card} ${styles.empty}`}>

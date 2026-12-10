@@ -170,3 +170,68 @@ def test_evidence_id_is_deterministic() -> None:
         locator="test",
     )
     assert ev.evidence_id == "a->b:uses_input"
+
+
+# ---------------------------------------------------------------- breakthrough platforms (Phase 3b)
+
+
+def test_unblocks_is_a_backward_upstream_hop() -> None:
+    assert T._direction("unblocks") == "backward"
+    unblocks = _edge(7, "platform:mrna_lnp", "product:mrna_vaccine", "unblocks")
+    # Walking upstream from the enabled product reaches the platform.
+    assert T._hop(unblocks, "backward") == ("product:mrna_vaccine", "platform:mrna_lnp")
+
+
+def test_path_weights_flow_through_platform_to_its_inputs() -> None:
+    edges = [
+        (_edge(1, "anchor", "product:vaccine", "treats", 1.0), 1),
+        (_edge(2, "platform:mrna_lnp", "product:vaccine", "unblocks", 1.0), 2),
+        (_edge(3, "platform:mrna_lnp", "component:lipid", "uses_input", 0.9), 3),
+    ]
+    trav = _traversal(
+        {"anchor": 0, "product:vaccine": 1, "platform:mrna_lnp": 2, "component:lipid": 3},
+        edges,
+        {1: "forward", 2: "backward", 3: "forward"},
+    )
+    dep = T.path_weights(trav)
+    assert dep["platform:mrna_lnp"]["dependency_max"] == pytest.approx(1.0)
+    assert dep["component:lipid"]["dependency_max"] == pytest.approx(0.9)
+
+
+def test_deep_aggregate_sums_dependency_across_anchors() -> None:
+    from ii.graph.deep import aggregate
+
+    rows = [
+        {"node_id": "material:film", "node_type": "material", "label": "Film",
+         "anchor_node": "a1", "chokepoint_score": 30.0, "dependency_max": 0.7, "depth": 6},
+        {"node_id": "material:film", "node_type": "material", "label": "Film",
+         "anchor_node": "a2", "chokepoint_score": 35.0, "dependency_max": 0.6, "depth": 7},
+        {"node_id": "material:helium", "node_type": "material", "label": "Helium",
+         "anchor_node": "a1", "chokepoint_score": 42.0, "dependency_max": 0.9, "depth": 3},
+    ]
+    out = aggregate(rows)
+    assert out[0]["node_id"] == "material:film"  # cross-anchor sum wins on depth sharing
+    assert out[0]["anchor_count"] == 2
+    assert out[0]["dependency_sum_x"] == pytest.approx(1.3)
+    assert out[0]["best_chokepoint"] == 35.0
+    assert out[0]["max_depth"] == 7
+
+
+@pytest.mark.db
+def test_deep_dependencies_surface_shared_packaging_nodes() -> None:
+    from ii import db
+    from ii.graph.deep import deep_dependencies
+
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        rows = deep_dependencies(conn, limit=25, min_depth=3)
+    finally:
+        conn.close()
+    assert rows, "expected the unified graph to have deep shared dependencies"
+    ids = {r["node_id"] for r in rows}
+    # Packaging/single-use nodes are reached by many anchors at depth.
+    assert ids & {"component:elastomer_closures", "material:single_use_bags", "material:borosilicate_glass"}
+    assert all(r["max_depth"] >= 3 for r in rows)

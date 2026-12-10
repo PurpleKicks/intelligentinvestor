@@ -1,0 +1,252 @@
+chain:
+  anchor: anchor_demand:cell_gene_therapy
+  version: "1.0.0"
+  description: "Breakthrough-first cell and gene therapy chain: CAR-T and AAV approvals as platform events, decomposed to vectors, producer cells, cryo logistics and analytics inputs."
+nodes:
+  - id: anchor_demand:cell_gene_therapy
+    type: anchor_demand
+    label: "US cell and gene therapy market"
+    properties: {tam_usd_b: 20, growth_pct: 25}
+  - id: indication:hematologic_malignancies
+    type: indication
+    label: "B-cell hematologic malignancies"
+    properties: {}
+  - id: indication:rare_genetic_disease
+    type: indication
+    label: "Rare genetic diseases"
+    properties: {}
+  - id: product:car_t_therapy
+    type: product
+    label: "CAR-T cell therapy (Kymriah/Yescarta-class)"
+    properties: {modality: "autologous cell therapy", approval_status: "approved"}
+  - id: product:aav_gene_therapy
+    type: product
+    label: "AAV gene therapy (Luxturna/Zolgensma-class)"
+    properties: {modality: "in-vivo gene therapy", approval_status: "approved"}
+  - id: platform:car_t_autologous
+    type: platform
+    label: "Autologous CAR-T platform"
+    properties: {breakthrough_year: 2017, fda_event: "First CAR-T approval (Kymriah/tisagenlecleucel, Aug 2017)", description: "Patient T cells engineered ex vivo with a chimeric antigen receptor, returned as a living drug"}
+  - id: platform:aav_gene_therapy
+    type: platform
+    label: "AAV gene therapy platform"
+    properties: {breakthrough_year: 2017, fda_event: "First AAV gene therapy approval (Luxturna/voretigene neparvovec, Dec 2017)", description: "Adeno-associated virus capsids deliver functional gene copies in vivo"}
+  - id: component:autologous_tcell_product
+    type: component
+    label: "Autologous engineered T-cell product"
+    properties: {criticality: 1.0, lead_time_weeks: 3}
+  - id: component:lentiviral_vector
+    type: component
+    label: "Lentiviral vector"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: component:activation_beads
+    type: component
+    label: "T-cell activation beads"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: material:cytokine_cocktail
+    type: material
+    label: "Cytokines (IL-2/IL-7/IL-15)"
+    properties: {concentration: 0.6}
+  - id: service:apheresis_collection
+    type: service
+    label: "Apheresis collection and chain-of-identity"
+    properties: {lead_time_weeks: 2}
+  - id: service:cryopreservation_ln2
+    type: service
+    label: "Cryopreservation and LN2 logistics"
+    properties: {capacity_tightness: 0.5}
+  - id: material:liquid_nitrogen
+    type: material
+    label: "Liquid nitrogen"
+    properties: {concentration: 0.3}
+  - id: component:hek293_producer_cells
+    type: component
+    label: "HEK293 producer cells"
+    properties: {qualification_months: 9}
+  - id: component:plasmid_dna_template
+    type: component
+    label: "Plasmid DNA template"
+    properties: {qualification_months: 6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: component:single_use_bioreactor
+    type: component
+    label: "Single-use bioreactor"
+    properties: {criticality: 0.8, lead_time_weeks: 40}
+  - id: material:single_use_bags
+    type: material
+    label: "Single-use bioprocess bags and tubing"
+    properties: {concentration: 0.7, qualification_months: 6}
+  - id: material:multilayer_polymer_film
+    type: material
+    label: "Multilayer polymer film (EVOH/PE single-use)"
+    properties: {concentration: 0.7, substitutability: 0.3, qualification_months: 12}
+  - id: component:aav_capsid_product
+    type: component
+    label: "AAV capsid drug substance"
+    properties: {criticality: 1.0}
+  - id: component:ion_exchange_resin
+    type: component
+    label: "Ion-exchange chromatography resin"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: equipment:chromatography_skid
+    type: equipment
+    label: "Chromatography skid"
+    properties: {capacity_tightness: 0.7}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+edges:
+  - src: anchor_demand:cell_gene_therapy
+    dst: indication:hematologic_malignancies
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-chimeric-antigen-receptor-t-cell-therapy", quote: "FDA approved Kymriah for B-cell acute lymphoblastic leukemia in August 2017.", locator: "FDA press announcement, first CAR-T approval"}
+  - src: anchor_demand:cell_gene_therapy
+    dst: indication:rare_genetic_disease
+    relation: treats
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-news-release-fda-approves-novel-gene-therapy-treat-patients-rare-form-inherited", quote: "FDA approved Luxturna, the first gene therapy for an inherited disease, in December 2017.", locator: "FDA press announcement, Luxturna approval"}
+  - src: indication:hematologic_malignancies
+    dst: product:car_t_therapy
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Kymriah is a CD19-directed genetically modified autologous T cell immunotherapy.", locator: "FDA label, Kymriah"}
+  - src: indication:rare_genetic_disease
+    dst: product:aav_gene_therapy
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Luxturna delivers a functional RPE65 copy via an AAV vector to the retina.", locator: "FDA label, Luxturna"}
+  - src: platform:car_t_autologous
+    dst: product:car_t_therapy
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-chimeric-antigen-receptor-t-cell-therapy", quote: "The 2017 Kymriah approval established autologous CAR-T as a regulated living-drug platform.", locator: "FDA press announcement, first CAR-T approval"}
+  - src: platform:aav_gene_therapy
+    dst: product:aav_gene_therapy
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-news-release-fda-approves-novel-gene-therapy-treat-patients-rare-form-inherited", quote: "The 2017 Luxturna approval established AAV delivery as a platform for in-vivo gene therapy.", locator: "FDA press announcement, Luxturna approval"}
+  - src: product:car_t_therapy
+    dst: component:autologous_tcell_product
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Kymriah is manufactured from the patient's own T cells collected by apheresis.", locator: "FDA label, Kymriah manufacture"}
+  - src: component:autologous_tcell_product
+    dst: component:lentiviral_vector
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "T cells are transduced with a lentiviral vector encoding the CAR construct.", locator: "FDA label, Kymriah manufacture"}
+  - src: component:autologous_tcell_product
+    dst: component:activation_beads
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "T cells are activated and expanded ex vivo before transduction and infusion.", locator: "FDA label, Kymriah manufacture"}
+  - src: component:autologous_tcell_product
+    dst: material:cytokine_cocktail
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Ex-vivo expansion uses cytokine-supported culture conditions.", locator: "FDA label, Kymriah manufacture"}
+  - src: component:autologous_tcell_product
+    dst: service:apheresis_collection
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Manufacture begins with leukapheresis collection of the patient's cells.", locator: "FDA label, Kymriah administration"}
+  - src: component:autologous_tcell_product
+    dst: service:cryopreservation_ln2
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Final product is cryopreserved and shipped in liquid nitrogen vapor shippers.", locator: "FDA label, Kymriah handling"}
+  - src: service:cryopreservation_ln2
+    dst: material:liquid_nitrogen
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Cryopreserved product is stored and transported at or below -120 degrees C in LN2.", locator: "FDA label, Kymriah storage"}
+  - src: component:lentiviral_vector
+    dst: component:hek293_producer_cells
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Lentiviral vectors are produced in HEK293-based packaging cell systems.", locator: "FDA, viral vector production"}
+  - src: component:lentiviral_vector
+    dst: component:plasmid_dna_template
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Packaging plasmids are transfected into producer cells to generate vector.", locator: "FDA, viral vector production"}
+  - src: component:hek293_producer_cells
+    dst: component:single_use_bioreactor
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "HEK293 cultures for viral vector grow in single-use bioreactors.", locator: "Thermo Fisher, viral vector bioreactors"}
+  - src: component:plasmid_dna_template
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Plasmid DNA is produced by bacterial fermentation and purified.", locator: "FDA, plasmid manufacture"}
+  - src: component:single_use_bioreactor
+    dst: material:single_use_bags
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use bioreactors use multilayer polymer bags as the culture vessel.", locator: "Cytiva, single-use bioreactors"}
+  - src: material:single_use_bags
+    dst: material:multilayer_polymer_film
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use films combine polyethylene layers with an EVOH oxygen barrier.", locator: "Cytiva, single-use film"}
+  - src: product:aav_gene_therapy
+    dst: component:aav_capsid_product
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Zolgensma is an AAV9 vector carrying a functional SMN1 gene copy.", locator: "FDA label, Zolgensma"}
+  - src: component:aav_capsid_product
+    dst: component:hek293_producer_cells
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "AAV vectors are produced by triple-plasmid transfection of HEK293 cells.", locator: "FDA, AAV manufacture"}
+  - src: component:aav_capsid_product
+    dst: component:plasmid_dna_template
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Three plasmids supply capsid, adenoviral helper and genome functions.", locator: "FDA, AAV manufacture"}
+  - src: component:aav_capsid_product
+    dst: component:ion_exchange_resin
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Ion-exchange chromatography separates full from empty AAV capsids.", locator: "Cytiva, AAV purification"}
+  - src: product:aav_gene_therapy
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Gene therapy drug product requires sterile fill-finish at qualified sites.", locator: "FDA, sterile drug products"}
+  - src: equipment:chromatography_skid
+    dst: component:ion_exchange_resin
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Chromatography skids run the ion-exchange polishing steps.", locator: "Cytiva, chromatography systems"}

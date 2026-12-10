@@ -35,6 +35,7 @@ DEPENDENCY_TYPES = (
     "regulation",
     "trial",
     "patent",
+    "platform",
 )
 
 COMPANY_ROLES = {"manufactures", "provides_service", "supplies", "depends_on"}

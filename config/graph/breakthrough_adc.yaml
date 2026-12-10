@@ -1,0 +1,260 @@
+chain:
+  anchor: anchor_demand:adc_oncology
+  version: "1.0.0"
+  description: "Breakthrough-first ADC chain: conjugation platform unblocks targeted cytotoxic delivery; decomposed to antibody production, linker-payload chemistry, containment and fill-finish."
+nodes:
+  - id: anchor_demand:adc_oncology
+    type: anchor_demand
+    label: "US antibody-drug conjugate oncology market"
+    properties: {tam_usd_b: 25, growth_pct: 18}
+  - id: indication:solid_tumors
+    type: indication
+    label: "Solid tumors (personalized vaccines)"
+    properties: {personalized: true}
+  - id: product:adc_therapy
+    type: product
+    label: "Antibody-drug conjugates (Enhertu/Adcetris-class)"
+    properties: {modality: "ADC", approval_status: "approved"}
+  - id: platform:adc_conjugation
+    type: platform
+    label: "ADC conjugation platform"
+    properties: {breakthrough_year: 2011, fda_event: "First ADC approval (Adcetris/brentuximab vedotin, 2011)", description: "Site-controlled conjugation of potent payloads to monoclonal antibodies via cleavable linkers"}
+  - id: component:antibody_drug_conjugate
+    type: component
+    label: "Antibody-drug conjugate (drug substance)"
+    properties: {criticality: 1.0}
+  - id: component:monoclonal_antibody_intermediate
+    type: component
+    label: "Monoclonal antibody intermediate"
+    properties: {criticality: 1.0}
+  - id: component:cytotoxic_payload
+    type: component
+    label: "Cytotoxic payload (pico-molar potency)"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: component:linker_payload
+    type: component
+    label: "Linker-payload intermediate"
+    properties: {concentration: 0.6, qualification_months: 12}
+  - id: material:maleimide_linker
+    type: material
+    label: "Maleimide linker reagents"
+    properties: {concentration: 0.6}
+  - id: equipment:isolator_containment
+    type: equipment
+    label: "High-potency containment isolator"
+    properties: {capacity_tightness: 0.7}
+  - id: equipment:conjugation_reactor
+    type: equipment
+    label: "Conjugation reactor (contained)"
+    properties: {capacity_tightness: 0.5}
+  - id: material:stainless_steel
+    type: material
+    label: "Stainless steel 316L (pharma grade)"
+    properties: {concentration: 0.5}
+  - id: component:single_use_bioreactor
+    type: component
+    label: "Single-use bioreactor"
+    properties: {criticality: 0.8, lead_time_weeks: 40}
+  - id: component:protein_a_resin
+    type: component
+    label: "Protein A chromatography resin"
+    properties: {concentration: 0.85, qualification_months: 12}
+  - id: component:filters_membranes
+    type: component
+    label: "Filters and membranes (sterile filtration)"
+    properties: {concentration: 0.7}
+  - id: equipment:chromatography_skid
+    type: equipment
+    label: "Chromatography skid"
+    properties: {capacity_tightness: 0.7}
+  - id: material:cell_culture_media
+    type: material
+    label: "Cell culture media and feeds"
+    properties: {concentration: 0.6, qualification_months: 6}
+  - id: material:single_use_bags
+    type: material
+    label: "Single-use bioprocess bags and tubing"
+    properties: {concentration: 0.7, qualification_months: 6}
+  - id: material:multilayer_polymer_film
+    type: material
+    label: "Multilayer polymer film (EVOH/PE single-use)"
+    properties: {concentration: 0.7, substitutability: 0.3, qualification_months: 12}
+  - id: material:agarose_beads
+    type: material
+    label: "Agarose chromatography beads"
+    properties: {concentration: 0.7, substitutability: 0.3, qualification_months: 12}
+  - id: material:red_algae
+    type: material
+    label: "Red algae (agarose feedstock)"
+    properties: {substitutability: 0.5}
+  - id: material:pvdf_membrane
+    type: material
+    label: "PVDF filtration membranes"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+  - id: component:glass_vials_syringes
+    type: component
+    label: "Glass vials and prefilled syringes"
+    properties: {qualification_months: 12}
+  - id: material:borosilicate_glass
+    type: material
+    label: "Borosilicate glass"
+    properties: {concentration: 0.5}
+  - id: component:elastomer_closures
+    type: component
+    label: "Elastomer stoppers and closures"
+    properties: {concentration: 0.6, qualification_months: 12}
+edges:
+  - src: anchor_demand:adc_oncology
+    dst: indication:solid_tumors
+    relation: treats
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cancer.gov/", quote: "ADCs deliver cytotoxic payloads to antigen-expressing solid tumors.", locator: "NCI, antibody-drug conjugates"}
+  - src: indication:solid_tumors
+    dst: product:adc_therapy
+    relation: treats
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Enhertu (fam-trastuzumab deruxtecan) is indicated for HER2-positive breast cancer.", locator: "FDA label, Enhertu"}
+  - src: platform:adc_conjugation
+    dst: product:adc_therapy
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Adcetris (2011) was the first antibody-drug conjugate approved in the US.", locator: "FDA label, Adcetris history"}
+  - src: product:adc_therapy
+    dst: component:antibody_drug_conjugate
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Enhertu consists of trastuzumab conjugated to deruxtecan payload via a cleavable linker.", locator: "FDA label, Enhertu description"}
+  - src: component:antibody_drug_conjugate
+    dst: component:monoclonal_antibody_intermediate
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "The antibody component targets HER2 on tumor cells.", locator: "FDA label, Enhertu mechanism"}
+  - src: component:antibody_drug_conjugate
+    dst: component:linker_payload
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "A tetrapeptide linker connects the payload to the antibody.", locator: "FDA label, Enhertu description"}
+  - src: component:linker_payload
+    dst: component:cytotoxic_payload
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Deruxtecan releases a topoisomerase I inhibitor payload intracellularly.", locator: "FDA label, Enhertu mechanism"}
+  - src: component:linker_payload
+    dst: material:maleimide_linker
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.seagen.com/", quote: "Maleimidocaproyl linkers attach payloads to interchain cysteines.", locator: "Seagen, ADC linker technology"}
+  - src: component:cytotoxic_payload
+    dst: equipment:isolator_containment
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Potent payloads at picomolar potency require contained handling.", locator: "FDA, highly potent APIs"}
+  - src: component:antibody_drug_conjugate
+    dst: equipment:conjugation_reactor
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.seagen.com/", quote: "Conjugation is performed in controlled reactors after antibody purification.", locator: "Seagen, ADC manufacturing"}
+  - src: equipment:conjugation_reactor
+    dst: material:stainless_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "316L stainless steel is the standard wetted material for GMP reactors.", locator: "FDA, equipment materials"}
+  - src: component:monoclonal_antibody_intermediate
+    dst: component:single_use_bioreactor
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Monoclonal antibodies are produced in CHO cell single-use bioreactors.", locator: "FDA, biologics manufacturing"}
+  - src: component:monoclonal_antibody_intermediate
+    dst: component:protein_a_resin
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Protein A chromatography is the standard capture step for mAbs.", locator: "FDA, mAb purification"}
+  - src: component:monoclonal_antibody_intermediate
+    dst: component:filters_membranes
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Depth and sterile filtration remove cells and bioburden in mAb trains.", locator: "FDA, downstream processing"}
+  - src: component:monoclonal_antibody_intermediate
+    dst: material:cell_culture_media
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "CHO cells require chemically defined media and feeds for production.", locator: "Thermo Fisher, cell culture media"}
+  - src: component:single_use_bioreactor
+    dst: material:single_use_bags
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use bioreactors use multilayer polymer bags as the culture vessel.", locator: "Cytiva, single-use bioreactors"}
+  - src: material:single_use_bags
+    dst: material:multilayer_polymer_film
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Single-use films combine polyethylene layers with an EVOH oxygen barrier.", locator: "Cytiva, single-use film"}
+  - src: component:protein_a_resin
+    dst: material:agarose_beads
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Protein A ligands are immobilized on agarose chromatography beads.", locator: "Cytiva, MabSelect resin"}
+  - src: material:agarose_beads
+    dst: material:red_algae
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Agarose is extracted from red algae (Gelidium/Gracilaria species).", locator: "Cytiva, agarose sourcing"}
+  - src: component:filters_membranes
+    dst: material:pvdf_membrane
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.merckmillipore.com/", quote: "PVDF membranes are widely used for sterilizing-grade filtration.", locator: "Merck Millipore, sterilizing filters"}
+  - src: equipment:chromatography_skid
+    dst: component:protein_a_resin
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Chromatography skids run the packed Protein A resin capture step.", locator: "Cytiva, chromatography systems"}
+  - src: product:adc_therapy
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Sterile fill-finish in qualified facilities is required for ADCs.", locator: "FDA, sterile drug products"}
+  - src: service:cdmo_fill_finish
+    dst: component:glass_vials_syringes
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "ADCs are supplied as lyophilized powder in glass vials for reconstitution.", locator: "FDA label, Enhertu presentation"}
+  - src: component:glass_vials_syringes
+    dst: material:borosilicate_glass
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Type I borosilicate glass is the standard primary container for injectables.", locator: "FDA, container closure systems"}
+  - src: component:glass_vials_syringes
+    dst: component:elastomer_closures
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Lyophilized vials are sealed with elastomer stoppers.", locator: "FDA label, Enhertu presentation"}

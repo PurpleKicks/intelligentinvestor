@@ -925,12 +925,18 @@ def cmd_graph_compute(args: argparse.Namespace) -> int:
     conn = db.connect()
     try:
         graph_landscape.build_positions(conn)
-        anchors = args.anchors or [
-            "anchor_demand:glp1_obesity",
-            "anchor_demand:oncology_nsclc",
-            "anchor_demand:imaging_mri",
-            "anchor_demand:biologics_manufacturing",
-        ]
+        if args.anchors:
+            anchors = args.anchors
+        else:
+            # Unified graph: every anchor_demand node is an entry view into
+            # the same graph. Discover them instead of hardcoding subdomains.
+            anchors = [
+                row["node_id"]
+                for row in db.fetch_all(
+                    conn,
+                    "select node_id from graph_nodes where node_type = 'anchor_demand' and active order by node_id",
+                )
+            ]
         version = args.version
         for anchor in anchors:
             if not args.yes:
@@ -1111,6 +1117,26 @@ def cmd_portfolio_report(args: argparse.Namespace) -> int:
         print(f"  metrics: {bt['metrics'].get('total_return')} total, CAGR {bt['metrics'].get('cagr')}")
     else:
         print("\nno backtest run yet; run 'ii portfolio backtest'")
+    return 0
+
+
+
+def cmd_graph_deep(args: argparse.Namespace) -> int:
+    from .graph import deep as graph_deep
+
+    conn = db.connect()
+    try:
+        rows = graph_deep.deep_dependencies(conn, limit=args.limit, min_depth=args.min_depth)
+    finally:
+        conn.close()
+    print(f"\ndeep shared dependencies (depth >= {args.min_depth}, cross-anchor totals)")
+    print(f"  {'node':42s} {'type':12s} {'anchors':>7s} {'sum_dep':>8s} {'max_dep':>8s} {'choke':>6s} {'depth':>5s}")
+    for r in rows:
+        print(
+            f"  {r['node_id']:42s} {r['node_type']!s:12s} {r['anchor_count']:7d} "
+            f"{r['dependency_sum_x']:8.2f} {r['dependency_max_x']:8.2f} "
+            f"{r['best_chokepoint']:6.1f} {r['max_depth']:5d}  {r['label'] or ''}"
+        )
     return 0
 
 
@@ -1456,6 +1482,13 @@ def build_parser() -> argparse.ArgumentParser:
     exposure.add_argument("--chokepoint-threshold", type=float, default=20.0)
     exposure.add_argument("--dependency-threshold", type=float, default=0.5)
     exposure.set_defaults(func=cmd_graph_exposure)
+
+    deep = graph_sub.add_parser(
+        "deep", help="cross-anchor deep shared dependencies (unified graph view)"
+    )
+    deep.add_argument("--limit", type=int, default=25)
+    deep.add_argument("--min-depth", type=int, default=3)
+    deep.set_defaults(func=cmd_graph_deep)
 
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")
