@@ -190,7 +190,15 @@ function SuppliersPanel({ landscape }: { landscape: SupplierLandscape }) {
                       company.ticker ?? "—"
                     )}
                   </td>
-                  <td className="ii-companyName">{company.name}</td>
+                  <td className="ii-companyName">
+                    {company.ticker && company.listed !== false ? (
+                      <Link className="ii-linkMuted" href={`/company/${company.ticker}`}>
+                        {company.name}
+                      </Link>
+                    ) : (
+                      company.name
+                    )}
+                  </td>
                   <td className="ii-mono">{company.relation}</td>
                   <td className="ii-num">{sharePercent(company.market_share_pct)}</td>
                   <td className="ii-num">{sharePercent(company.revenue_share_proxy_pct)}</td>

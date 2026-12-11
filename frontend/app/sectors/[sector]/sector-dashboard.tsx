@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import SectorTabs from "@/components/SectorTabs";
+import SiteNav from "@/components/SiteNav";
+
 import GlossaryTerm from "@/components/GlossaryTerm";
 
 import GlobalSearch from "@/components/GlobalSearch";
@@ -262,7 +265,7 @@ function Levels({ data }: { data: SectorDashboard }) {
   );
 }
 
-function ChainCard({ chain }: { chain: ChainRow }) {
+function ChainCard({ chain, sectorKey }: { chain: ChainRow; sectorKey: string }) {
   const chokes = Array.isArray(chain.top_chokepoints)
     ? chain.top_chokepoints
         .filter((choke) => (choke as { score?: number }).score !== 0)
@@ -304,7 +307,7 @@ function ChainCard({ chain }: { chain: ChainRow }) {
         <span>{chain.countries?.length ?? 0} countries</span>
         <Link
           className={styles.link}
-          href={`/graph?anchor=${encodeURIComponent(chain.anchor_node)}`}
+          href={`/sectors/${sectorKey}/graph?anchor=${encodeURIComponent(chain.anchor_node)}`}
         >
           open graph →
         </Link>
@@ -711,32 +714,8 @@ function DashboardView({ data }: { data: SectorDashboard }) {
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
-        <header className={styles.topbar}>
-          <div className={styles.brand}>
-            <span className={styles.brandMark}>Intelligent Investor</span>
-            <span className={styles.brandMeta}>
-              {current.short_label} · {current.etf_symbol ?? "no ETF"}
-            </span>
-          </div>
-          <nav className={styles.nav}>
-            <GlobalSearch />
-            <Link href="/" className={styles.navLink}>
-              Home
-            </Link>
-            <Link href="/sectors" className={`${styles.navLink} ${styles.navLinkActive}`}>
-              Sectors
-            </Link>
-            {hasVertical && (
-              <Link href="/graph" className={styles.navLink}>
-                Graph
-              </Link>
-            )}
-            <Link href="/portfolio" className={styles.navLink}>
-              Portfolio
-            </Link>
-            
-          </nav>
-        </header>
+        <SiteNav />
+        <SectorTabs sectorKey={current.sector_key} sectorLabel={current.label} />
 
         <section className={styles.hero}>
           <div>
@@ -939,7 +918,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
             <>
               <div className={styles.grid3}>
                 {chains.map((chain) => (
-                  <ChainCard key={chain.anchor_node} chain={chain} />
+                  <ChainCard key={chain.anchor_node} chain={chain} sectorKey={current.sector_key} />
                 ))}
               </div>
               <div className={styles.card} style={{ marginTop: 16 }}>
@@ -1003,7 +982,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
                         dependency across every anchor that flows through them
                       </span>
                     </div>
-                    <Link className={styles.link} href="/graph">
+                    <Link className={styles.link} href={`/sectors/${current.sector_key}/graph`}>
                       open graph →
                     </Link>
                   </div>

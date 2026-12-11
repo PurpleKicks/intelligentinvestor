@@ -1682,3 +1682,20 @@
   color: var(--faint);
   text-transform: uppercase;
 }
+
+/* ---------------------------------------------------------------- unified navigation (P1 fix) */
+.ii-sectorTabs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+
+.ii-sectorTabsLabel {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}

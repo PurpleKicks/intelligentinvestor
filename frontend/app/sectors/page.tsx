@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import SiteNav from "@/components/SiteNav";
+
 import GlobalSearch from "@/components/GlobalSearch";
 
 import { loadSectors, type Sector } from "@/lib/api";
@@ -64,25 +66,7 @@ export default async function SectorsPage() {
   return (
     <main className="ii-page">
       <div className="ii-shell">
-        <header className="ii-topbar">
-          <div className="ii-brand">
-            <span className="ii-brandMark">Intelligent Investor</span>
-            <span className="ii-brandMeta">eleven-sector dashboard</span>
-          </div>
-          <nav className="ii-nav">
-            <GlobalSearch />
-            <Link href="/" className="ii-navLink">
-              Home
-            </Link>
-            <Link href="/sectors" className="ii-navLink ii-navLinkActive">
-              Sectors
-            </Link>
-            <Link href="/graph" className="ii-navLink">
-              Graph
-            </Link>
-            <Link href="/portfolio" className="ii-navLink">Portfolio</Link>
-          </nav>
-        </header>
+        <SiteNav />
 
         <section className="ii-hero">
           <div>

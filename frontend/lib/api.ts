@@ -675,6 +675,10 @@ export async function loadOversubscriptionDetail(ticker: string): Promise<Oversu
   return get<OversubDetail>(`/api/oversubscription/${encodeURIComponent(ticker)}`);
 }
 
+export async function loadChainsForSector(sector: string): Promise<ChainRow[]> {
+  return get<ChainRow[]>(`/api/chains?sector=${encodeURIComponent(sector)}`);
+}
+
 export async function loadChains(): Promise<ChainRow[]> {
   return get<ChainRow[]>("/api/chains");
 }

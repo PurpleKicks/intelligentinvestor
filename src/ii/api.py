@@ -729,7 +729,7 @@ def company(ticker: str) -> dict[str, Any]:
                    c.archetype, c.market_cap_bucket, c.sic_description
               from company c
               join universe_mapping u on u.cik = c.cik
-             where c.ticker = %s and u.in_vertical
+             where c.ticker = %s
             """,
             (ticker,),
         )

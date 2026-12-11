@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import SiteNav from "@/components/SiteNav";
+
 import GlossaryTerm from "@/components/GlossaryTerm";
 
 import GlobalSearch from "@/components/GlobalSearch";
@@ -749,7 +751,7 @@ function GraphPanel({ data }: { data: CompanyDetail }) {
                     <Link
                       key={chain.anchor_node}
                       className="ii-link ii-linkBlock"
-                      href={`/graph?anchor=${encodeURIComponent(chain.anchor_node)}`}
+                      href={`/sectors/${data.company.sector_key ?? "health_care"}/graph?anchor=${encodeURIComponent(chain.anchor_node)}`}
                     >
                       {shortId(chain.anchor_node)} →
                     </Link>
@@ -1014,31 +1016,7 @@ export default async function CompanyPage({
   return (
     <main className="ii-page">
       <div className="ii-shell">
-        <header className="ii-topbar">
-          <div className="ii-brand">
-            <span className="ii-brandMark">Intelligent Investor</span>
-            <span className="ii-brandMeta">company evidence</span>
-          </div>
-          <nav className="ii-nav">
-            <GlobalSearch />
-            <Link href="/" className="ii-navLink">
-              Home
-            </Link>
-            <Link href="/sectors" className="ii-navLink">
-              Sectors
-            </Link>
-            <Link href={`/sectors/${data.company.sector_key ?? "health_care"}`} className="ii-navLink">
-              Sector
-            </Link>
-            <Link href="/graph" className="ii-navLink">
-              Graph
-            </Link>
-            <Link href="/portfolio" className="ii-navLink">Portfolio</Link>
-            <a className="ii-navLink" href={data.sec_url} target="_blank" rel="noreferrer">
-              SEC
-            </a>
-          </nav>
-        </header>
+        <SiteNav />
 
         <section className="ii-companyHero">
           <div>
