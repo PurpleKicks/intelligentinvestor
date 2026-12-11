@@ -36,6 +36,54 @@ nodes:
     type: material
     label: "Stainless steel 316L (pharma grade)"
     properties: {concentration: 0.5}
+  - id: component:mixed_refrigerant_loop
+    type: component
+    label: "Mixed refrigerant loop (N2/CH4/C2H6/C3H8 blend)"
+    properties: {concentration: 0.6}
+  - id: material:refrigerant_gases
+    type: material
+    label: "Refrigerant gases (methane/ethane/propane/nitrogen)"
+    properties: {concentration: 0.4}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:gas_pretreatment
+    type: component
+    label: "Gas pretreatment (CO2/H2S/mercury removal)"
+    properties: {qualification_months: 18}
+  - id: component:amine_absorption_system
+    type: component
+    label: "Amine absorption system (acid gas removal)"
+    properties: {concentration: 0.6}
+  - id: material:monoethanolamine
+    type: material
+    label: "Monoethanolamine (amine solvent)"
+    properties: {concentration: 0.5}
+  - id: component:membrane_containment_system
+    type: component
+    label: "Membrane containment (GTT Mark III-type)"
+    properties: {concentration: 0.8, qualification_months: 24}
+  - id: material:invar_alloy
+    type: material
+    label: "Invar alloy (Fe-Ni membrane steel)"
+    properties: {concentration: 0.7}
+  - id: material:nickel
+    type: material
+    label: "Nickel (alloy feedstock)"
+    properties: {concentration: 0.4}
+  - id: material:iron_ore
+    type: material
+    label: "Iron ore (steel feedstock)"
+    properties: {concentration: 0.3}
+  - id: component:seawater_vaporizers
+    type: component
+    label: "Seawater/air vaporizers (regasification)"
+    properties: {}
+  - id: material:seawater
+    type: material
+    label: "Seawater (vaporizer heat source)"
+    properties: {}
 edges:
   - src: platform:lng_liquefaction
     dst: product:lng_cargo
@@ -79,3 +127,81 @@ edges:
     criticality: 0.7
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cryogenic equipment uses low-temperature steels and stainless alloys.", locator: "DOE, LNG materials"}
+  - src: equipment:liquefaction_train
+    dst: component:mixed_refrigerant_loop
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.jmcampbell.com/", quote: "The APCI propane pre-cooled mixed refrigerant process circulates a methane/ethane/propane/nitrogen blend to liquefy gas.", locator: "John M Campbell, APCI MR process"}
+  - src: component:mixed_refrigerant_loop
+    dst: material:refrigerant_gases
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://lngatlas.org/", quote: "Blended refrigerants combine nitrogen, methane, ethane and propane into a single circulating mixture.", locator: "LNG Atlas, refrigeration cycles"}
+  - src: material:refrigerant_gases
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Light hydrocarbon refrigerants are separated from natural gas feedstocks.", locator: "DOE, NGL separation"}
+  - src: equipment:liquefaction_train
+    dst: component:gas_pretreatment
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.techscience.com/", quote: "Liquefaction technology comprises pretreatment, separation, NGL recovery and the cryogenic process.", locator: "Tech Science, LNG liquefaction review"}
+  - src: component:gas_pretreatment
+    dst: component:amine_absorption_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.jmcampbell.com/", quote: "Amine absorption removes CO2 and H2S from feed gas before cryogenic liquefaction.", locator: "Campbell, gas treating"}
+  - src: component:amine_absorption_system
+    dst: material:monoethanolamine
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Monoethanolamine is the circulating solvent in amine gas-treating units.", locator: "DOE, amine treating"}
+  - src: material:monoethanolamine
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Ethanolamines are synthesized from petrochemical ethylene intermediates.", locator: "DOE, amine production"}
+  - src: service:lng_shipping
+    dst: component:membrane_containment_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "LNG carriers transport liquefied gas at -162C in insulated membrane containment tanks.", locator: "EIA, LNG shipping"}
+  - src: component:membrane_containment_system
+    dst: material:invar_alloy
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.gtt.fr/", quote: "Mark III membrane containment uses corrugated invar steel membranes for cryogenic insulation.", locator: "GTT, membrane containment"}
+  - src: material:invar_alloy
+    dst: material:nickel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Invar is an iron-nickel alloy (~36% nickel) with near-zero thermal expansion.", locator: "USGS, nickel alloys"}
+  - src: material:invar_alloy
+    dst: material:iron_ore
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Iron-nickel alloys derive from iron ore smelting and nickel feedstock.", locator: "USGS, iron and nickel"}
+  - src: facility:regasification_terminal
+    dst: component:seawater_vaporizers
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Regasification terminals vaporize LNG with seawater or combustion heat exchangers.", locator: "EIA, regasification"}
+  - src: component:seawater_vaporizers
+    dst: material:seawater
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Open-rack vaporizers use seawater as the heat source for regasification.", locator: "EIA, ORV vaporizers"}

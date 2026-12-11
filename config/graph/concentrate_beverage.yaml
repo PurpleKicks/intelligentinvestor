@@ -36,6 +36,30 @@ nodes:
     type: service
     label: "Franchise bottler distribution network"
     properties: {}
+  - id: facility:warehouse_shell
+    type: facility
+    label: "Warehouse shell (clear-height, ESFR)"
+    properties: {lead_time_months: 14}
+  - id: component:delivery_fleet
+    type: component
+    label: "Delivery fleet (vans and contractors)"
+    properties: {}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: component:water_treatment
+    type: component
+    label: "Process water treatment (deionization/carbon polish)"
+    properties: {}
+  - id: material:activated_carbon
+    type: material
+    label: "Activated carbon (water polish)"
+    properties: {concentration: 0.5}
+  - id: material:coal
+    type: material
+    label: "Coal (activated carbon feedstock)"
+    properties: {}
 edges:
   - src: platform:concentrate_beverage
     dst: product:bottled_soft_drinks
@@ -79,3 +103,39 @@ edges:
     criticality: 0.9
     confidence: 0.95
     evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Independent bottlers own local distribution to retailers and foodservice.", locator: "Coca-Cola, bottling partners"}
+  - src: service:franchise_distribution
+    dst: facility:warehouse_shell
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Bottlers store and distribute finished beverages from local warehouse facilities.", locator: "Coca-Cola, bottling operations"}
+  - src: service:franchise_distribution
+    dst: component:delivery_fleet
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Bottlers deliver beverages to retailers with owned and contracted fleets.", locator: "Coca-Cola, distribution network"}
+  - src: component:delivery_fleet
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Electric delivery vans are driven by traction electric motors.", locator: "DOE, electric vehicles"}
+  - src: equipment:bottling_line
+    dst: component:water_treatment
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Bottling plants purify municipal water to beverage-grade treatment standards.", locator: "Coca-Cola, water treatment"}
+  - src: component:water_treatment
+    dst: material:activated_carbon
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Activated carbon filtration polishes process water for beverage production.", locator: "EPA, activated carbon filtration"}
+  - src: material:activated_carbon
+    dst: material:coal
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Activated carbon is manufactured by carbonizing coal feedstocks.", locator: "EPA, activated carbon production"}

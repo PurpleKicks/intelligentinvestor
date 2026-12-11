@@ -36,6 +36,78 @@ nodes:
     type: material
     label: "Tight reservoir rock (source rock in place)"
     properties: {}
+  - id: equipment:perforating_gun_system
+    type: equipment
+    label: "Perforating gun system (wireline shaped charges)"
+    properties: {concentration: 0.6}
+  - id: component:shaped_charges
+    type: component
+    label: "Shaped charges (energetic liners)"
+    properties: {concentration: 0.6}
+  - id: material:energetic_materials
+    type: material
+    label: "Energetic materials (RDX-class explosives)"
+    properties: {concentration: 0.6}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:drilling_mud_system
+    type: component
+    label: "Drilling mud circulation system"
+    properties: {}
+  - id: material:barite_weighting_agent
+    type: material
+    label: "Barite (drilling mud weighting agent)"
+    properties: {concentration: 0.5}
+  - id: equipment:blowout_preventer_stack
+    type: equipment
+    label: "Blowout preventer (BOP) stack"
+    properties: {concentration: 0.6}
+  - id: component:bop_ram_valves
+    type: component
+    label: "BOP ram and annular valves"
+    properties: {}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:well_cementing
+    type: component
+    label: "Well cementing (annular seal)"
+    properties: {qualification_months: 12}
+  - id: material:well_cement
+    type: material
+    label: "Oilwell cement (API classes)"
+    properties: {concentration: 0.4}
+  - id: material:cement
+    type: material
+    label: "Cement/concrete (slabs)"
+    properties: {concentration: 0.3}
+  - id: equipment:electric_submersible_pump
+    type: equipment
+    label: "Electric submersible pump (artificial lift)"
+    properties: {concentration: 0.6}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: component:frac_pumps
+    type: component
+    label: "Fracturing pump units (high-pressure)"
+    properties: {capacity_tightness: 0.6}
+  - id: component:produced_water_treatment
+    type: component
+    label: "Produced-water treating (separation/filtration)"
+    properties: {}
+  - id: material:activated_carbon
+    type: material
+    label: "Activated carbon (water polish)"
+    properties: {concentration: 0.5}
+  - id: material:coal
+    type: material
+    label: "Coal (activated carbon feedstock)"
+    properties: {}
 edges:
   - src: platform:shale_hydraulic_fracturing
     dst: product:shale_well
@@ -79,3 +151,117 @@ edges:
     criticality: 1.0
     confidence: 1.0
     evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Shale wells produce oil and gas from tight source-rock formations.", locator: "EIA, tight oil formations"}
+  - src: product:shale_well
+    dst: equipment:perforating_gun_system
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.slb.com/", quote: "Perforating guns carrying shaped charges are lowered on wireline and fired to create flow paths.", locator: "SLB, defining completion"}
+  - src: equipment:perforating_gun_system
+    dst: component:shaped_charges
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "A perforating gun consists of a carrier, shaped charges, detonator cord and related components.", locator: "EPA, well construction workshops"}
+  - src: component:shaped_charges
+    dst: material:energetic_materials
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.slb.com/", quote: "Shaped charges use energetic materials to jet through casing and cement.", locator: "SLB, perforating"}
+  - src: material:energetic_materials
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Industrial energetic materials derive from petrochemical intermediates.", locator: "DOE, energetics production"}
+  - src: equipment:drilling_rig
+    dst: component:drilling_mud_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Rigs circulate drilling mud to cool the bit and carry cuttings from the wellbore.", locator: "EIA, drilling operations"}
+  - src: component:drilling_mud_system
+    dst: material:barite_weighting_agent
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Barite is the principal weighting agent used in drilling muds.", locator: "USGS, barite commodity summary"}
+  - src: equipment:drilling_rig
+    dst: equipment:blowout_preventer_stack
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "A blowout preventer stack of ram and annular valves seals the wellhead during drilling.", locator: "EPA, well control equipment"}
+  - src: equipment:blowout_preventer_stack
+    dst: component:bop_ram_valves
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "BOP stacks combine ram preventers and annular preventers in a pressure-rated stack.", locator: "EPA, BOP equipment"}
+  - src: component:bop_ram_valves
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Ram bodies and wellhead valves are forged carbon steel components.", locator: "DOE, steel applications"}
+  - src: product:shale_well
+    dst: component:well_cementing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Cement is pumped down inside casing and displaced up the annulus to seal the wellbore.", locator: "EPA, well construction"}
+  - src: component:well_cementing
+    dst: material:well_cement
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Oilwell cement classes are pumped as slurry to isolate producing zones.", locator: "EPA, cementing operations"}
+  - src: material:well_cement
+    dst: material:cement
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Well cement is manufactured from Portland cement clinker and additives.", locator: "USGS, cement commodity summary"}
+  - src: product:shale_well
+    dst: equipment:electric_submersible_pump
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sciencedirect.com/", quote: "Electric submersible pumps combine motor, seal, intake, gas separator and pump stages over 100 feet.", locator: "ScienceDirect, completion equipment"}
+  - src: equipment:electric_submersible_pump
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sciencedirect.com/", quote: "ESP assemblies are driven by downhole electric motors coupled to pump stages.", locator: "ScienceDirect, ESP completion"}
+  - src: equipment:pressure_pumping
+    dst: component:frac_pumps
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Fracturing fleets pump fluid at high pressure through wellhead iron.", locator: "EIA, hydraulic fracturing"}
+  - src: component:frac_pumps
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Electric frac pumps are driven by high-power electric motors.", locator: "DOE, electrified frac fleets"}
+  - src: service:water_handling_disposal
+    dst: component:produced_water_treatment
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Produced water requires treatment, recycling or underground injection disposal.", locator: "EPA, produced water management"}
+  - src: component:produced_water_treatment
+    dst: material:activated_carbon
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Activated carbon filtration treats produced water for reuse or discharge.", locator: "EPA, produced water treatment"}
+  - src: material:activated_carbon
+    dst: material:coal
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Activated carbon is manufactured by carbonizing coal feedstocks.", locator: "EPA, activated carbon production"}

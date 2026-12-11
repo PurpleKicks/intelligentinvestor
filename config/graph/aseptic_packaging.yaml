@@ -32,6 +32,30 @@ nodes:
     type: material
     label: "Paperboard (carton substrate)"
     properties: {concentration: 0.4}
+  - id: component:sterilant_system
+    type: component
+    label: "Carton sterilization system (H2O2)"
+    properties: {qualification_months: 12}
+  - id: material:hydrogen_peroxide
+    type: material
+    label: "Hydrogen peroxide (aseptic sterilant)"
+    properties: {concentration: 0.5}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:carton_forming_sealing
+    type: component
+    label: "Carton forming and sealing"
+    properties: {}
+  - id: facility:warehouse_shell
+    type: facility
+    label: "Warehouse shell (clear-height, ESFR)"
+    properties: {lead_time_months: 14}
+  - id: component:delivery_fleet
+    type: component
+    label: "Delivery fleet (vans and contractors)"
+    properties: {}
 edges:
   - src: platform:aseptic_packaging
     dst: product:shelf_stable_beverages
@@ -69,3 +93,45 @@ edges:
     criticality: 0.8
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Shelf-stable products distribute without cold-chain refrigeration.", locator: "Tetra Pak, distribution"}
+  - src: equipment:aseptic_filling_line
+    dst: component:sterilant_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Aseptic filling lines sterilize packaging material before filling in sterile conditions.", locator: "Tetra Pak, aseptic filling"}
+  - src: component:sterilant_system
+    dst: material:hydrogen_peroxide
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Hydrogen peroxide is used to sterilize packaging material in aseptic carton filling.", locator: "Tetra Pak, sterilization"}
+  - src: material:hydrogen_peroxide
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Industrial peroxide production derives from petrochemical anthraquinone feedstocks.", locator: "DOE, hydrogen peroxide production"}
+  - src: equipment:aseptic_filling_line
+    dst: component:carton_forming_sealing
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Filling machines form cartons from reel-fed packaging material and seal them after filling.", locator: "Tetra Pak, filling machines"}
+  - src: component:carton_forming_sealing
+    dst: material:paperboard
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Carton blanks are formed from paperboard web laminated with polymer layers.", locator: "Tetra Pak, packaging materials"}
+  - src: service:ambient_distribution
+    dst: facility:warehouse_shell
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Shelf-stable products distribute through ambient warehouses without refrigeration.", locator: "Tetra Pak, distribution"}
+  - src: service:ambient_distribution
+    dst: component:delivery_fleet
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Ambient distribution moves on truck fleets between warehouses and retail.", locator: "DOE, freight transportation"}
