@@ -45,6 +45,10 @@ number must be reproducible from a cited public source. No paid market data.
 8. `08-frontend-design.md` — Securo palette, OpenStock UX, Screw Street information architecture.
 9. `09-decisions-and-open-questions.md` — ADR log, resolved decisions, remaining inputs.
 10. `10-implementation-status.md` — what is built, verified counts, known gaps.
+11. `11-healthcare-fair-value-research.md` — healthcare valuation research (rNPV/promise regime).
+12. `12-information-technology.md` … `21-communication-services.md` — per-sector research:
+    breakthrough identification logic, BOM graph sketches, and fair-value recipes by company
+    type, each grounded in practitioner/academic evidence with alternatives considered.
 
 ## Non-negotiable principles
 

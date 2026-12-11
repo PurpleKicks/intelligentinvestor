@@ -1,0 +1,67 @@
+# 17 — Industrials: Breakthroughs, Graphs and Fair Value
+
+Companion to docs/03 and docs/11. Research synthesis, 2026-12-11.
+
+## 1. How this sector makes money
+
+Industrials sell **capability × installed base**: make complex things (aero engines, elevators,
+pumps), then rent the obligation to keep them running forever. The economic centre of gravity
+shifts over a product's life from one-time equipment sales to **aftermarket annuity** (spares,
+service, upgrades) — the highest-quality industrial revenue. Backlog (contracted future work)
+is the sector's forward-revenue visibility mechanism.
+
+## 2. Identifying breakthroughs
+
+Industrial breakthroughs are **process and systems** shifts:
+- Containerization (1956): freight cost collapse — arguably the largest productivity event of
+  the century; winners were ports, chassis, logistics networks.
+- Mass production / moving assembly line (Ford): unit cost curves.
+- Jet propulsion + hub-and-spoke aviation (1950s-70s): aero + networks.
+- Electrification of everything (AC motors, drives): efficiency compounding across all factories.
+- Automation/robotics cycles: each wave (CNC, PLC, collaborative robots, vision AI) reprices labor.
+- Additive manufacturing (selective breakthrough): wins where geometry/complexity beats subtraction.
+- Hub-and-spoke package logistics (FedEx): network as product.
+
+Intuition heuristics: (1) **aftermarket attach is the tell** — a breakthrough that creates a
+huge installed base with proprietary spares is an annuity machine; (2) certification/qualification
+moats (AS9100, FAA parts approval) are regulatory breakthroughs in slow motion; (3) backlog
+book-to-bill >1 for 4+ quarters with pricing escalators = demand outrunning capacity (our
+oversubscription definition, natively).
+
+BOM sketch (aero engine platform): platform:jet_propulsion → engines → hot-section alloys
+(nickel superalloys), turbine blades (single-crystal casting), FADEC controls, MRO network →
+fundamental: nickel, rhenium, precious-metal catalysts. Shared deep nodes: superalloys with
+materials sector (nickel), precision casting capacity with energy turbines.
+
+## 3. Fair value recipes by company type
+
+| Company type | Primary recipe | Cross-checks | Why |
+|---|---|---|---|
+| Aerospace & defense primes | EV/EBITDA (low-double-digit for primes; sector M&A ~11× 2025) anchored on **backlog coverage** (backlog/revenue years ≥2 at primes supports premium) | FCF conversion; SOTP by segment (defense vs commercial aero cycles differ) | Backlog visibility is the visibility; top-5 primes held $1.36T backlog end-FY25 (+23.7% YoY) |
+| Aftermarket-heavy (engines, elevators, HVAC service) | SOTP: OE cycle value + aftermarket annuity capitalized at higher multiple (recurring, contracted) | Aftermarket mix % trend | Spares/service margins are structurally above OE; mix shift = multiple expansion driver |
+| Diversified industrials / machinery | EV/EBITDA mid-cycle + DCF with backlog conversion | EV/Sales on normalized margins | Order cycles (ag/construction) must be normalized; spot EBITDA at cycle peak overvalues |
+| Transport/logistics (rails, parcel, freight) | EV/EBITDA + FCF yield on network density economics; rail OR (operating ratio) as quality metric | Dividend capacity post-capex | Network density = pricing power; capex intensity (track/fleet) is the constraint |
+| Electrical/HVAC (electrification beneficiaries) | EV/EBITDA with backlog-book quality check; SOTP by segment (data-center power vs residential cycle) | Orders growth vs shipments (true demand signal) | Electrification capex supercycle (datacenters, grid) is the current demand breakthrough — orders lead revenue by quarters |
+
+Cross-cutting: backlog is to industrials what peak sales is to pharma — the forward revenue
+stock. Value the *convertibility* (escalators, cancellation terms, funding status) not just its size.
+
+## 4. Intuition checklist & failure modes
+- **Peak order-rate capitalization**: machinery orders at cycle top (2018, 2021) look like growth, are inventory cycles.
+- Backlog quality: funded vs unfunded government backlog; commercial aero order books with escalation clauses vs fixed-price pain (BA 787-era lesson).
+- Aftermarket double-count: valuing installed base growth twice (in OE multiple and service multiple).
+- Human check: *"What breaks first when orders fall — price, volume, or mix — and who eats it?"* (OEM vs supplier vs customer determines multiple through the cycle.)
+
+## 5. Alternatives considered
+- **P/E spot**: rejected (cyclicality + pension/lease noise); lease-adjusted EV/EBITDA + FCF conversion preferred.
+- **SOTP for everything**: retained only where segment cycles genuinely diverge (aero/defense, electrification/residential); conglomerate SOTP otherwise manufactures false precision — plain mid-cycle multiples are more robust.
+
+## 6. Data sources (free)
+SEC filings (backlog disclosures in MD&A — harvestable by our extractor), Census M3 orders/
+shipments (FRED), FAA/EIA activity data, company investor days (backlog bridges).
+
+## Sources
+- Capstone Partners A&D reports via press (primes $1.36T backlog FY25; A&D M&A ~11.4× EBITDA 2025).
+- IB interviews A&D valuation (primes 11-16× EBITDA on multi-year backlog visibility).
+- Selborne Research aerospace valuation (EV/EBITDA + FCF frames; OE vs aftermarket blend).
+- Crowe A&D M&A outlook 2026 (contracted backlog visibility premium).
