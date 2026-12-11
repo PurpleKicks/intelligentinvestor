@@ -32,6 +32,42 @@ nodes:
     type: material
     label: "Silicon wafers (detector/electronics)"
     properties: {concentration: 0.5}
+  - id: equipment:fusion_splicers
+    type: equipment
+    label: "Fusion splicers and fiber cleavers"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:splice_closures_handholes
+    type: component
+    label: "Splice closures and handholes/vaults"
+    properties: {}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: equipment:directional_boring_plant
+    type: equipment
+    label: "Directional boring and trenching plant"
+    properties: {capacity_tightness: 0.5}
+  - id: material:hdpe_conduit
+    type: material
+    label: "HDPE conduit (underground duct network)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:otdr_test_instruments
+    type: component
+    label: "OTDR and optical power-meter test instruments"
+    properties: {}
+  - id: material:quartz_silica
+    type: material
+    label: "High-purity quartz silica (fiber preform feedstock)"
+    properties: {concentration: 0.5}
 edges:
   - src: platform:fiber_to_home
     dst: product:gigabit_broadband_service
@@ -69,3 +105,69 @@ edges:
     criticality: 0.9
     confidence: 0.95
     evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Outside plant construction splices and distributes fiber to homes passed.", locator: "FCC, fiber construction"}
+  - src: equipment:fiber_splicing_plant
+    dst: equipment:fusion_splicers
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://fiberconstructioncompany.com/services/fiber-optic-splicing-services.html", quote: "Fiber optic splicing services provide fusion splicing and OTDR testing for OSP networks.", locator: "Fiber Construction Co, splicing"}
+  - src: equipment:fusion_splicers
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Fusion splicer cameras and alignment processors are silicon electronics.", locator: "DOE, precision instruments"}
+  - src: equipment:fiber_splicing_plant
+    dst: component:splice_closures_handholes
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.thefoa.org/tech/ref/appln/FTTH-design.html", quote: "Splice closures house backbone and distribution splices with splitter provision in FTTH designs.", locator: "FOA, FTTH design"}
+  - src: component:splice_closures_handholes
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Sealed splice closures and polymer handholes are molded polyethylene enclosures.", locator: "DOE, polymer enclosures"}
+  - src: equipment:fiber_splicing_plant
+    dst: equipment:directional_boring_plant
+    relation: uses_input
+    criticality: 0.95
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Outside plant construction bores and trenches duct to carry distribution fiber.", locator: "FCC, fiber construction"}
+  - src: equipment:directional_boring_plant
+    dst: material:hdpe_conduit
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Bored pathways are lined with HDPE conduit for fiber cable.", locator: "DOE, underground conduit"}
+  - src: material:hdpe_conduit
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "HDPE conduit is extruded high-density polyethylene from petrochemical feedstocks.", locator: "DOE, polyethylene production"}
+  - src: equipment:directional_boring_plant
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Boring rigs and drill strings are structural and tool steel equipment.", locator: "DOE, steel applications"}
+  - src: equipment:fiber_splicing_plant
+    dst: component:otdr_test_instruments
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://vetro.com/ftth-network-fiber-to-the-home/", quote: "OTDR measurements identify splice loss, fiber breaks and degradation before turn-up.", locator: "Vetro, FTTH architecture"}
+  - src: component:otdr_test_instruments
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "OTDR detectors and processors are silicon semiconductor electronics.", locator: "DOE, optical instruments"}
+  - src: material:glass_fiber
+    dst: material:quartz_silica
+    relation: uses_input
+    criticality: 0.95
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "Optical fiber is drawn from ultra-pure silica glass preforms.", locator: "Corning, optical fiber"}

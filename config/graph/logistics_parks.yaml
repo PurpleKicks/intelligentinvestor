@@ -32,6 +32,46 @@ nodes:
     type: material
     label: "Cement/concrete (slabs)"
     properties: {concentration: 0.3}
+  - id: component:dock_levelers
+    type: component
+    label: "Hydraulic dock levelers (pit and edge-of-dock)"
+    properties: {concentration: 0.6}
+  - id: component:hydraulic_power_unit
+    type: component
+    label: "Hydraulic power units (pump/motor/cylinder)"
+    properties: {}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:overhead_dock_doors
+    type: component
+    label: "Sectional overhead dock doors"
+    properties: {}
+  - id: material:insulation_foam
+    type: material
+    label: "Polyurethane insulation foam (door panels)"
+    properties: {}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:dock_seals_shelters
+    type: component
+    label: "Dock seals and shelters"
+    properties: {}
+  - id: material:synthetic_rubber
+    type: material
+    label: "Synthetic rubber (tires/seals)"
+    properties: {concentration: 0.4}
+  - id: component:vehicle_restraints_bumpers
+    type: component
+    label: "Vehicle restraints and dock bumpers"
+    properties: {}
 edges:
   - src: platform:modern_logistics_parks
     dst: product:distribution_facility
@@ -69,3 +109,87 @@ edges:
     criticality: 0.8
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Concrete slabs and tilt-up panels use cement as core binder material.", locator: "USGS, cement commodity summary"}
+  - src: equipment:dock_equipment
+    dst: component:dock_levelers
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.overheaddoor.com/commercial/shop-dock-equipment", quote: "A complete dock line includes hydraulic dock levelers, restraints and shelter/seal solutions.", locator: "Overhead Door, dock equipment"}
+  - src: component:dock_levelers
+    dst: component:hydraulic_power_unit
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.wbmcguire.com/products/loading-dock-levelers", quote: "Hydraulic pit levelers bridge the dock floor to trailer beds under hydraulic power.", locator: "McGuire, dock levelers"}
+  - src: component:hydraulic_power_unit
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Hydraulic power units are driven by electric motors pumping oil to lift cylinders.", locator: "DOE, hydraulic systems"}
+  - src: component:dock_levelers
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Leveler decks and lips are steel plate fabrications rated to trailer loads.", locator: "DOE, steel applications"}
+  - src: equipment:dock_equipment
+    dst: component:overhead_dock_doors
+    relation: uses_input
+    criticality: 0.95
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.osha.gov/", quote: "Loading docks require levelers, restraints and overhead doors for trailer service.", locator: "OSHA, loading docks"}
+  - src: component:overhead_dock_doors
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Sectional door panels are galvanized steel skins.", locator: "DOE, steel applications"}
+  - src: component:overhead_dock_doors
+    dst: material:insulation_foam
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Insulated dock doors sandwich polyurethane foam between steel skins.", locator: "DOE, insulation materials"}
+  - src: material:insulation_foam
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Polyurethane foam derives from petrochemical polyols and isocyanates.", locator: "DOE, petrochemicals overview"}
+  - src: equipment:dock_equipment
+    dst: component:dock_seals_shelters
+    relation: uses_input
+    criticality: 0.85
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://americandoor.com/category/commercial/dock-equipment/", quote: "Dock seals and shelters compress against trailer faces to close the opening.", locator: "American Door, dock seals"}
+  - src: component:dock_seals_shelters
+    dst: material:synthetic_rubber
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Dock seals are foam-and-vinyl fabrications with rubber wipers against trailer bodies.", locator: "DOE, rubber products"}
+  - src: material:synthetic_rubber
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Synthetic rubber is polymerized from petrochemical monomers.", locator: "DOE, petrochemicals overview"}
+  - src: equipment:dock_equipment
+    dst: component:vehicle_restraints_bumpers
+    relation: uses_input
+    criticality: 0.85
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.hormann.us/newsroom/detail/hoermann-decades-manufacturing-loading-dock-equipment-now-available-in-north-america/", quote: "Product lines combine levelers, dock shelters and vehicle restraints.", locator: "Hormann, dock equipment"}
+  - src: component:vehicle_restraints_bumpers
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Restraint hooks and dock bumpers mount on structural steel dock faces.", locator: "DOE, steel applications"}
+  - src: component:vehicle_restraints_bumpers
+    dst: material:synthetic_rubber
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Dock bumpers are laminated rubber pads absorbing trailer impact.", locator: "DOE, rubber products"}

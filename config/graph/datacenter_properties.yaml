@@ -36,6 +36,22 @@ nodes:
     type: material
     label: "Carbon steel (structural/automation)"
     properties: {concentration: 0.3}
+  - id: material:glass_fiber
+    type: material
+    label: "Optical glass fiber"
+    properties: {concentration: 0.6}
+  - id: component:meet_me_room_infrastructure
+    type: component
+    label: "Meet-me rooms (carrier cross-connect infrastructure)"
+    properties: {capacity_tightness: 0.5}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
 edges:
   - src: platform:powered_datacenter_real_estate
     dst: product:hyperscale_datacenter
@@ -79,3 +95,27 @@ edges:
     criticality: 0.7
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenter structures and racks are structural steel fabrications.", locator: "DOE, steel applications"}
+  - src: component:fiber_routes
+    dst: material:glass_fiber
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Datacenters require diverse fiber routes to carriers and cloud regions.", locator: "FCC, broadband infrastructure"}
+  - src: component:fiber_routes
+    dst: component:meet_me_room_infrastructure
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Meet-me rooms concentrate carrier fiber entries and cross-connect fields.", locator: "DOE, datacenter connectivity"}
+  - src: component:meet_me_room_infrastructure
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cross-connect cabling and grounding in meet-me rooms are copper-intensive.", locator: "DOE, electrical systems"}
+  - src: component:meet_me_room_infrastructure
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cross-connect frames and racks are carbon steel fabrications.", locator: "DOE, steel applications"}

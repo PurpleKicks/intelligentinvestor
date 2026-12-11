@@ -606,6 +606,20 @@ uv run ii portfolio master
   legend); ranking next-catalyst now picks next upcoming readout (was oldest-ever, e.g. 2011);
   vertical_companies stat counts built sectors correctly. Review queue/debug transparency
   kept visible per user decision (no admin/user role split).
+- **Phase 4L graph deepening (2026-12-11, non-healthcare sectors)**: new completeness
+  audit `ii graph leaves` flags product/component/equipment/service nodes with no
+  published decomposition edge (materials are acceptable terminals). All 20 non-healthcare
+  anchors deepened sector-by-sector to **zero incomplete leaves** (healthcare untouched per
+  instruction; its 48 leaves remain the future worklist). Headline growth: streaming 10->63
+  nodes, fast fashion 7->57 and cloud virtualization 27->53 via shared subtrees, jet
+  propulsion 10->39, container shipping 7->38, HVDC 7->37, grid storage 8->48, lithium
+  refining 7->26, rare-earth separation 7->25. Obscure elements modelled with evidence:
+  TSV/microbump HBM assembly, Mo/Si EUV mirrors + tin LPP source, AS/RS shuttles, Tier-3
+  yarn spinning/dyehouses, payment HSMs, Frac perforating guns/BOP stacks, mixed-refrigerant
+  LNG loops + GTT invar membranes, BESS BMS/thermal/clean-agent systems, wax-pattern/ceramic-core
+  single-crystal casting, saponified SX extractant circuits, NdFeB strip casting/hydrogen
+  decrepitation, dock levelers/seals/restraints, fusion-splice/OTDR plant, DRM packaging.
+  All 20 anchors recomputed at depth 12; 148 tests pass, ruff clean.
 
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 

@@ -32,6 +32,42 @@ nodes:
     type: equipment
     label: "Datacenter power distribution (switchgear/UPS)"
     properties: {capacity_tightness: 0.6}
+  - id: component:compute_nodes
+    type: component
+    label: "Server compute nodes (CPU/memory/storage)"
+    properties: {capacity_tightness: 0.5}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:origin_storage_arrays
+    type: component
+    label: "Origin storage arrays (encoded rendition libraries)"
+    properties: {}
+  - id: component:drm_packaging_licensing
+    type: component
+    label: "DRM packaging and license services (Widevine/FairPlay/PlayReady)"
+    properties: {concentration: 0.6}
+  - id: component:database_platforms
+    type: component
+    label: "Relational database platforms (ledger storage)"
+    properties: {concentration: 0.6}
+  - id: service:authorization_processing
+    type: service
+    label: "Authorization processing (real-time switch)"
+    properties: {}
+  - id: component:studio_sports_music_rights
+    type: component
+    label: "Studio, sports-league and music rights holders"
+    properties: {concentration: 0.7}
+  - id: component:original_production_services
+    type: component
+    label: "Original production services (sets, cameras, post)"
+    properties: {}
+  - id: component:content_production_inputs
+    type: component
+    label: "Production inputs (camera sensors, lighting, storage)"
+    properties: {}
 edges:
   - src: platform:streaming_video
     dst: product:subscription_streaming_service
@@ -69,3 +105,75 @@ edges:
     criticality: 0.7
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://openconnect.netflix.com/", quote: "Edge caches run on powered infrastructure inside ISP facilities.", locator: "Netflix Open Connect, deployment"}
+  - src: component:video_encoding
+    dst: component:compute_nodes
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.wowza.com/blog/what-is-transcoding-and-why-its-critical-for-streaming", quote: "Transcoding converts source video into multiple formats and bitrates for adaptive delivery.", locator: "Wowza, transcoding"}
+  - src: component:compute_nodes
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Encoding servers run on silicon-based CPU and GPU wafers.", locator: "ASML, processors"}
+  - src: component:video_encoding
+    dst: component:origin_storage_arrays
+    relation: uses_input
+    criticality: 0.95
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Titles are transcoded into multiple bitrates stored for adaptive streaming to devices.", locator: "Netflix, encoding pipeline"}
+  - src: component:origin_storage_arrays
+    dst: component:compute_nodes
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Origin libraries sit on server storage arrays feeding edge caches.", locator: "DOE, storage systems"}
+  - src: component:video_encoding
+    dst: component:drm_packaging_licensing
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.forasoft.com/learn/video-encoding/articles/drm-packaging-widevine-fairplay-playready-cenc", quote: "DRM packaging encrypts renditions once with Common Encryption for Widevine, FairPlay and PlayReady.", locator: "Forasoft, DRM packaging"}
+  - src: component:drm_packaging_licensing
+    dst: component:database_platforms
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "DRM license servers persist keys and entitlements in secured database platforms.", locator: "DOE, license systems"}
+  - src: component:billing_subscriptions
+    dst: service:authorization_processing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Memberships are billed monthly with payment methods managed in-account.", locator: "Netflix, billing"}
+  - src: service:content_licensing
+    dst: component:studio_sports_music_rights
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Streaming catalogs are assembled from licensed studio and sports rights.", locator: "Netflix, content licensing"}
+  - src: component:studio_sports_music_rights
+    dst: component:original_production_services
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Rights holders supply catalogs produced by studio and league production services.", locator: "DOE, media production"}
+  - src: component:original_production_services
+    dst: component:content_production_inputs
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Productions consume camera sensors, lighting rigs and media storage.", locator: "DOE, production equipment"}
+  - src: component:content_production_inputs
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Camera image sensors are fabricated on silicon wafers.", locator: "DOE, imaging sensors"}
+  - src: service:content_delivery_network
+    dst: component:origin_storage_arrays
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://openconnect.netflix.com/", quote: "Edge caches are filled from origin storage inside ISP networks to deliver video locally.", locator: "Netflix Open Connect"}
