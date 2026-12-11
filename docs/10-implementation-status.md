@@ -439,6 +439,35 @@ curl localhost:8000/api/companies/RVMD | jq '.valuation.metrics.promise'
   CYTK $19.1/$59.7 vs $60.1; all 8 late-clinical currently overvalued vs promise in a crashing
   regime. Tests: `tests/test_rnpv.py` promise classification + conditional-cap cases.
 
+
+## Phase 4F — pre-regime catch ranking + full pipeline coverage (2026-12-11)
+
+```bash
+uv run ii ingest trials --all        # CT.gov for all 98 (67 tickers matched, ~14.3k studies)
+uv run ii fundamentals build         # + promise for SMMT/ARWR (pre-revenue registry gate)
+uv run ii ranking build              # healthcare catch ranking, NO regime overlay
+curl localhost:8000/api/ranking?sector=health_care
+```
+
+- Re-verification along the early-catch line: pipeline coverage widened from 8 to 98 tickers
+  (sponsor-term derivation + verification); promise registry extended to SMMT (ivonescimab,
+  positive pivotal) and ARWR (olpasiran, Amgen-sponsored trials — registry stage fallback
+  because sponsor matching cannot see partner-run studies). Pre-revenue (<$100M revenue)
+  registry names get promise-base fair midpoints regardless of archetype.
+- Ranking (`src/ii/ranking.py`, `config/ranking.yaml`, migration 013): 96 vertical names ranked
+  by catch score = 0.45 value-ratio (promise base or fair_mid vs price, log2-scaled) + 0.25
+  oversubscription + 0.15 chokepoint + 0.15 signal (promise tier or valuation trend).
+  **No market/sector regime inputs by construction** (test-enforced): regime applies only at
+  the final multi-sector portfolio step. Graph gate shown as a column, not a filter.
+- Snapshot #2 (2026-12-11): #1 MDGL 51.8 (2.13x generic fair/price, unmapped), #2 TMO 46.1
+  (qualified, 0.89x, oversub 45.2), #3 PODD, #9 DGX (qualified, 1.31x). Qualified tier:
+  TMO > DGX > WST > GEHC > ICLR > LLY > MRK > RVMD. Clinical hyped names (RVMD/SMMT/ARWR/KYMR)
+  sit bottom on value ratio — the ranking's job is catching the *next* repricing, not chasing
+  the last one. APD/LIN/ALB/BWXT included via vertical scope (oversub merged across sectors).
+- Portfolio page leads with the ranking; snapshot section below retains the regime-applied
+  healthcare portfolio (currently 100% cash). Tests: `tests/test_ranking.py` (score math,
+  regime-independence by signature, live ranking shape).
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

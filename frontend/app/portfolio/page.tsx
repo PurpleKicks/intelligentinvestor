@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   loadPipeline,
   loadPortfolio,
+  loadRanking,
   money,
   number,
   percent,
@@ -11,10 +12,105 @@ import {
   title,
   type PipelineProgram,
   type PortfolioSnapshot,
+  type RankingSnapshot,
 } from "@/lib/api";
 import "../dashboard.css";
 
 export const instant = false;
+
+
+function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
+  const payload = ranking.payload;
+  const rows = (payload.ranked ?? []).slice(0, 20);
+  return (
+    <section className="ii-section">
+      <div className="ii-sectionHead">
+        <div>
+          <div className="ii-sectionEyebrow">00 · healthcare catch ranking (pre-regime)</div>
+          <h2 className="ii-sectionTitle">Top risers before the hype — sector view</h2>
+        </div>
+        <div className="ii-sectionNote">
+          No market/sector risk overlay in this table (applied only at the final
+          multi-sector portfolio step). Score = value ratio (promise/fair vs price),
+          oversubscription, chokepoint, and clinical signal. Registry v{payload.registry_version}.
+        </div>
+      </div>
+      <div className="ii-card ii-tableWrap">
+        <table className="ii-table">
+          <thead>
+            <tr>
+              <th className="ii-num">#</th>
+              <th>Ticker</th>
+              <th>Company</th>
+              <th className="ii-num">Catch</th>
+              <th className="ii-num">Promise/fair ÷ price</th>
+              <th>Regime tag</th>
+              <th className="ii-num">Oversub</th>
+              <th className="ii-num">Choke</th>
+              <th>Signal</th>
+              <th>Graph</th>
+              <th>Next catalyst</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.ticker}>
+                <td className="ii-num">{row.rank}</td>
+                <td className="ii-ticker">
+                  <a
+                    className="ii-link"
+                    href={`https://finance.yahoo.com/quote/${row.ticker}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {row.ticker} ↗
+                  </a>
+                </td>
+                <td className="ii-companyName">
+                  <Link className="ii-linkMuted" href={`/company/${row.ticker}`}>
+                    {row.name}
+                  </Link>
+                  <div className="ii-mono ii-faint">{title(row.archetype ?? "")}</div>
+                </td>
+                <td className="ii-num">{number(row.catch_score, 1)}</td>
+                <td className="ii-num">{number(row.value_ratio, 2)}x</td>
+                <td>
+                  {row.regime_tag ? (
+                    <span className={row.regime_tag === "overvalued" ? "ii-tagWarn" : "ii-tag"}>
+                      {title(row.regime_tag)}
+                    </span>
+                  ) : (
+                    <span className="ii-tag">n/a</span>
+                  )}
+                </td>
+                <td className="ii-num">{number(row.oversub_score, 0)}</td>
+                <td className="ii-num">{number(row.best_chokepoint, 0)}</td>
+                <td>{title(String(row.signal ?? "—"))}</td>
+                <td>
+                  <span className={row.graph_qualified ? "ii-tag" : "ii-tagWarn"}>
+                    {row.graph_qualified ? "qualified" : title(row.graph_qualification ?? "unmapped")}
+                  </span>
+                </td>
+                <td className="ii-monoMuted">
+                  {row.next_catalyst
+                    ? `${row.next_catalyst.date} · ${row.next_catalyst.intervention}`
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={11} className="ii-empty">
+                  No ranking snapshot yet. Run <code>ii ranking build</code>.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 function SnapshotSection({ snap }: { snap: PortfolioSnapshot }) {
   const payload = snap.payload;
@@ -303,11 +399,13 @@ function CatalystsSection({ programs }: { programs: PipelineProgram[] }) {
 
 export default async function PortfolioPage() {
   let snap: PortfolioSnapshot | null = null;
+  let ranking: RankingSnapshot | null = null;
   let programs: PipelineProgram[] = [];
   let error: string | null = null;
   try {
-    [snap, programs] = await Promise.all([
+    [snap, ranking, programs] = await Promise.all([
       loadPortfolio().catch(() => null),
+      loadRanking().catch(() => null),
       loadPipeline().catch(() => [] as PipelineProgram[]),
     ]);
     if (!snap) error = "no snapshot yet";
@@ -345,6 +443,7 @@ export default async function PortfolioPage() {
           </div>
         </section>
 
+        {ranking && <RankingSection ranking={ranking} />}
         {snap ? (
           <SnapshotSection snap={snap} />
         ) : (

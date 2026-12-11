@@ -26,6 +26,7 @@ from .graph import landscape as graph_landscape
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
 from .portfolio import latest_snapshot, snapshot_history
+from .ranking import latest_ranking
 
 log = logging.getLogger(__name__)
 
@@ -643,6 +644,16 @@ def portfolio_latest() -> dict[str, Any]:
 def portfolio_history(limit: int = Query(24, ge=1, le=200)) -> list[dict[str, Any]]:
     with _connection() as conn:
         return jsonable_encoder(snapshot_history(conn, limit))
+
+
+@app.get("/api/ranking")
+def ranking_latest(sector: str = Query("health_care")) -> dict[str, Any]:
+    """Latest persisted pre-regime catch ranking (no market/sector overlay)."""
+    with _connection() as conn:
+        snap = latest_ranking(conn, sector)
+    if not snap:
+        raise HTTPException(status_code=404, detail="no ranking snapshot yet; run 'ii ranking build'")
+    return jsonable_encoder(snap)
 
 
 @app.get("/api/pipeline")

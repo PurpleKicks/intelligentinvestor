@@ -103,9 +103,9 @@ def compute_promise(
             v1_lead = m
             break
     lead_peak_entry = (v1_lead or {}).get("peak_entry") or {}
-    modality = str(lead_peak_entry.get("modality") or "small_molecule")
-    area = str(lead_peak_entry.get("area") or "overall")
-    lead_stage = _program_stage(lead_row or v1_lead, 3) or 3
+    modality = str(lead_peak_entry.get("modality") or lead_cfg.get("modality") or "small_molecule")
+    area = str(lead_peak_entry.get("area") or lead_cfg.get("area") or "overall")
+    lead_stage = _program_stage(lead_row or v1_lead, lead_cfg.get("stage")) or int(lead_cfg.get("stage") or 3)
     lead_pcd = (lead_row or v1_lead or {}).get("primary_completion_date")
     if isinstance(lead_pcd, str):
         lead_pcd = date.fromisoformat(lead_pcd[:10])

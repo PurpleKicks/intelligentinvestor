@@ -43,6 +43,15 @@ def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9 ]", " ", name.lower()).strip()
 
 
+_SUFFIXES = {"inc", "corp", "corporation", "company", "ltd", "limited", "plc", "llc", "and"}
+
+
+def _sponsor_term(company_name: str) -> str:
+    """Derive a CT.gov sponsor search term from a legal company name."""
+    words = [w for w in _norm(company_name).split() if w not in _SUFFIXES]
+    return " ".join(words[:4]) if words else company_name
+
+
 def _sponsor_matches(sponsor_full_name: str, company_name: str, term: str) -> bool:
     sponsor = _norm(sponsor_full_name)
     term_norm = _norm(term)
@@ -141,7 +150,7 @@ def ingest_tickers(conn, tickers: list[str], *, client: HttpClient | None = None
             if not company:
                 stats["tickers"][ticker] = {"error": "company not found"}
                 continue
-            term = SPONSOR_TERMS.get(ticker, company["name"])
+            term = SPONSOR_TERMS.get(ticker) or _sponsor_term(company["name"])
             with record_run(
                 conn, source="clinicaltrials.gov", dataset=f"pipeline_{ticker.lower()}",
                 params={"ticker": ticker, "sponsor_term": term},

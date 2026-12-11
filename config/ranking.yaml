@@ -1,0 +1,23 @@
+# Pre-regime catch ranking (Phase 4F). NO market/sector regime inputs by
+# design — regime is applied only at the final multi-sector portfolio step.
+version: "1.0.0"
+
+weights:
+  value_ratio: 0.45
+  oversubscription: 0.25
+  chokepoint: 0.15
+  signal: 0.15
+
+# value_ratio_score = clamp(50 + 25 * log2(value_ref / price), 0, 100)
+# value_ref = promise base (clinical) else fair_mid (profitable stack).
+value_ratio:
+  center: 50.0
+  per_doubling: 25.0
+
+# Signal tier scores for clinical names (promise registry signal).
+signal_scores:
+  positive_pivotal: 90.0
+  positive_early: 60.0
+  none: 25.0
+  negative: 5.0
+# Profitable names use their valuation trend component (0-100) instead.

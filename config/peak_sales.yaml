@@ -131,3 +131,27 @@ programs:
     sources:
       - "Spyre Therapeutics SPY001 (TL1A) program"
       - "US ulcerative colitis prevalence (CDC/GBD)"
+  - ticker: SMMT
+    match: ivonescimab
+    modality: biologic
+    area: oncology
+    patients_us: 40000
+    peak_penetration: 0.30
+    net_price_usd: 150000
+    exclusivity_years: 12
+    notes: "1L NSCLC PD-1/VEGF bispecific (ivonescimab, HARMONi program); US advanced NSCLC treated pool."
+    sources:
+      - "Summit Therapeutics ivonescimab program (HARMONi-2 Phase 3)"
+      - "SEER lung cancer incidence funnel (assumption registry)"
+  - ticker: ARWR
+    match: olpasiran
+    modality: biologic
+    area: overall
+    patients_us: 300000
+    peak_penetration: 0.12
+    net_price_usd: 8000
+    exclusivity_years: 12
+    notes: "Severe Lp(a) elevation treated pool x siRNA share at chronic-therapy net pricing; Phase 3 cardiovascular outcomes program (Amgen-partnered economics approximated in promise registry)."
+    sources:
+      - "Arrowhead olpasiran (ARO-APOC3/OCEAN) program"
+      - "Lp(a) epidemiology reviews (assumption registry)"

@@ -780,6 +780,52 @@ export async function loadPipeline(sector = "health_care", limit = 200): Promise
   return get<PipelineProgram[]>(`/api/pipeline?sector=${encodeURIComponent(sector)}&limit=${limit}`);
 }
 
+
+export type RankingEntry = {
+  rank: number;
+  ticker: string;
+  name: string | null;
+  archetype: string | null;
+  catch_score: number;
+  value_ref: number;
+  value_source: string;
+  price: number;
+  value_ratio: number;
+  regime_tag: string | null;
+  fair_low: number | null;
+  fair_mid: number | null;
+  confidence: number | null;
+  oversub_score: number | null;
+  oversub_band: string | null;
+  best_chokepoint: number | null;
+  graph_qualified: boolean;
+  graph_qualification: string | null;
+  signal: string | null;
+  signal_score: number;
+  next_catalyst: { intervention: string; date: string } | null;
+};
+
+export type RankingSnapshot = {
+  snapshot_id: number;
+  as_of: string;
+  registry_version: string;
+  sector_key: string;
+  payload: {
+    as_of: string;
+    registry_version: string;
+    sector_key: string;
+    note: string;
+    ranked: RankingEntry[];
+    unranked: { ticker: string; reason: string }[];
+    counts: Record<string, number>;
+  };
+  created_at: string;
+};
+
+export async function loadRanking(sector = "health_care"): Promise<RankingSnapshot> {
+  return get<RankingSnapshot>(`/api/ranking?sector=${encodeURIComponent(sector)}`);
+}
+
 export async function loadPortfolio(): Promise<PortfolioSnapshot> {
   return get<PortfolioSnapshot>("/api/portfolio");
 }

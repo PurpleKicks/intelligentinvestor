@@ -1071,8 +1071,14 @@ def compute_valuation(
     # rNPV sum-of-the-parts (docs/11), not by earnings methods (which return
     # nothing pre-revenue). Range becomes failure / SOTP / success per share.
     rnpv_result: dict[str, Any] | None = None
+    _archetype = str(company.get("archetype") or "")
+    _in_promise_registry = bool(
+        promise_cfg and str(company.get("ticker") or "").upper() in (promise_cfg.get("companies") or {})
+    )
+    _low_revenue = not company.get("revenue") or float(company.get("revenue") or 0) < 1_000_000_000
     if (
-        str(company.get("archetype") or "") in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"}
+        (_archetype in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"}
+         or (_in_promise_registry and _low_revenue))
         and pipeline_programs
         and peak_registry
         and rnpv_cfg
@@ -1115,37 +1121,48 @@ def compute_valuation(
         # follower options + acquisition ceiling. When registered, fair_mid
         # becomes the promise base and fair_high the promise ceiling; the
         # conservative SOTP above remains metrics.rnpv (the floor).
-        if promise_cfg and company.get("ticker"):
-            promise_company = {
+    promise_result: dict[str, Any] | None = None
+    if (
+        promise_cfg
+        and company.get("ticker")
+        and str(company["ticker"]).upper() in (promise_cfg.get("companies") or {})
+        and (not company.get("revenue") or float(company.get("revenue") or 0) < 1_000_000_000)
+        and rnpv_cfg
+    ):
+        _price_date = company.get("price_date")
+        _as_of = _price_date if isinstance(_price_date, date) else date.today()
+        promise_result = promise_mod.compute_promise(
+            company={
                 "cash": company.get("cash"),
                 "total_debt": company.get("total_debt"),
                 "shares": company.get("shares"),
                 "archetype": company.get("archetype"),
                 "price": company.get("price"),
                 "cash_runway_years": diagnostics.get("cash_runway_years"),
-            }
-            promise_result = promise_mod.compute_promise(
-                company=promise_company,
-                ticker=str(company["ticker"]),
-                pipeline_rows=pipeline_programs or [],
-                matched_v1=matched,
-                conservative=rnpv_result,
-                rnpv_cfg=rnpv_cfg,
-                promise_cfg=promise_cfg,
-                as_of=as_of,
+            },
+            ticker=str(company["ticker"]),
+            pipeline_rows=pipeline_programs or [],
+            matched_v1=matched if rnpv_result else [],
+            conservative=rnpv_result,
+            rnpv_cfg=rnpv_cfg,
+            promise_cfg=promise_cfg,
+            as_of=_as_of,
+        )
+    if promise_result:
+        diagnostics["promise"] = promise_result
+        methods["promise_value"] = promise_result["promise_base_per_share"]
+        values = [value for value in methods.values() if value is not None and value > 0]
+        _pre_revenue = not company.get("revenue") or float(company.get("revenue") or 0) < 100_000_000
+        if _archetype in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"} or _pre_revenue:
+            # Clinical/pre-revenue names: promise base becomes the fair midpoint.
+            fair_mid = promise_result["promise_base_per_share"]
+            fair_high = max(float(promise_result["promise_high_per_share"]), float(fair_mid))
+            diagnostics["valuation_note"] = (
+                "Promise-regime value (docs/11 Phase 4E): fair_mid = conditional-PoS "
+                "global-peak SOTP base; fair_low = conservative failure value; "
+                "fair_high = acquisition-lens ceiling. Regime and implied assumptions "
+                "in metrics.promise."
             )
-            if promise_result:
-                diagnostics["promise"] = promise_result
-                methods["promise_value"] = promise_result["promise_base_per_share"]
-                values = [value for value in methods.values() if value is not None and value > 0]
-                fair_mid = promise_result["promise_base_per_share"]
-                fair_high = max(float(promise_result["promise_high_per_share"]), float(fair_mid))
-                diagnostics["valuation_note"] = (
-                    "Promise-regime value (docs/11 Phase 4E): fair_mid = conditional-PoS "
-                    "global-peak SOTP base; fair_low = conservative failure value; "
-                    "fair_high = acquisition-lens ceiling. Regime and implied assumptions "
-                    "in metrics.promise."
-                )
 
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid

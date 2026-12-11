@@ -98,3 +98,23 @@ companies:
       global_peak_usd: {low: 1500000000, base: 3000000000, high: 6000000000}
       notes: "TL1A in UC/Crohn's; no pivotal data yet - signal none, base rates only."
     followers: []
+  SMMT:
+    lead:
+      match: ivonescimab
+      stage: 3
+      modality: biologic
+      area: oncology
+      signal: positive_pivotal
+      global_peak_usd: {low: 3000000000, base: 6000000000, high: 12000000000}
+      notes: "HARMONi-2 Phase 3 beat pembrolizumab (2024-25); global 1L NSCLC + indications. Already re-rated: regime output tests whether promise still exceeds price."
+    followers: []
+  ARWR:
+    lead:
+      match: olpasiran
+      stage: 3
+      modality: biologic
+      area: overall
+      signal: positive_early
+      global_peak_usd: {low: 1000000000, base: 2500000000, high: 6000000000}
+      notes: "siRNA Lp(a) silencer; large chronic-prevention pool at low annual net price. Phase 3 outcomes ongoing."
+    followers: []

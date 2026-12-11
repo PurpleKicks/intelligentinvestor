@@ -1066,7 +1066,14 @@ def cmd_ingest_trials(args: argparse.Namespace) -> int:
                 )
                 if row.get("ticker")
             ]
-        tickers = [t for t in tickers if t.upper() in SPONSOR_TERMS] if not args.tickers else tickers
+        if not args.tickers and not getattr(args, "all", False):
+            tickers = [t for t in tickers if t.upper() in SPONSOR_TERMS]
+        elif getattr(args, "all", False) and not args.tickers:
+            tickers = [
+                row["ticker"]
+                for row in db.fetch_all(conn, "select ticker from company where ticker is not null order by ticker")
+                if row.get("ticker")
+            ]
         stats = ingest_tickers(conn, tickers)
     finally:
         conn.close()
@@ -1162,6 +1169,46 @@ def cmd_graph_deep(args: argparse.Namespace) -> int:
             f"{r['dependency_sum_x']:8.2f} {r['dependency_max_x']:8.2f} "
             f"{r['best_chokepoint']:6.1f} {r['max_depth']:5d}  {r['label'] or ''}"
         )
+    return 0
+
+
+
+def cmd_ranking_build(args: argparse.Namespace) -> int:
+    from .ranking import build_ranking, load_registry, persist_ranking
+
+    cfg = load_registry()
+    conn = db.connect()
+    try:
+        payload = build_ranking(conn, cfg, sector_key=args.sector or "health_care")
+        snapshot_id = persist_ranking(conn, payload)
+    finally:
+        conn.close()
+    print(f"\nranking snapshot #{snapshot_id} {payload['sector_key']} as of {payload['as_of']} (registry v{payload['registry_version']})")
+    for entry in payload["ranked"][:20]:
+        print(
+            f"  #{entry['rank']:2d} {entry['ticker']}: catch={entry['catch_score']} "
+            f"ratio={entry['value_ratio']:.2f}x regime={entry.get('regime_tag') or 'n/a'} "
+            f"graph={'qualified' if entry['graph_qualified'] else entry.get('graph_qualification')} "
+            f"signal={entry.get('signal')}"
+        )
+    return 0
+
+
+def cmd_ranking_report(args: argparse.Namespace) -> int:
+    from .ranking import latest_ranking
+
+    conn = db.connect()
+    try:
+        snap = latest_ranking(conn, args.sector or "health_care")
+    finally:
+        conn.close()
+    if not snap:
+        print("\nno ranking snapshot yet; run 'ii ranking build'")
+        return 0
+    payload = snap["payload"]
+    print(f"\nlatest ranking #{snap['snapshot_id']} {payload['sector_key']} as of {snap['as_of']}")
+    for entry in payload.get("ranked", [])[:15]:
+        print(f"  #{entry['rank']:2d} {entry['ticker']}: catch={entry['catch_score']} ratio={entry['value_ratio']:.2f}x")
     return 0
 
 
@@ -1428,6 +1475,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     trials_parser = ingest_sub.add_parser("trials", help="ClinicalTrials.gov pipeline ingest")
     trials_parser.add_argument("tickers", nargs="*", help="tickers (default: late-clinical archetype)")
+    trials_parser.add_argument("--all", action="store_true", help="ingest all 98 companies")
     trials_parser.set_defaults(func=cmd_ingest_trials)
 
     fundamentals_parser = sub.add_parser("fundamentals", help="Phase 2 fundamentals and peers")
@@ -1554,6 +1602,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.set_defaults(func=cmd_portfolio_build)
     p_report = portfolio_sub.add_parser("report", help="show latest snapshot + backtest")
     p_report.set_defaults(func=cmd_portfolio_report)
+
+    ranking_parser = sub.add_parser("ranking", help="pre-regime catch ranking (no market/sector overlay)")
+    ranking_sub = ranking_parser.add_subparsers(dest="ranking_command", required=True)
+    r_build = ranking_sub.add_parser("build", help="build + persist the sector catch ranking")
+    r_build.add_argument("--sector", default="health_care", help="sector key")
+    r_build.set_defaults(func=cmd_ranking_build)
+    r_report = ranking_sub.add_parser("report", help="show latest ranking")
+    r_report.add_argument("--sector", default="health_care", help="sector key")
+    r_report.set_defaults(func=cmd_ranking_report)
 
     extract_parser = sub.add_parser("extract", help="recursive supply-chain extraction")
     extract_sub = extract_parser.add_subparsers(dest="extract_command", required=True)
