@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 
 import {
   loadPipeline,
@@ -546,6 +547,9 @@ function CatalystsSection({ programs }: { programs: PipelineProgram[] }) {
 }
 
 export default async function PortfolioPage() {
+  // Opt into request-time rendering before CatalystsSection reads the
+  // current date (Next 16 cache-components prerender guard).
+  await connection();
   let snap: PortfolioSnapshot | null = null;
   let ranking: RankingSnapshot | null = null;
   let sub: SectorPortfolio | null = null;
