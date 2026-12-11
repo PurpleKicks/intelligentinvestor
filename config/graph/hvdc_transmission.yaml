@@ -32,6 +32,54 @@ nodes:
     type: material
     label: "Silicon wafers (detector/electronics)"
     properties: {concentration: 0.5}
+  - id: component:transformer_core_windings
+    type: component
+    label: "Transformer core and windings"
+    properties: {capacity_tightness: 0.6}
+  - id: material:electrical_steel
+    type: material
+    label: "Grain-oriented electrical steel"
+    properties: {concentration: 0.5}
+  - id: material:iron_ore
+    type: material
+    label: "Iron ore (steel feedstock)"
+    properties: {concentration: 0.3}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: component:transformer_cooling_system
+    type: component
+    label: "Transformer cooling (oil pumps/fans/radiators)"
+    properties: {}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: component:transformer_bushings
+    type: component
+    label: "Transformer bushings (insulated terminals)"
+    properties: {concentration: 0.5}
+  - id: material:alumina_ceramics
+    type: material
+    label: "Alumina ceramics (porcelain insulators)"
+    properties: {concentration: 0.4}
+  - id: component:valve_cooling_system
+    type: component
+    label: "Valve cooling (deionized water loops)"
+    properties: {}
+  - id: component:water_treatment
+    type: component
+    label: "Process water treatment (deionization/carbon polish)"
+    properties: {}
+  - id: component:reactive_compensation
+    type: component
+    label: "Reactive compensation (shunt reactors/capacitors)"
+    properties: {concentration: 0.5}
+  - id: component:smoothing_reactor
+    type: component
+    label: "DC smoothing reactor (air-core)"
+    properties: {}
 edges:
   - src: platform:hvdc_transmission
     dst: product:hvdc_link
@@ -69,3 +117,99 @@ edges:
     criticality: 0.8
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Lattice towers and substation structures are galvanized steel.", locator: "DOE, transmission structures"}
+  - src: equipment:converter_transformer
+    dst: component:transformer_core_windings
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://ieeexplore.ieee.org/", quote: "Converter transformers couple the AC switchyard to valve bridges through laminated cores and windings.", locator: "IEEE, HVDC converter transformer design"}
+  - src: component:transformer_core_windings
+    dst: material:electrical_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cores are grain-oriented electrical steel laminations.", locator: "DOE, transformer cores"}
+  - src: material:electrical_steel
+    dst: material:iron_ore
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Electrical steel derives from iron ore smelting and rolling.", locator: "USGS, iron and steel"}
+  - src: component:transformer_core_windings
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Converter transformer windings are copper conductors.", locator: "DOE, transformer windings"}
+  - src: equipment:converter_transformer
+    dst: component:transformer_cooling_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://ieeexplore.ieee.org/", quote: "Cooling equipment comprises fans, pumps and oil-to-air or oil-to-water coolers.", locator: "IEEE, converter transformer cooling"}
+  - src: component:transformer_cooling_system
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cooling fans and oil pumps are electric motor driven.", locator: "DOE, transformer auxiliaries"}
+  - src: equipment:converter_transformer
+    dst: component:transformer_bushings
+    relation: uses_input
+    criticality: 0.95
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://ieeexplore.ieee.org/", quote: "Valve winding bushings protrude through valve-hall walls to connect transformers to valves.", locator: "IEEE, HVDC wall bushings"}
+  - src: component:transformer_bushings
+    dst: material:alumina_ceramics
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Porcelain bushings are alumina ceramic insulators.", locator: "DOE, insulator materials"}
+  - src: component:converter_valves
+    dst: component:valve_cooling_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Thyristor/IGBT valves reject losses through deionized-water cooling loops.", locator: "DOE, HVDC valve cooling"}
+  - src: component:valve_cooling_system
+    dst: component:water_treatment
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Valve cooling circuits require deionized process water treatment.", locator: "DOE, deionization"}
+  - src: component:valve_cooling_system
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cooling pumps are driven by electric motors.", locator: "DOE, pump systems"}
+  - src: product:hvdc_link
+    dst: component:reactive_compensation
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Converter stations supply shunt reactors and capacitor banks for reactive support.", locator: "DOE, HVDC stations"}
+  - src: component:reactive_compensation
+    dst: component:transformer_core_windings
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Shunt reactors are oil-filled core-and-winding devices like transformers.", locator: "DOE, shunt reactors"}
+  - src: product:hvdc_link
+    dst: component:smoothing_reactor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "DC smoothing reactors limit ripple current on the DC line.", locator: "DOE, HVDC smoothing reactors"}
+  - src: component:smoothing_reactor
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Air-core smoothing reactors wind copper conductor around support structures.", locator: "DOE, reactors"}
+  - src: material:aluminum_conductor
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "ACSR conductors wrap aluminum strands around a steel reinforcing core.", locator: "DOE, ACSR conductors"}

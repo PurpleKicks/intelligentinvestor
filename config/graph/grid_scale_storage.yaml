@@ -36,6 +36,102 @@ nodes:
     type: service
     label: "Grid interconnection and utility service"
     properties: {capacity_tightness: 0.8, concentration: 0.7}
+  - id: component:battery_management_system
+    type: component
+    label: "Battery management system (BMS controllers)"
+    properties: {concentration: 0.5}
+  - id: component:energy_management_system
+    type: component
+    label: "Energy management system (plant SCADA/EMS)"
+    properties: {}
+  - id: component:thermal_management_system
+    type: component
+    label: "Thermal management (liquid cooling/HVAC)"
+    properties: {}
+  - id: component:fire_suppression_system
+    type: component
+    label: "Fire suppression (clean-agent/water-mist)"
+    properties: {}
+  - id: material:clean_agent_suppressant
+    type: material
+    label: "Clean-agent suppressant (fluoroketone class)"
+    properties: {concentration: 0.5}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:battery_racking_enclosures
+    type: component
+    label: "Battery racks and containers (enclosures)"
+    properties: {}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: component:power_semiconductor_modules
+    type: component
+    label: "Power semiconductor modules (IGBT/SiC)"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:dc_busbar
+    type: component
+    label: "DC busbar and rack cabling"
+    properties: {}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: component:cell_separator_membrane
+    type: component
+    label: "Cell separator membrane (ceramic-coated PE/PP)"
+    properties: {concentration: 0.5}
+  - id: component:electrolyte_system
+    type: component
+    label: "Electrolyte (LiPF6 in carbonate solvents)"
+    properties: {concentration: 0.5}
+  - id: material:natural_graphite_feedstock
+    type: material
+    label: "Natural/synthetic graphite feedstock"
+    properties: {concentration: 0.6}
+  - id: component:transformer_core_windings
+    type: component
+    label: "Transformer core and windings"
+    properties: {capacity_tightness: 0.6}
+  - id: material:electrical_steel
+    type: material
+    label: "Grain-oriented electrical steel"
+    properties: {concentration: 0.5}
+  - id: material:iron_ore
+    type: material
+    label: "Iron ore (steel feedstock)"
+    properties: {concentration: 0.3}
+  - id: component:transformer_cooling_system
+    type: component
+    label: "Transformer cooling (oil pumps/fans/radiators)"
+    properties: {}
+  - id: component:transformer_bushings
+    type: component
+    label: "Transformer bushings (insulated terminals)"
+    properties: {concentration: 0.5}
+  - id: material:alumina_ceramics
+    type: material
+    label: "Alumina ceramics (porcelain insulators)"
+    properties: {concentration: 0.4}
+  - id: equipment:switchgear_power_train
+    type: equipment
+    label: "Switchgear and power train (UPS/gensets)"
+    properties: {capacity_tightness: 0.6}
+  - id: material:aluminum_conductor
+    type: material
+    label: "Aluminum conductors (ACSR)"
+    properties: {concentration: 0.4}
 edges:
   - src: platform:grid_scale_storage
     dst: product:battery_storage_plant
@@ -79,3 +175,189 @@ edges:
     criticality: 1.0
     confidence: 1.0
     evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Generation and storage resources require interconnection agreements to operate.", locator: "FERC, interconnection queues"}
+  - src: product:battery_storage_plant
+    dst: component:battery_management_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ipieca.org/resources/energy-efficiency-compendium/battery-energy-storage-system-2025", quote: "A BESS comprises battery modules and racking, safety/fire suppression, battery management and power conversion systems.", locator: "IPIECA, BESS elements"}
+  - src: component:battery_management_system
+    dst: component:power_semiconductor_modules
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.vertiv.com/", quote: "BMS controllers oversee cell telemetry and protection switching within the PCS architecture.", locator: "Vertiv, BESS components"}
+  - src: component:power_semiconductor_modules
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "IGBT and SiC power modules are fabricated on semiconductor wafers.", locator: "DOE, power electronics"}
+  - src: product:battery_storage_plant
+    dst: component:energy_management_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.ipieca.org/resources/energy-efficiency-compendium/battery-energy-storage-system-2025", quote: "Plant controllers dispatch racks against grid signals and market schedules.", locator: "IPIECA, BESS controls"}
+  - src: component:energy_management_system
+    dst: component:battery_management_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.vertiv.com/", quote: "EMS coordinates rack-level BMS telemetry into plant dispatch decisions.", locator: "Vertiv, BESS architecture"}
+  - src: product:battery_storage_plant
+    dst: component:thermal_management_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Liquid cooling and HVAC maintain cell temperatures across containerized racks.", locator: "DOE, BESS thermal management"}
+  - src: component:thermal_management_system
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Coolant pumps and fans are driven by electric motors in thermal systems.", locator: "DOE, cooling systems"}
+  - src: product:battery_storage_plant
+    dst: component:fire_suppression_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "BESS installations require fire detection and suppression specific to battery containers.", locator: "EPA, BESS safety"}
+  - src: component:fire_suppression_system
+    dst: material:clean_agent_suppressant
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.ipieca.org/resources/energy-efficiency-compendium/battery-energy-storage-system-2025", quote: "Clean-agent and water-mist systems discharge suppressant into affected enclosures.", locator: "IPIECA, BESS fire suppression"}
+  - src: material:clean_agent_suppressant
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Fluoroketone suppressants are synthesized from petrochemical intermediates.", locator: "DOE, suppressant chemistry"}
+  - src: product:battery_storage_plant
+    dst: component:battery_racking_enclosures
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.ipieca.org/resources/energy-efficiency-compendium/battery-energy-storage-system-2025", quote: "Battery modules sit in supported racking inside transportable containers.", locator: "IPIECA, BESS structures"}
+  - src: component:battery_racking_enclosures
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Racks and container enclosures are structural carbon steel fabrications.", locator: "DOE, steel applications"}
+  - src: component:inverter_pcs
+    dst: component:power_semiconductor_modules
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Bidirectional PCS inverters switch power through IGBT/SiC semiconductor modules.", locator: "DOE, BESS PCS"}
+  - src: component:inverter_pcs
+    dst: component:dc_busbar
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "DC busbars carry rack current between batteries and the PCS stage.", locator: "DOE, BESS electrical architecture"}
+  - src: component:dc_busbar
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Busbars and rack cabling are copper conductors in storage plants.", locator: "DOE, electrical conductors"}
+  - src: component:lithium_ion_cells
+    dst: component:cell_separator_membrane
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cells use ceramic-coated polyolefin separator membranes between electrodes.", locator: "DOE, lithium-ion cell anatomy"}
+  - src: component:cell_separator_membrane
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Polyethylene/polypropylene separators derive from petrochemical feedstocks.", locator: "DOE, separator materials"}
+  - src: component:lithium_ion_cells
+    dst: component:electrolyte_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Lithium salts dissolved in carbonate solvents form the cell electrolyte.", locator: "DOE, battery electrolytes"}
+  - src: component:electrolyte_system
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Carbonate electrolyte solvents are petrochemical-derived organics.", locator: "DOE, electrolyte solvents"}
+  - src: material:graphite_anode
+    dst: material:natural_graphite_feedstock
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Anode graphite is sourced from natural graphite flake and petroleum coke.", locator: "USGS, graphite commodity summary"}
+  - src: equipment:grid_transformer
+    dst: component:transformer_core_windings
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Transformers couple AC voltages through laminated cores and copper windings.", locator: "DOE, transformer anatomy"}
+  - src: component:transformer_core_windings
+    dst: material:electrical_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cores are grain-oriented electrical steel laminations.", locator: "DOE, transformer cores"}
+  - src: material:electrical_steel
+    dst: material:iron_ore
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Electrical steel derives from iron ore smelting and rolling.", locator: "USGS, iron and steel"}
+  - src: component:transformer_core_windings
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Transformer windings are copper conductors (aluminum in some units).", locator: "DOE, transformer windings"}
+  - src: equipment:grid_transformer
+    dst: component:transformer_cooling_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Oil-immersed transformers cool through pumps, fans and external radiators.", locator: "DOE, transformer cooling"}
+  - src: component:transformer_cooling_system
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cooling fans and oil pumps are electric motor driven.", locator: "DOE, transformer auxiliaries"}
+  - src: equipment:grid_transformer
+    dst: component:transformer_bushings
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Bushings insulate high-voltage conductors through the tank cover.", locator: "DOE, transformer bushings"}
+  - src: component:transformer_bushings
+    dst: material:alumina_ceramics
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Porcelain bushings are alumina ceramic insulators.", locator: "DOE, insulator materials"}
+  - src: service:grid_interconnection
+    dst: equipment:grid_transformer
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Interconnection service delivers power through substation transformers shared with the grid.", locator: "FERC, interconnection facilities"}
+  - src: service:grid_interconnection
+    dst: material:aluminum_conductor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Interconnection upgrades include transmission reconductoring with aluminum conductors.", locator: "FERC, transmission upgrades"}
+  - src: service:grid_interconnection
+    dst: equipment:switchgear_power_train
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Substation switchgear protects and isolates interconnected resources.", locator: "DOE, substation switchgear"}
