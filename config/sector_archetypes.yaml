@@ -1,0 +1,148 @@
+# Per-sector archetype classification (Phase A expansion).
+# Rules are evaluated in order against (sic_description + company name),
+# first match wins. Re-run classification after SEC ingest populates SIC
+# descriptions: `ii universe classify`.
+
+version: 1
+
+manual_overrides:
+  NVDA: semiconductor
+  AMD: semiconductor
+  AVGO: semiconductor
+  QCOM: semiconductor
+  MRVL: semiconductor
+  INTC: semiconductor
+  MSFT: software_saas
+  ORCL: software_saas
+  CRM: software_saas
+  ADBE: software_saas
+  AAPL: hardware_systems
+  JPM: bank
+  BAC: bank
+  WFC: bank
+  C: bank
+  GS: bank
+  MS: bank
+  BLK: asset_manager
+  BX: asset_manager
+  V: payments
+  MA: payments
+  PYPL: payments
+  FI: payments
+  GOOGL: internet_platform
+  META: internet_platform
+  NFLX: media_broadcast
+  DIS: media_broadcast
+  AMZN: retailer
+  HD: retailer
+  LOW: retailer
+  BKNG: leisure
+  ABNB: leisure
+
+sectors:
+  information_technology:
+    rules:
+      - archetype: semiconductor
+        keywords: [semiconductor, microelectronics, foundry, chip]
+      - archetype: software_saas
+        keywords: [software, saas, cloud services, application service]
+      - archetype: hardware_systems
+        keywords: [computer, electronic computer, communications equipment, consumer electronics]
+    default: it_services
+  financials:
+    rules:
+      - archetype: payments
+        keywords: [payment, card services, transaction processing]
+      - archetype: bank
+        keywords: [bank, bancorp, savings association, thrift]
+      - archetype: insurance
+        keywords: [insurance, assurance, reinsurance, annuity]
+      - archetype: asset_manager
+        keywords: [asset management, investment management, capital management, wealth management]
+      - archetype: exchange_data
+        keywords: [exchange, ratings, market data, clearing]
+    default: diversified_financial
+  consumer_discretionary:
+    rules:
+      - archetype: restaurant
+        keywords: [restaurant, eating places]
+      - archetype: homebuilder
+        keywords: [home builders, homebuilder, residential construction]
+      - archetype: auto_oem
+        keywords: [motor vehicles, automobile, electric vehicles]
+      - archetype: auto_parts
+        keywords: [automotive parts, tires, motor vehicle parts]
+      - archetype: apparel
+        keywords: [apparel, clothing, footwear, textile]
+      - archetype: leisure
+        keywords: [cruise, resorts, entertainment, gaming, hotels]
+    default: retailer
+  consumer_staples:
+    rules:
+      - archetype: tobacco
+        keywords: [tobacco, cigarettes]
+      - archetype: household_products
+        keywords: [household, personal care, soap, cleaning]
+      - archetype: food_beverage
+        keywords: [food products, beverages, brewing, dairy, meat]
+    default: distributor_staples
+  energy:
+    rules:
+      - archetype: midstream
+        keywords: [pipeline, midstream, terminals, transportation by pipeline]
+      - archetype: oilfield_services
+        keywords: [oilfield services, drilling services, well services]
+      - archetype: integrated
+        keywords: [petroleum refining, integrated oil]
+      - archetype: upstream
+        keywords: [oil and gas exploration, crude petroleum, natural gas]
+    default: energy_other
+  industrials:
+    rules:
+      - archetype: aerospace_defense
+        keywords: [aerospace, defense, aircraft, guided missiles, ordnance]
+      - archetype: electrical
+        keywords: [electrical equipment, electric motors, switchgear]
+      - archetype: logistics
+        keywords: [logistics, freight, courier, delivery services]
+      - archetype: transport
+        keywords: [airlines, railroads, trucking, shipping, transportation]
+      - archetype: machinery
+        keywords: [machinery, industrial equipment, construction machinery]
+    default: industrial_diversified
+  materials:
+    rules:
+      - archetype: mining
+        keywords: [gold mining, copper, metal mining, minerals, mining]
+      - archetype: metals
+        keywords: [steel, aluminum, metals]
+      - archetype: packaging
+        keywords: [packaging, containers, paper packaging]
+      - archetype: construction_materials
+        keywords: [cement, aggregates, gypsum, concrete]
+      - archetype: chemicals
+        keywords: [chemicals, plastics, industrial organic, fertilizer]
+    default: materials_other
+  real_estate:
+    rules:
+      - archetype: reit_mortgage
+        keywords: [mortgage trust, mortgage real estate]
+      - archetype: real_estate_services
+        keywords: [real estate agents, brokerage, property management]
+    default: reit_equity
+  utilities:
+    rules:
+      - archetype: water_utility
+        keywords: [water supply, sewerage, water utilities]
+      - archetype: gas_utility
+        keywords: [natural gas distribution, gas utilities]
+      - archetype: electric_utility
+        keywords: [electric services, electric utilities, electric company]
+    default: diversified_utility
+  communication_services:
+    rules:
+      - archetype: telecom_carrier
+        keywords: [telephone communications, wireless, cable and other pay television, telecommunications]
+      - archetype: media_broadcast
+        keywords: [entertainment, broadcasting, motion pictures, television]
+    default: internet_platform

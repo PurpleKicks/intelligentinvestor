@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:modern_logistics_parks
+  sector: real_estate
+  version: "1.0.0"
+  description: "BOM for modern logistics parks: platform unblocks big-box distribution, decomposed to clear-height shells, dock equipment, sortation and highway-adjacent land."
+nodes:
+  - id: platform:modern_logistics_parks
+    type: platform
+    label: "Modern logistics parks platform"
+    properties: {root: true, breakthrough_year: 2010, fda_event: "Ecommerce fulfillment reprices highway-adjacent big-box land as critical infrastructure", description: "Clear height, dock ratios and labor catchments - not walls - determine rent"}
+  - id: product:distribution_facility
+    type: product
+    label: "Big-box distribution facility"
+    properties: {modality: "logistics real estate", approval_status: "commercial"}
+  - id: facility:warehouse_shell
+    type: facility
+    label: "Warehouse shell (clear-height, ESFR)"
+    properties: {lead_time_months: 14}
+  - id: equipment:dock_equipment
+    type: equipment
+    label: "Dock equipment (levelers/doord/seals)"
+    properties: {}
+  - id: component:sortation_automation
+    type: component
+    label: "Sortation and warehouse automation"
+    properties: {capacity_tightness: 0.5}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: material:cement
+    type: material
+    label: "Cement/concrete (slabs)"
+    properties: {concentration: 0.3}
+edges:
+  - src: platform:modern_logistics_parks
+    dst: product:distribution_facility
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.commerce.gov/", quote: "Ecommerce growth drove sustained demand for modern warehouse and logistics space.", locator: "Commerce Dept, warehouse demand"}
+  - src: product:distribution_facility
+    dst: facility:warehouse_shell
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.commerce.gov/", quote: "Distribution facilities require clear-height shells with trailer courts and car parking.", locator: "Commerce, logistics facilities"}
+  - src: facility:warehouse_shell
+    dst: equipment:dock_equipment
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.osha.gov/", quote: "Loading docks require levelers, restraints and overhead doors for trailer service.", locator: "OSHA, loading docks"}
+  - src: product:distribution_facility
+    dst: component:sortation_automation
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Robotics and automated sortation increasingly equip large distribution facilities.", locator: "Amazon, warehouse automation"}
+  - src: facility:warehouse_shell
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Warehouse structures are steel-framed with metal decking.", locator: "DOE, steel applications"}
+  - src: facility:warehouse_shell
+    dst: material:cement
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Concrete slabs and tilt-up panels use cement as core binder material.", locator: "USGS, cement commodity summary"}

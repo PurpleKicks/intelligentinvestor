@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:fiber_to_home
+  sector: communication_services
+  version: "1.0.0"
+  description: "BOM for fiber-to-the-home: platform unblocks gigabit broadband, decomposed to distribution fiber, ONTs/splitters, splicing and outside plant."
+nodes:
+  - id: platform:fiber_to_home
+    type: platform
+    label: "Fiber-to-the-home platform"
+    properties: {root: true, breakthrough_year: 2005, fda_event: "PON architectures (GPON/XGS-PON) make gigabit residential broadband economical at scale", description: "Glass to the premises replaces copper last mile; homes passed are the inventory, penetration is the conversion"}
+  - id: product:gigabit_broadband_service
+    type: product
+    label: "Gigabit broadband service (FTTH)"
+    properties: {modality: "fiber broadband", approval_status: "commercial"}
+  - id: material:glass_fiber
+    type: material
+    label: "Optical glass fiber"
+    properties: {concentration: 0.6}
+  - id: component:optical_line_terminal
+    type: component
+    label: "Optical line terminal (OLT) and splitters"
+    properties: {concentration: 0.6}
+  - id: component:customer_ont
+    type: component
+    label: "Customer optical network terminal (ONT)"
+    properties: {}
+  - id: equipment:fiber_splicing_plant
+    type: equipment
+    label: "Splicing and outside-plant construction"
+    properties: {capacity_tightness: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+edges:
+  - src: platform:fiber_to_home
+    dst: product:gigabit_broadband_service
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Fiber-to-the-premises networks deliver gigabit speeds beyond cable and DSL capability.", locator: "FCC, fiber broadband"}
+  - src: product:gigabit_broadband_service
+    dst: material:glass_fiber
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "Optical fiber is drawn from ultra-pure silica glass preforms.", locator: "Corning, optical fiber"}
+  - src: product:gigabit_broadband_service
+    dst: component:optical_line_terminal
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "OLTs aggregate passive optical networks from central offices.", locator: "FCC, PON architecture"}
+  - src: component:optical_line_terminal
+    dst: component:customer_ont
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Each premises terminates fiber in an optical network terminal.", locator: "FCC, FTTH deployment"}
+  - src: component:customer_ont
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "ONT electronics are fabricated on silicon semiconductor wafers.", locator: "Corning, optical components"}
+  - src: product:gigabit_broadband_service
+    dst: equipment:fiber_splicing_plant
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Outside plant construction splices and distributes fiber to homes passed.", locator: "FCC, fiber construction"}

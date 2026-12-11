@@ -83,3 +83,20 @@ def test_live_sleeve_performance_series() -> None:
     assert perf["series"][0]["sleeve_indexed"] == pytest.approx(100.0, abs=0.5)
     assert perf["indexed_value_100"] == pytest.approx(perf["series"][-1]["sleeve_indexed"], abs=0.01)
     assert perf["days_held"] >= 0
+
+
+# ---------------------------------------------------------------- master assembly (Phase 4K)
+
+
+def test_master_sector_weights_normalise_and_cap() -> None:
+    from ii.master_portfolio import load_registry, sector_weights
+
+    cfg = load_registry()
+    weights = sector_weights({"a": 1.0, "b": 1.0, "c": 1.0, "d": 1.0}, 1.0, cfg)
+    assert sum(weights.values()) == pytest.approx(1.0, abs=0.01)
+    assert all(w <= cfg["sector_cap"] + 1e-9 for w in weights.values())
+
+    # Zero invested target -> no weights (cash switch fully engaged).
+    assert sector_weights({"a": 1.0}, 0.0, cfg) == {}
+    # Zero-fit sectors get nothing; single sector is capped (rest stays cash).
+    assert sector_weights({"a": 0.0, "b": 1.0}, 0.5, cfg) == {"b": 0.3}

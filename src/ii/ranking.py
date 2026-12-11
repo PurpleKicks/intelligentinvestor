@@ -151,6 +151,7 @@ def build_ranking(conn, cfg: dict[str, Any], *, sector_key: str = "health_care",
             unranked.append({"ticker": ticker, "reason": "no value reference vs price"})
             continue
         ranked.append({
+            "company_id": row["company_id"],
             "ticker": ticker,
             "name": row["name"],
             "archetype": row["archetype"],

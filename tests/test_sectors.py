@@ -50,10 +50,12 @@ def test_display_order_is_unique_and_sorted_by_declaration() -> None:
     assert len(set(orders)) == len(orders)
 
 
-def test_only_health_care_is_active_in_this_build() -> None:
+def test_all_sectors_active_after_full_build() -> None:
     config = load_config()
-    active = [sector["key"] for sector in config["sectors"] if sector.get("active")]
-    assert active == ["health_care"]
+    active = {sector["key"] for sector in config["sectors"] if sector.get("active")}
+    assert active == {sector["key"] for sector in config["sectors"]}
+    by_key = {sector["key"]: sector for sector in config["sectors"]}
+    assert by_key["health_care"].get("vertical") == "healthcare"
 
 
 # ---------------------------------------------------------------- gate

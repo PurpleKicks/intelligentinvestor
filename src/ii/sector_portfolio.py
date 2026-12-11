@@ -61,6 +61,7 @@ def build_subportfolio(conn, cfg: dict[str, Any], *, sector_key: str = "health_c
         if ticker not in weights:
             continue
         holdings.append({
+            "company_id": entry.get("company_id"),
             "ticker": ticker,
             "name": entry.get("name"),
             "archetype": entry.get("archetype"),
@@ -173,7 +174,11 @@ def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
             "contribution": round(contribution, 6),
         })
     invested = float(payload.get("fully_invested") or 0.0)
-    indexed = round(100.0 * total, 2) if holdings else 100.0
+    # Normalize by invested weight: a thin sleeve (few qualified names under
+    # caps) still indexes to 100 at inception — the uninvested remainder is
+    # cap leftover, not a loss.
+    priced_weight = sum(float(r["weight"]) for r in rows) or invested or 1.0
+    indexed = round(100.0 * total / priced_weight, 2) if holdings else 100.0
 
     # Daily indexed series (sleeve vs SPY) from inception to latest prices.
     series: list[dict[str, Any]] = []
@@ -214,7 +219,8 @@ def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
                     idx += 1
                 pointers[sym] = idx
             if all(t in last_val for t in tickers) and starts and all(starts.get(t) for t in tickers):
-                sleeve = 100.0 * sum(weights[t] * last_val[t] / starts[t] for t in tickers)
+                wsum = sum(weights[t] for t in tickers) or 1.0
+                sleeve = 100.0 * sum(weights[t] * last_val[t] / starts[t] for t in tickers) / wsum
                 spy_idx = None
                 if spy_base and "SPY" in last_val:
                     spy_idx = round(100.0 * last_val["SPY"] / spy_base, 4)
@@ -233,6 +239,7 @@ def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
     best = max(rows, key=lambda r: r["growth_multiple"]) if rows else None
     worst = min(rows, key=lambda r: r["growth_multiple"]) if rows else None
     return {
+        "priced_weight": priced_weight,
         "inception_date": str(inception),
         "latest_price_date": str(latest_date) if latest_date else None,
         "indexed_value_100": indexed,

@@ -1,0 +1,9 @@
+# Master portfolio registry (Phase 4K): combines pre-regime sector sleeves.
+# Regime/cash live ONLY here (user decision): sector weights ∝ regime fit
+# (1 - P_crash_sector), market cash switch on P_crash_market.
+version: "1.0.0"
+
+sector_cap: 0.30
+cash_switch:
+  start: 0.35
+  max_cash: 1.0

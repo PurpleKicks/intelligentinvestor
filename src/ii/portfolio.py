@@ -668,6 +668,7 @@ def latest_snapshot(conn) -> dict[str, Any] | None:
         """
         select snapshot_id, as_of, registry_version, cash_weight, payload, created_at
           from portfolio_snapshot
+         where registry_version not like 'master-%'
          order by as_of desc, created_at desc limit 1
         """,
     )

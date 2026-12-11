@@ -89,6 +89,33 @@ def cmd_db_reset(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_universe_expand(args: argparse.Namespace) -> int:
+    from .universe import expand_sector_universe
+
+    conn = db.connect()
+    try:
+        stats = expand_sector_universe(conn, per_sector=args.per_sector)
+    finally:
+        conn.close()
+    print(f"universe expand: {stats['created']} companies created (top {stats['per_sector']}/sector)")
+    for sector, count in sorted(stats["by_sector"].items()):
+        print(f"  {sector}: {count}")
+    return 0
+
+
+def cmd_universe_classify(args: argparse.Namespace) -> int:
+    from .universe import reclassify_sector_archetypes
+
+    conn = db.connect()
+    try:
+        stats = reclassify_sector_archetypes(conn)
+    finally:
+        conn.close()
+    print(f"universe classify: {stats['reclassified']} reclassified of {stats['companies']} non-healthcare companies")
+    return 0
+
+
 def cmd_universe_load(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -293,7 +320,7 @@ def cmd_prices_ingest(args: argparse.Namespace) -> int:
                   from company c
                   join universe_mapping u on u.cik = c.cik
                   left join universe_seed s on s.seed_id = u.seed_id
-                 where u.in_vertical and c.ticker is not null
+                 where (u.in_vertical or c.sector_key is not null) and c.ticker is not null
                  group by c.ticker
                  order by market_cap_usd desc nulls last, c.ticker
                  limit %s
@@ -1113,6 +1140,25 @@ def cmd_portfolio_build(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_portfolio_master(args: argparse.Namespace) -> int:
+    from .master_portfolio import build_master, load_registry, persist_master
+
+    cfg = load_registry()
+    conn = db.connect()
+    try:
+        payload = build_master(conn, cfg)
+        snapshot_id = persist_master(conn, payload)
+    finally:
+        conn.close()
+    print(f"\nmaster portfolio #{snapshot_id} as of {payload['as_of']} (invested {1 - payload['cash_weight']:.0%}, cash switch {payload['cash_switch_weight']:.0%})")
+    for sector, weight in sorted(payload["sector_weights"].items(), key=lambda kv: -kv[1]):
+        print(f"  {sector}: {weight:.1%} (fit {payload['sector_fits'].get(sector)})")
+    for h in payload["holdings"][:10]:
+        print(f"  {h['ticker']} [{h['sector_key']}]: {float(h['weight']):.2%}")
+    return 0
+
+
 def cmd_portfolio_report(args: argparse.Namespace) -> int:
     from .portfolio import latest_snapshot
 
@@ -1534,6 +1580,11 @@ def build_parser() -> argparse.ArgumentParser:
     load.add_argument("--file", help="path to the seed CSV (default: data/universe/...)")
     load.add_argument("--snapshot-date", help="override snapshot date, YYYY-MM-DD")
     load.set_defaults(func=cmd_universe_load)
+    expand = universe_sub.add_parser("expand", help="create top-N companies per non-healthcare sector")
+    expand.add_argument("--per-sector", type=int, default=20)
+    expand.set_defaults(func=cmd_universe_expand)
+    classify_cmd = universe_sub.add_parser("classify", help="re-run sector archetype classification (uses SIC)")
+    classify_cmd.set_defaults(func=cmd_universe_classify)
     universe_sub.add_parser("report", help="coverage and unmapped names").set_defaults(
         func=cmd_universe_report
     )
@@ -1699,6 +1750,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.set_defaults(func=cmd_portfolio_build)
     p_report = portfolio_sub.add_parser("report", help="show latest snapshot + backtest")
     p_report.set_defaults(func=cmd_portfolio_report)
+
+    p_master = portfolio_sub.add_parser("master", help="build the regime-applied master portfolio from sector sleeves")
+    p_master.set_defaults(func=cmd_portfolio_master)
 
     ranking_parser = sub.add_parser("ranking", help="pre-regime catch ranking (no market/sector overlay)")
     ranking_sub = ranking_parser.add_subparsers(dest="ranking_command", required=True)

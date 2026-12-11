@@ -631,15 +631,14 @@ export async function loadSectorDashboard(sector: string) {
     get<OpportunityResponse>(`/api/opportunities?sector=${encodeURIComponent(key)}`),
   ]);
   const current = sectors.find((item) => item.sector_key === key) ?? null;
-  const chains = current?.vertical === "healthcare" ? await get<ChainRow[]>("/api/chains") : [];
+  const chains = await get<ChainRow[]>(`/api/chains?sector=${encodeURIComponent(key)}`);
   const review =
     current?.vertical === "healthcare"
       ? await get<ReviewRow[]>("/api/review?limit=12")
       : [];
-  const oversubscription =
-    current?.vertical === "healthcare"
-      ? await get<OversubSummary>(`/api/oversubscription?sector=${encodeURIComponent(key)}`)
-      : null;
+  const oversubscription = await get<OversubSummary>(
+    `/api/oversubscription?sector=${encodeURIComponent(key)}`,
+  ).catch(() => null);
   const deep =
     current?.vertical === "healthcare"
       ? await get<DeepResponse>("/api/graph/deep?limit=12&min_depth=3")
@@ -878,6 +877,44 @@ export type SectorPortfolio = {
   };
   created_at: string;
 };
+
+
+export type MasterHolding = {
+  ticker: string;
+  name: string | null;
+  sector_key: string;
+  weight: number;
+  sector_weight: number;
+  sleeve_weight: number;
+  catch_score: number | null;
+  price_at_inception: number | null;
+};
+
+export type MasterPortfolio = {
+  snapshot_id: number;
+  as_of: string;
+  registry_version: string;
+  cash_weight: number;
+  payload: {
+    as_of: string;
+    registry_version: string;
+    type: string;
+    cash_weight: number;
+    cash_switch_weight: number;
+    p_crash_market: number;
+    sector_weights: Record<string, number>;
+    sector_fits: Record<string, number>;
+    holdings: MasterHolding[];
+    counts: Record<string, number>;
+    note: string;
+  };
+  performance: SectorPortfolio["performance"];
+  created_at: string;
+};
+
+export async function loadMasterPortfolio(): Promise<MasterPortfolio> {
+  return get<MasterPortfolio>("/api/master-portfolio");
+}
 
 export async function loadSectorPortfolio(sector = "health_care"): Promise<SectorPortfolio> {
   return get<SectorPortfolio>(`/api/sector-portfolio?sector=${encodeURIComponent(sector)}`);

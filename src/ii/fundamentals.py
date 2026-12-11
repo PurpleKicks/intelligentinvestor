@@ -370,6 +370,7 @@ def _company_snapshot(
     net_income = ttm_value("net_income") or annual_value("net_income")
     rnd = ttm_value("rnd") or annual_value("rnd")
     sga = ttm_value("sga") or annual_value("sga")
+    depreciation = ttm_value("depreciation_amortization") or annual_value("depreciation_amortization")
     ocf = ttm_value("operating_cash_flow") or annual_value("operating_cash_flow")
     capex = ttm_value("capex") or annual_value("capex")
     fcf = ocf - capex if ocf is not None and capex is not None else None
@@ -422,6 +423,7 @@ def _company_snapshot(
         "net_margin": _ratio(net_income, revenue),
         "rnd": rnd,
         "sga": sga,
+        "depreciation_amortization": depreciation,
         "rnd_intensity": _ratio(rnd, revenue),
         "operating_cash_flow": ocf,
         "capex": capex,
@@ -461,8 +463,8 @@ def snapshots(
     as_of: date | None = None,
     ciks: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Return one point-in-time snapshot per in-vertical company."""
-    where = "where u.in_vertical"
+    """Return one point-in-time snapshot per mapped company (all sectors)."""
+    where = "where (u.in_vertical or c.sector_key is not null)"
     params: list[Any] = []
     if ciks:
         where += " and c.cik = any(%s)"
@@ -581,7 +583,7 @@ def coverage(conn, *, as_of: date | None = None) -> dict[str, Any]:
                exists (select 1 from company_valuation v where v.company_id = c.company_id) as has_valuation
           from company c
           join universe_mapping u on u.cik = c.cik
-         where u.in_vertical
+         where (u.in_vertical or c.sector_key is not null)
          order by c.name
         """,
         (as_of, as_of, as_of),

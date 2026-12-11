@@ -1,0 +1,131 @@
+chain:
+  anchor: platform:ai_accelerators
+  sector: information_technology
+  version: "1.0.0"
+  description: "BOM for AI accelerators: platform unblocks GPU/ASIC+HBM systems, decomposed to logic dies, HBM stacks, advanced packaging, substrates, fab lithography and datacenter power/cooling."
+nodes:
+  - id: platform:ai_accelerators
+    type: platform
+    label: "AI accelerator platform"
+    properties: {root: true, breakthrough_year: 2020, fda_event: "exa-scale AI training clusters (GPU/HBM/CoWoS) become the binding compute substrate", description: "Massively parallel matrix engines coupled to high-bandwidth memory and advanced packaging; scarcity sits in packaging and memory, not logic design"}
+  - id: product:ai_accelerator_module
+    type: product
+    label: "AI accelerator module (GPU/ASIC + HBM on package)"
+    properties: {modality: "accelerator package", approval_status: "commercial"}
+  - id: component:logic_die
+    type: component
+    label: "Logic die (GPU/ASIC accelerator)"
+    properties: {concentration: 0.6, qualification_months: 24}
+  - id: component:hbm_stacks
+    type: component
+    label: "HBM memory stacks"
+    properties: {concentration: 0.8, qualification_months: 18}
+  - id: component:cowos_package
+    type: component
+    label: "CoWoS advanced package (interposer)"
+    properties: {concentration: 0.85, qualification_months: 24}
+  - id: material:abf_substrate
+    type: material
+    label: "ABF build-up substrates"
+    properties: {concentration: 0.7, qualification_months: 18}
+  - id: equipment:wafer_fab
+    type: equipment
+    label: "Leading-edge wafer fab"
+    properties: {capacity_tightness: 0.7}
+  - id: equipment:euv_lithography
+    type: equipment
+    label: "EUV lithography scanners"
+    properties: {concentration: 0.95, qualification_months: 24}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:liquid_cooling_loop
+    type: component
+    label: "Direct liquid cooling loop"
+    properties: {}
+  - id: component:cryogenic_compressor
+    type: component
+    label: "Cryogenic compressor"
+    properties: {concentration: 0.6}
+  - id: equipment:datacenter_power_distribution
+    type: equipment
+    label: "Datacenter power distribution (switchgear/UPS)"
+    properties: {capacity_tightness: 0.6}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+edges:
+  - src: platform:ai_accelerators
+    dst: product:ai_accelerator_module
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://epoch.ai/", quote: "Leading AI chips integrate logic dies with HBM stacks via CoWoS advanced packaging.", locator: "Epoch AI, AI chip components explorer"}
+  - src: product:ai_accelerator_module
+    dst: component:logic_die
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://epoch.ai/", quote: "The logic die performs the matrix computation at the centre of the accelerator package.", locator: "Epoch AI, accelerator components"}
+  - src: product:ai_accelerator_module
+    dst: component:hbm_stacks
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.deloitte.com/", quote: "Reallocating memory capacity to HBM is tightening supply across DRAM and NAND.", locator: "Deloitte, AI memory chip crunch"}
+  - src: product:ai_accelerator_module
+    dst: component:cowos_package
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://epoch.ai/", quote: "CoWoS packaging integrates logic dies with HBM stacks and was the leading bottleneck in 2024-25.", locator: "Epoch AI, AI chip bottlenecks"}
+  - src: component:cowos_package
+    dst: material:abf_substrate
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://techinsights.com/", quote: "Large ABF substrates constrain advanced packaging capacity alongside CoWoS lines.", locator: "TechInsights, advanced packaging outlook"}
+  - src: component:logic_die
+    dst: equipment:wafer_fab
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Leading-edge logic dies are fabricated in wafer fabs using EUV lithography.", locator: "ASML, EUV lithography systems"}
+  - src: equipment:wafer_fab
+    dst: equipment:euv_lithography
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "EUV scanners print the smallest features on leading-edge wafers.", locator: "ASML, EUV systems"}
+  - src: equipment:wafer_fab
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Wafers are polished silicon substrates processed into chips.", locator: "ASML, wafer processing"}
+  - src: product:ai_accelerator_module
+    dst: component:liquid_cooling_loop
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.deloitte.com/", quote: "AI datacenters increasingly require direct liquid cooling for dense accelerator racks.", locator: "Deloitte, datacenter cooling"}
+  - src: component:liquid_cooling_loop
+    dst: component:cryogenic_compressor
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.vertiv.com/", quote: "Cooling plants circulate coolant via pumps and compressors in closed loops.", locator: "Vertiv, liquid cooling systems"}
+  - src: product:ai_accelerator_module
+    dst: equipment:datacenter_power_distribution
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.deloitte.com/", quote: "Power distribution and backup are binding constraints on AI datacenter builds.", locator: "Deloitte, AI datacenter constraints"}
+  - src: equipment:datacenter_power_distribution
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Switchgear, busbar and cabling are copper-intensive electrical infrastructure.", locator: "DOE, datacenter electrical systems"}

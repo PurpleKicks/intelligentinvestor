@@ -23,13 +23,13 @@ def _companies(conn) -> list[dict[str, Any]]:
     return db.fetch_all(
         conn,
         """
-        select c.company_id, c.ticker, c.name,
+        select c.company_id, c.ticker, c.name, c.sector_key,
                coalesce(c.archetype, u.archetype_hint, 'pending') as archetype,
                c.market_cap_bucket, s.market_cap_usd
           from company c
           join universe_mapping u on u.cik = c.cik
           left join universe_seed s on s.seed_id = u.seed_id
-         where u.in_vertical
+         where (u.in_vertical or c.sector_key is not null)
          order by s.market_cap_usd desc nulls last, c.name
         """,
     )
@@ -44,18 +44,27 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
     as_of = as_of or date.today()
     companies = _companies(conn)
     by_archetype: dict[str, list[dict[str, Any]]] = {}
+    by_sector_archetype: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    by_sector: dict[str, list[dict[str, Any]]] = {}
     for company in companies:
         by_archetype.setdefault(company["archetype"], []).append(company)
+        sector = company.get("sector_key") or "health_care"
+        by_sector_archetype.setdefault((sector, company["archetype"]), []).append(company)
+        by_sector.setdefault(sector, []).append(company)
 
     payload_sets: list[tuple[Any, ...]] = []
     payload_members: list[tuple[Any, ...]] = []
     methods: dict[str, int] = {}
     for company in companies:
         archetype = company["archetype"]
-        same_archetype = [row for row in by_archetype.get(archetype, []) if row["company_id"] != company["company_id"]]
+        sector = company.get("sector_key") or "health_care"
+        same_sector_archetype = [
+            row for row in by_sector_archetype.get((sector, archetype), [])
+            if row["company_id"] != company["company_id"]
+        ]
         same_size = [
             row
-            for row in same_archetype
+            for row in same_sector_archetype
             if company["market_cap_bucket"]
             and row["market_cap_bucket"] == company["market_cap_bucket"]
         ]
@@ -73,23 +82,27 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             method = "peer_group"
         elif len(same_size) >= peer_min:
             method, peers = "archetype_size", same_size
-        elif same_archetype:
-            # A small public sub-industry may have fewer than five names. Keep the
-            # fallback inside the archetype and record the lower count; never mix
-            # a distributor with mega-cap pharma just to reach five peers.
-            method, peers = "archetype", same_archetype
+        elif same_sector_archetype:
+            # Keep the fallback inside (sector, archetype) and record the
+            # lower count; never mix business models just to reach five peers.
+            method, peers = "archetype", same_sector_archetype
         else:
-            # No same-archetype peer exists. Use a documented business-model
-            # fallback when one is configured; otherwise stay empty rather than
-            # mixing a distributor with mega-cap pharma just to reach five names.
+            # Documented business-model fallback within the same sector, then
+            # the whole-sector set labelled 'vertical' (constraint vocabulary).
             fallback = peer_fallbacks.get(archetype)
             fallback_rows = [
                 row
-                for row in by_archetype.get(fallback or "", [])
+                for row in by_sector_archetype.get((sector, fallback or ""), [])
+                if row["company_id"] != company["company_id"]
+            ]
+            sector_rows = [
+                row for row in by_sector.get(sector, [])
                 if row["company_id"] != company["company_id"]
             ]
             if fallback and fallback_rows:
                 method, peers = "archetype_fallback", fallback_rows
+            elif sector_rows:
+                method, peers = "vertical", sector_rows
             else:
                 method, peers = "archetype", []
         peers = peers[:20]

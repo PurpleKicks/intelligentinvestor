@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:fast_fashion_supply
+  sector: consumer_discretionary
+  version: "1.0.0"
+  description: "BOM for fast-fashion supply: platform unblocks rapid apparel cycles, decomposed to design/CAD, fabric, cut-make-trim contractors and air logistics."
+nodes:
+  - id: platform:fast_fashion_supply
+    type: platform
+    label: "Fast-fashion supply platform"
+    properties: {root: true, breakthrough_year: 1990, fda_event: "Vertically integrated rapid design-to-shelf cycles (Zara model, 1990s) compress fashion lead times from seasons to weeks", description: "Small-batch test, rapid reorder winners; scarcity sits in air freight and flexible CMT capacity"}
+  - id: product:rapid_apparel
+    type: product
+    label: "Rapid-cycle apparel (test-and-repeat fast fashion)"
+    properties: {modality: "vertically integrated apparel", approval_status: "commercial"}
+  - id: component:fashion_design_cad
+    type: component
+    label: "Design/CAD and demand sensing"
+    properties: {}
+  - id: material:textile_fabric
+    type: material
+    label: "Apparel fabrics (cotton/synthetic blends)"
+    properties: {concentration: 0.4}
+  - id: service:cmt_contractors
+    type: service
+    label: "Cut-make-trim contractor network"
+    properties: {capacity_tightness: 0.6}
+  - id: service:air_freight_logistics
+    type: service
+    label: "Air freight logistics (rapid replenishment)"
+    properties: {capacity_tightness: 0.5}
+  - id: material:polyester_filament
+    type: material
+    label: "Polyester filament yarn"
+    properties: {concentration: 0.5}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+edges:
+  - src: platform:fast_fashion_supply
+    dst: product:rapid_apparel
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Zara's vertically integrated model takes designs from sketch to store in weeks.", locator: "Inditex, Zara business model"}
+  - src: product:rapid_apparel
+    dst: component:fashion_design_cad
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Design teams use sales data to design and reorder small batches rapidly.", locator: "Inditex, design process"}
+  - src: product:rapid_apparel
+    dst: material:textile_fabric
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Garments are cut from greige fabric sourced close to production hubs.", locator: "Inditex, supply chain"}
+  - src: material:textile_fabric
+    dst: material:polyester_filament
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Polyester is synthesized from petrochemical feedstocks (PX/PTA).", locator: "DOE, polyester production"}
+  - src: material:polyester_filament
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Petrochemical feedstocks are the upstream input to synthetic fibers.", locator: "DOE, petrochemicals overview"}
+  - src: product:rapid_apparel
+    dst: service:cmt_contractors
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "External workshops perform cut-make-trim under Inditex quality control.", locator: "Inditex, supplier model"}
+  - src: product:rapid_apparel
+    dst: service:air_freight_logistics
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Time-critical replenishment moves by air freight to stores worldwide.", locator: "Inditex, logistics"}

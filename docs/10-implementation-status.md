@@ -554,6 +554,37 @@ curl localhost:8000/api/sector-portfolio?sector=health_care
   holding, and days held; --refresh re-downloads holding prices first. Page performance
   is computed on request from stored prices, so refresh keeps it honest.
 
+
+## Phase 4K — full 11-sector build-out (2026-12-11)
+
+```bash
+uv run ii universe expand --per-sector 20   # 285 companies, 11 sectors (REIT overrides included)
+uv run ii ingest sec <187 new tickers>      # background, ~9 min
+uv run ii ingest prices --companies --limit 400
+uv run ii universe classify && uv run ii sectors build
+uv run ii graph seed all && uv run ii graph suppliers && uv run ii graph compute --yes --depth 9
+uv run ii graph exposure && uv run ii fundamentals build && uv run ii regime run
+# per sector: ii ranking build --sector <s>; ii ranking subportfolio --sector <s>
+uv run ii portfolio master
+```
+
+- Universe: 285 companies (170 new + 17 financials backfill after REIT reclassification);
+  archetypes refined post-ingest via SIC (84 reclassified). All 11 sectors active in
+  `config/sectors.yaml`; sector dashboard gates generalized to data presence.
+- Valuation: peers sector-scoped (vertical fallback), snapshots for all mapped companies,
+  new methods `midcycle_ebitda` (energy/materials/semis/industrials) and `ffo` proxy (REITs),
+  per-sector archetype method sets in fundamentals.yaml. 273/285 valued.
+- Graphs: 20 new breakthrough BOM templates (2/sector) + suppliers batch 3 (originators for
+  every new template product); 43 graph-qualified companies. Regime: 13 HMM entities
+  (walk-forward start now adapts to short-history symbols like XLC).
+- Outputs: catch ranking + fully-invested sub-portfolio per sector (thin sleeves invest
+  min(100%, cap-limited) — indexed performance normalizes by invested weight); master
+  portfolio combines sleeves by regime fit with market cash switch (currently 100% cash:
+  market P(crash) ~1.0). Healthcare sleeve unchanged in size (12 names, 100%).
+- Convergence spot-check: materials oversubscription APD constrained at top; every banded
+  name graph-qualified (Phase 4G invariant holds in new sectors).
+- 147 tests pass; ruff clean; Next build clean.
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

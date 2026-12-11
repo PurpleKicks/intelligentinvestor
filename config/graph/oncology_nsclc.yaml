@@ -1,5 +1,6 @@
 chain:
   anchor: platform:pd1_checkpoint
+  sector: health_care
   version: "1.0.0"
   description: "BOM for PD-1 checkpoint blockade: platform unblocks pembrolizumab and its antibody subtree. Lu-177 lives under the radioligand root."
 nodes:

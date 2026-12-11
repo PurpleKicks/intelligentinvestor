@@ -1,5 +1,6 @@
 chain:
   anchor: platform:single_use_bioprocessing
+  sector: health_care
   version: "1.0.0"
   description: "BOM for single-use bioprocessing: platform unblocks flexible mAb manufacture, decomposed from bioreactor bags and media down to polymer film and agarose feedstock."
 nodes:

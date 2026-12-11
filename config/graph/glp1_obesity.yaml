@@ -1,5 +1,6 @@
 chain:
   anchor: platform:glp1_class
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the GLP-1 incretin breakthrough: platform unblocks semaglutide/tirzepatide, decomposed to peptide synthesis, linker chemistry and pen device."
 nodes:

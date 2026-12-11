@@ -38,6 +38,8 @@ METHOD_LABELS = {
     "dcf": "Fade DCF",
     "epv": "Earnings power value",
     "residual_income": "Residual income",
+    "midcycle_ebitda": "Mid-cycle EBITDA",
+    "ffo": "FFO (proxy: NI + D&A)",
 }
 
 
@@ -121,6 +123,7 @@ def annual_history(
                 "operating_cash_flow",
                 "capex",
                 "equity",
+                "depreciation_amortization",
             ],
             as_of,
             as_of,
@@ -777,6 +780,95 @@ def _company_methods(
     if "residual_income" in allowed_methods:
         value, detail = residual_income_value(company, config)
         accept("residual_income", value, detail)
+
+    if "midcycle_ebitda" in allowed_methods:
+        # Through-cycle EBITDA: average annual (operating income + D&A),
+        # period-aligned, at the peer median EV/EBITDA. The cyclical-sector
+        # recipe (docs/12-21): never capitalize spot peak/trough earnings.
+        _oi = _by_period(history, "operating_income")
+        _depr = _by_period(history, "depreciation_amortization")
+        _ebitda_years = [_oi[p] + _depr[p] for p in sorted(_oi) if p in _depr]
+        _avg_ebitda = (
+            sum(_ebitda_years[-5:]) / len(_ebitda_years[-5:])
+            if len(_ebitda_years) >= 2
+            else None
+        )
+        _peer_multiples = []
+        for _row in peer_rows:
+            _ebitda = None
+            if _row.get("operating_income") is not None and _row.get("depreciation_amortization") is not None:
+                _ebitda = float(_row["operating_income"]) + float(_row["depreciation_amortization"])
+            _mult = _safe_div(_row.get("enterprise_value"), _ebitda) if _ebitda else None
+            if _mult is not None and 0 < _mult < 40:
+                _peer_multiples.append(_mult)
+        _median_mult = _median(_peer_multiples)
+        _equity_value = (
+            _median_mult * _avg_ebitda - debt + cash
+            if _median_mult and _avg_ebitda and _avg_ebitda > 0
+            else None
+        )
+        _value = (
+            _equity_value / shares
+            if _equity_value is not None and shares and _equity_value > 0
+            else None
+        )
+        accept(
+            "midcycle_ebitda",
+            _value if multiple_enabled else None,
+            {
+                "median": _median_mult,
+                "peer_count": len(_peer_multiples),
+                "company_input": _avg_ebitda,
+                "input_label": "avg annual EBITDA (last <=5y, operating income + D&A)",
+                "debt": debt,
+                "cash": cash,
+                "shares": shares,
+                "equity_value": _equity_value,
+                "formula": "peer median EV/EBITDA x avg annual EBITDA - debt + cash, / shares",
+                "reason": None if multiple_enabled else "peer set is not comparable enough",
+            },
+        )
+
+    if "ffo" in allowed_methods:
+        # FFO proxy (REITs): NI + D&A. XBRL company facts do not carry reported
+        # FFO/AFFO uniformly; labelled proxy, peer P/FFO from same construction.
+        def _ffo_of(row: dict[str, Any]) -> float | None:
+            if row.get("net_income") is None or row.get("depreciation_amortization") is None:
+                return None
+            return float(row["net_income"]) + float(row["depreciation_amortization"])
+
+        _peer_yields = []
+        for _row in peer_rows:
+            _f = _ffo_of(_row)
+            _y = _safe_div(_f, _row.get("market_cap")) if _f else None
+            if _y is not None and 0 < _y < 0.25:
+                _peer_yields.append(_y)
+        _median_yield = _median(_peer_yields)
+        _company_ffo = _ffo_of(company)
+        _implied_equity = (
+            _company_ffo / _median_yield
+            if _median_yield and _company_ffo and _company_ffo > 0
+            else None
+        )
+        _value = (
+            _implied_equity / shares
+            if _implied_equity is not None and shares and _implied_equity > 0
+            else None
+        )
+        accept(
+            "ffo",
+            _value if multiple_enabled else None,
+            {
+                "median": _median_yield,
+                "peer_count": len(_peer_yields),
+                "company_input": _company_ffo,
+                "input_label": "FFO proxy (net income + D&A)",
+                "shares": shares,
+                "implied_equity": _implied_equity,
+                "formula": "(NI + D&A) / peer median FFO yield, / shares",
+                "reason": None if multiple_enabled else "peer set is not comparable enough",
+            },
+        )
 
     trend = trend_metrics(company, history)
     reverse = implied_growth_from_price(company, config)

@@ -1,5 +1,6 @@
 chain:
   anchor: platform:sirna_galnac
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the siRNA/GalNAc breakthrough: platform unblocks oligonucleotide therapeutics, decomposed to solid-phase synthesis, purification and delivery."
 nodes:

@@ -87,6 +87,110 @@ nodes:
     type: company
     label: "ScinoPharm Taiwan, Ltd."
     properties: {listed: false, country: "TW"}
+  - id: company:NVDA
+    type: company
+    label: "NVIDIA Corporation"
+    properties: {ticker: "NVDA", listed: true}
+  - id: company:MSFT
+    type: company
+    label: "Microsoft Corporation"
+    properties: {ticker: "MSFT", listed: true}
+  - id: company:AMZN
+    type: company
+    label: "Amazon.com, Inc."
+    properties: {ticker: "AMZN", listed: true}
+  - id: company:GOOGL
+    type: company
+    label: "Alphabet Inc."
+    properties: {ticker: "GOOGL", listed: true}
+  - id: company:V
+    type: company
+    label: "Visa Inc."
+    properties: {ticker: "V", listed: true}
+  - id: company:MA
+    type: company
+    label: "Mastercard Incorporated"
+    properties: {ticker: "MA", listed: true}
+  - id: company:BLK
+    type: company
+    label: "BlackRock, Inc."
+    properties: {ticker: "BLK", listed: true}
+  - id: company:KO
+    type: company
+    label: "Coca-Cola Company"
+    properties: {ticker: "KO", listed: true}
+  - id: company:XOM
+    type: company
+    label: "Exxon Mobil Corporation"
+    properties: {ticker: "XOM", listed: true}
+  - id: company:CVX
+    type: company
+    label: "Chevron Corporation"
+    properties: {ticker: "CVX", listed: true}
+  - id: company:EOG
+    type: company
+    label: "EOG Resources, Inc."
+    properties: {ticker: "EOG", listed: true}
+  - id: company:CQP
+    type: company
+    label: "Cheniere Energy Partners"
+    properties: {ticker: "CQP", listed: true}
+  - id: company:RTX
+    type: company
+    label: "RTX Corporation"
+    properties: {ticker: "RTX", listed: true}
+  - id: company:GE
+    type: company
+    label: "GE Aerospace"
+    properties: {ticker: "GE", listed: true}
+  - id: company:FCX
+    type: company
+    label: "Freeport-McMoRan Inc."
+    properties: {ticker: "FCX", listed: true}
+  - id: company:NUE
+    type: company
+    label: "Nucor Corporation"
+    properties: {ticker: "NUE", listed: true}
+  - id: company:MU
+    type: company
+    label: "Micron Technology, Inc."
+    properties: {ticker: "MU", listed: true}
+  - id: company:ATI
+    type: company
+    label: "ATI Inc."
+    properties: {ticker: "ATI", listed: true}
+  - id: company:GEV
+    type: company
+    label: "GE Vernova Inc."
+    properties: {ticker: "GEV", listed: true}
+  - id: company:TSLA
+    type: company
+    label: "Tesla, Inc."
+    properties: {ticker: "TSLA", listed: true}
+  - id: company:DLR
+    type: company
+    label: "Digital Realty Trust, Inc."
+    properties: {ticker: "DLR", listed: true}
+  - id: company:EQIX
+    type: company
+    label: "Equinix, Inc."
+    properties: {ticker: "EQIX", listed: true}
+  - id: company:PLD
+    type: company
+    label: "Prologis, Inc."
+    properties: {ticker: "PLD", listed: true}
+  - id: company:VZ
+    type: company
+    label: "Verizon Communications Inc."
+    properties: {ticker: "VZ", listed: true}
+  - id: company:NFLX
+    type: company
+    label: "Netflix, Inc."
+    properties: {ticker: "NFLX", listed: true}
+  - id: company:DIS
+    type: company
+    label: "Walt Disney Company"
+    properties: {ticker: "DIS", listed: true}
 edges:
   - src: company:WST
     dst: component:elastomer_closures
@@ -352,3 +456,159 @@ edges:
     criticality: 0.9
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "ScinoPharm is the single contract manufacturer relied upon by United Therapeutics.", locator: "United Therapeutics 10-K (discovery signal)"}
+  - src: company:NVDA
+    dst: product:ai_accelerator_module
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.nvidia.com/", quote: "NVIDIA designs GPU accelerators integrating logic dies with HBM via advanced packaging partners.", locator: "NVIDIA, datacenter GPUs"}
+  - src: company:MU
+    dst: component:hbm_stacks
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.micron.com/", quote: "Micron supplies HBM memory stacks for AI accelerators.", locator: "Micron, HBM products"}
+  - src: company:MSFT
+    dst: product:cloud_instance
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://azure.microsoft.com/", quote: "Microsoft Azure rents cloud compute instances from its datacenter fleet.", locator: "Microsoft Azure"}
+  - src: company:AMZN
+    dst: product:cloud_instance
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/", quote: "AWS rents EC2 cloud instances from its global datacenter fleet.", locator: "AWS, EC2"}
+  - src: company:GOOGL
+    dst: product:cloud_instance
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://cloud.google.com/", quote: "Google Cloud rents compute instances from its datacenter network.", locator: "Google Cloud"}
+  - src: company:V
+    dst: product:payment_card_system
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Visa operates the card payment network connecting issuers, acquirers and merchants.", locator: "Visa, network"}
+  - src: company:MA
+    dst: product:payment_card_system
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.mastercard.com/", quote: "Mastercard operates the card payment network rails worldwide.", locator: "Mastercard, network"}
+  - src: company:BLK
+    dst: product:index_fund
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.blackrock.com/", quote: "BlackRock's iShares operates index ETFs licensed on major benchmarks.", locator: "BlackRock, iShares"}
+  - src: company:XOM
+    dst: product:shale_well
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "ExxonMobil drills horizontal shale wells via hydraulic fracturing in the Permian.", locator: "EIA, shale development"}
+  - src: company:EOG
+    dst: product:shale_well
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "EOG Resources is a leading horizontal shale driller in US tight formations.", locator: "EIA, shale wells"}
+  - src: company:CQP
+    dst: product:lng_cargo
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cheniere.com/", quote: "Cheniere liquefies US natural gas for export as LNG cargoes.", locator: "Cheniere, Sabine Pass LNG"}
+  - src: company:RTX
+    dst: product:turbofan_engine
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.rtx.com/", quote: "RTX (Pratt & Whitney) manufactures commercial turbofan engines.", locator: "RTX, Pratt & Whitney engines"}
+  - src: company:GE
+    dst: product:turbofan_engine
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "GE Aerospace manufactures commercial and military jet engines.", locator: "GE Aerospace, engines"}
+  - src: company:ATI
+    dst: material:nickel_superalloy
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.atimaterials.com/", quote: "ATI produces specialty materials including nickel-based superalloys for aerospace.", locator: "ATI, specialty materials"}
+  - src: company:ALB
+    dst: product:battery_grade_lithium
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.albemarle.com/", quote: "Albemarle refines lithium concentrates into battery-grade lithium chemicals.", locator: "Albemarle, lithium refining"}
+  - src: company:FCX
+    dst: material:copper
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fcx.com/", quote: "Freeport-McMoRan mines and produces copper concentrate and cathode.", locator: "Freeport-McMoRan, copper operations"}
+  - src: company:NUE
+    dst: material:carbon_steel
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.nucor.com/", quote: "Nucor produces steel products via electric arc furnace minimills.", locator: "Nucor, steel products"}
+  - src: company:DLR
+    dst: product:hyperscale_datacenter
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.digitalrealty.com/", quote: "Digital Realty develops and operates powered datacenter facilities.", locator: "Digital Realty, datacenters"}
+  - src: company:EQIX
+    dst: product:hyperscale_datacenter
+    relation: manufactures
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.equinix.com/", quote: "Equinix operates interconnection-oriented datacenters worldwide.", locator: "Equinix, platform"}
+  - src: company:PLD
+    dst: product:distribution_facility
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.prologis.com/", quote: "Prologis develops and owns logistics facilities near consumption centers.", locator: "Prologis, logistics real estate"}
+  - src: company:TSLA
+    dst: product:battery_storage_plant
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tesla.com/megapack", quote: "Tesla manufactures Megapack utility-scale battery storage systems.", locator: "Tesla, Megapack"}
+  - src: company:GEV
+    dst: product:hvdc_link
+    relation: manufactures
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.gevernova.com/", quote: "GE Vernova grid solutions supplies HVDC converter systems and transformers.", locator: "GE Vernova, HVDC"}
+  - src: company:VZ
+    dst: product:gigabit_broadband_service
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.verizon.com/", quote: "Verizon Fios delivers fiber-to-the-premises broadband service.", locator: "Verizon, Fios"}
+  - src: company:NFLX
+    dst: product:subscription_streaming_service
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Netflix operates the subscription streaming service delivered over Open Connect.", locator: "Netflix, streaming service"}
+  - src: company:DIS
+    dst: product:subscription_streaming_service
+    relation: manufactures
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.disneyplus.com/", quote: "Disney+ is Disney's subscription streaming service.", locator: "Disney+, streaming"}
+  - src: company:KO
+    dst: product:bottled_soft_drinks
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Coca-Cola supplies concentrate to bottlers producing finished soft drinks.", locator: "Coca-Cola, bottling system"}

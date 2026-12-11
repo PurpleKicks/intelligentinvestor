@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:battery_lithium_refining
+  sector: materials
+  version: "1.0.0"
+  description: "BOM for battery lithium refining: platform unblocks battery-grade lithium chemicals, decomposed to brine/spodumene conversion, purification and crystallization."
+nodes:
+  - id: platform:battery_lithium_refining
+    type: platform
+    label: "Battery lithium refining platform"
+    properties: {root: true, breakthrough_year: 2015, fda_event: "EV-scale demand makes battery-grade lithium hydroxide/carbonate the binding midstream product", description: "Purity (battery grade) is the product; conversion capacity, not lithium resources, bottlenecks supply"}
+  - id: product:battery_grade_lithium
+    type: product
+    label: "Battery-grade lithium hydroxide/carbonate"
+    properties: {modality: "refined lithium chemicals", approval_status: "commercial"}
+  - id: component:lithium_conversion_plant
+    type: component
+    label: "Lithium conversion/refining plant"
+    properties: {capacity_tightness: 0.6}
+  - id: material:spodumene_concentrate
+    type: material
+    label: "Spodumene concentrate"
+    properties: {concentration: 0.5}
+  - id: material:lithium_brine
+    type: material
+    label: "Lithium brine (salar)"
+    properties: {substitutability: 0.5}
+  - id: component:purification_crystallization
+    type: component
+    label: "Purification and crystallization (battery grade)"
+    properties: {qualification_months: 18}
+  - id: component:cathode_precursors
+    type: component
+    label: "Cathode precursor materials (downstream)"
+    properties: {}
+edges:
+  - src: platform:battery_lithium_refining
+    dst: product:battery_grade_lithium
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Battery-grade lithium chemicals are produced by refining brine or spodumene concentrates.", locator: "USGS, lithium mineral commodity summary"}
+  - src: product:battery_grade_lithium
+    dst: component:lithium_conversion_plant
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Conversion plants refine lithium concentrates into battery-grade chemicals.", locator: "USGS, lithium processing"}
+  - src: component:lithium_conversion_plant
+    dst: material:spodumene_concentrate
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Hard-rock spodumene concentrate is a primary feedstock for lithium refining.", locator: "USGS, lithium feedstocks"}
+  - src: component:lithium_conversion_plant
+    dst: material:lithium_brine
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Salar brines are evaporated and processed into lithium carbonate.", locator: "USGS, lithium brine operations"}
+  - src: product:battery_grade_lithium
+    dst: component:purification_crystallization
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Battery-grade specifications require impurity removal and controlled crystallization.", locator: "DOE, battery materials refining"}
+  - src: product:battery_grade_lithium
+    dst: component:cathode_precursors
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Lithium hydroxide feeds nickel-rich cathode precursor production.", locator: "DOE, cathode supply chain"}

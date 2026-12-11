@@ -18,6 +18,8 @@ sectors:
     short: Tech
     etf: XLK
     order: 10
+    active: true
+    vertical: information_technology
   - key: health_care
     label: Health Care
     short: Health
@@ -30,46 +32,64 @@ sectors:
     short: Financials
     etf: XLF
     order: 30
+    active: true
+    vertical: financials
   - key: consumer_discretionary
     label: Consumer Discretionary
     short: Cons. Disc.
     etf: XLY
     order: 40
+    active: true
+    vertical: consumer_discretionary
   - key: consumer_staples
     label: Consumer Staples
     short: Staples
     etf: XLP
     order: 50
+    active: true
+    vertical: consumer_staples
   - key: energy
     label: Energy
     short: Energy
     etf: XLE
     order: 60
+    active: true
+    vertical: energy
   - key: industrials
     label: Industrials
     short: Industrials
     etf: XLI
     order: 70
+    active: true
+    vertical: industrials
   - key: materials
     label: Materials
     short: Materials
     etf: XLB
     order: 80
+    active: true
+    vertical: materials
   - key: real_estate
     label: Real Estate
     short: Real Estate
     etf: XLRE
     order: 90
+    active: true
+    vertical: real_estate
   - key: utilities
     label: Utilities
     short: Utilities
     etf: XLU
     order: 100
+    active: true
+    vertical: utilities
   - key: communication_services
     label: Communication Services
     short: Comms
     etf: XLC
     order: 110
+    active: true
+    vertical: communication_services
 
 # TradingView labels (from USmarkcapCompanies.csv) -> canonical sector key.
 # Health-adjacent labels all land in Health Care because the vertical's business
@@ -93,12 +113,37 @@ label_map:
   Finance: financials
   Real estate: real_estate
   Communications: communication_services
+  Transportation: industrials
   Technology services: information_technology
 
 # Business-model overrides where the vendor label is misleading for a supplier.
 # These names are in the health-care vertical but their equity sector is the
 # market sector of the underlying business.
 ticker_overrides:
+  WELL: real_estate
+  PLD: real_estate
+  EQIX: real_estate
+  AMT: real_estate
+  SPG: real_estate
+  DLR: real_estate
+  PSA: real_estate
+  O: real_estate
+  VTR: real_estate
+  HST: real_estate
+  ESS: real_estate
+  KIM: real_estate
+  DOC: real_estate
+  REG: real_estate
+  UDR: real_estate
+  BXP: real_estate
+  FRT: real_estate
+  ARE: real_estate
+  AVB: real_estate
+  EQR: real_estate
+  GOOGL: communication_services
+  META: communication_services
+  NFLX: communication_services
+  DIS: communication_services
   APD: materials
   LIN: materials
   ALB: materials

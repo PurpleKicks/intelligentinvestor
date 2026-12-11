@@ -435,3 +435,164 @@ def report(conn) -> dict[str, Any]:
 def cik_from_ticker_map(ticker_map: dict[str, dict[str, str]], ticker: str) -> str | None:
     match = ticker_map.get(normalize_ticker(ticker))
     return cik10(match["cik"]) if match else None
+
+
+# ---------------------------------------------------------------- sector expansion (Phase A)
+
+
+def load_sector_archetype_config() -> dict[str, Any]:
+    path = get_settings().config_dir / "sector_archetypes.yaml"
+    return yaml.safe_load(path.read_text())
+
+
+def classify_sector_archetype(
+    ticker: str,
+    sector_key: str,
+    sic_description: str | None,
+    name: str | None,
+    cfg: dict[str, Any] | None = None,
+) -> str:
+    """Archetype for a non-healthcare sector company (first keyword rule wins)."""
+    cfg = cfg or load_sector_archetype_config()
+    overrides = cfg.get("manual_overrides") or {}
+    if ticker.upper() in overrides:
+        return str(overrides[ticker.upper()])
+    rules = ((cfg.get("sectors") or {}).get(sector_key) or {})
+    haystack = f"{sic_description or ''} {name or ''}".lower()
+    for rule in rules.get("rules") or []:
+        if any(str(kw).lower() in haystack for kw in rule.get("keywords") or []):
+            return str(rule["archetype"])
+    return str(rules.get("default") or "sector_other")
+
+
+def expand_sector_universe(conn, *, per_sector: int = 20) -> dict[str, Any]:
+    """Create company rows for the top seed names in each non-healthcare sector."""
+    from . import db
+    from . import sectors as sectors_mod
+
+    scfg = sectors_mod.load_config()
+    label_map = dict(scfg.get("label_map") or {})
+    overrides = dict(scfg.get("ticker_overrides") or {})
+    arch_cfg = load_sector_archetype_config()
+    univ_cfg = load_universe_config()
+
+    existing = {
+        str(row["ticker"]).upper()
+        for row in db.fetch_all(conn, "select ticker from company where ticker is not null")
+    }
+    rows = db.fetch_all(
+        conn,
+        """
+        select s.seed_id, s.ticker, s.company_name, s.tradingview_sector, s.market_cap_usd, m.cik
+          from universe_seed s
+          join universe_mapping m on m.seed_id = s.seed_id
+         where m.cik is not null
+        """,
+    )
+    by_sector: dict[str, list[dict[str, Any]]] = {}
+    override_rows: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        ticker = normalize_ticker(row["ticker"])
+        sector_key = overrides.get(ticker) or label_map.get(row["tradingview_sector"] or "")
+        if not sector_key or sector_key == "health_care":
+            continue
+        entry = {**row, "ticker_norm": ticker, "sector_key": sector_key}
+        by_sector.setdefault(sector_key, []).append(entry)
+        if ticker in overrides:
+            override_rows[ticker] = entry
+
+    selected: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    for sector_key, entries in sorted(by_sector.items()):
+        entries.sort(key=lambda e: float(e["market_cap_usd"] or 0), reverse=True)
+        picked = entries[:per_sector]
+        picked_ids = {e["ticker_norm"] for e in picked}
+        for entry in entries:
+            if entry["ticker_norm"] in override_rows and entry["ticker_norm"] not in picked_ids:
+                picked.append(entry)
+                picked_ids.add(entry["ticker_norm"])
+        fresh = [e for e in picked if e["ticker_norm"] not in existing]
+        counts[sector_key] = len(fresh)
+        selected.extend(fresh)
+
+    for entry in selected:
+        ticker = entry["ticker_norm"]
+        cik = str(entry["cik"])
+        company_id = company_id_for_cik(cik)
+        archetype = classify_sector_archetype(
+            ticker, entry["sector_key"], None, entry["company_name"], arch_cfg
+        )
+        bucketed = market_cap_bucket(
+            Decimal(str(entry["market_cap_usd"])) if entry["market_cap_usd"] is not None else None,
+            univ_cfg,
+        )
+        conn.execute(
+            """
+            insert into company
+              (company_id, cik, name, ticker, sector, archetype, market_cap_bucket)
+            values (%s, %s, %s, %s, %s, %s, %s)
+            on conflict (cik) do update set
+              name = excluded.name,
+              ticker = excluded.ticker,
+              sector = excluded.sector,
+              archetype = coalesce(excluded.archetype, company.archetype),
+              market_cap_bucket = coalesce(excluded.market_cap_bucket, company.market_cap_bucket),
+              last_seen = current_date,
+              updated_at = now()
+            """,
+            (
+                company_id,
+                cik10(cik) if len(str(cik)) != 10 else str(cik),
+                entry["company_name"],
+                ticker,
+                entry["tradingview_sector"],
+                archetype,
+                bucketed,
+            ),
+        )
+        conn.execute(
+            """
+            insert into security (security_id, company_id, ticker)
+            values (%s, %s, %s)
+            on conflict (ticker) do update set company_id = excluded.company_id
+            """,
+            (ticker, company_id, ticker),
+        )
+        conn.execute(
+            """
+            update universe_mapping set company_id = %s, in_vertical = false, updated_at = now()
+             where seed_id = %s
+            """,
+            (company_id, entry["seed_id"]),
+        )
+    conn.commit()
+    sectors_mod.build(conn)
+    return {"per_sector": per_sector, "created": len(selected), "by_sector": counts}
+
+
+def reclassify_sector_archetypes(conn) -> dict[str, Any]:
+    """Re-run archetype classification with SEC SIC descriptions now available."""
+    from . import db
+
+    arch_cfg = load_sector_archetype_config()
+    rows = db.fetch_all(
+        conn,
+        """
+        select company_id, ticker, name, sector_key, sic_description, archetype
+          from company
+         where sector_key is not null and sector_key <> 'health_care' and ticker is not null
+        """,
+    )
+    changed = 0
+    for row in rows:
+        new_archetype = classify_sector_archetype(
+            row["ticker"], row["sector_key"], row.get("sic_description"), row.get("name"), arch_cfg
+        )
+        if new_archetype != row.get("archetype"):
+            conn.execute(
+                "update company set archetype = %s, updated_at = now() where company_id = %s",
+                (new_archetype, row["company_id"]),
+            )
+            changed += 1
+    conn.commit()
+    return {"companies": len(rows), "reclassified": changed}

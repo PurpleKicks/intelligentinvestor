@@ -1,5 +1,6 @@
 chain:
   anchor: platform:pet_imaging
+  sector: health_care
   version: "1.0.0"
   description: "BOM for PET molecular imaging: platform unblocks PET/CT scanners, decomposed to scintillators, photodetectors, cyclotron tracers and silicon."
 nodes:

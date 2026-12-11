@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:ecommerce_fulfillment
+  sector: consumer_discretionary
+  version: "1.0.0"
+  description: "BOM for ecommerce fulfillment: platform unblocks online retail delivery, decomposed to fulfillment centers, sortation automation, last-mile fleets and packaging."
+nodes:
+  - id: platform:ecommerce_fulfillment
+    type: platform
+    label: "Ecommerce fulfillment platform"
+    properties: {root: true, breakthrough_year: 2005, fda_event: "Prime membership (2005) plus fulfillment-by-merchant networks make 2-day delivery a utility", description: "Inventory positioned near demand with automated sortation; the network, not the storefront, is the moat"}
+  - id: product:online_retail_delivery
+    type: product
+    label: "Online retail delivery service"
+    properties: {modality: "fulfilled marketplace/retail", approval_status: "commercial"}
+  - id: facility:fulfillment_center
+    type: facility
+    label: "Fulfillment center (FC)"
+    properties: {lead_time_months: 18}
+  - id: component:sortation_automation
+    type: component
+    label: "Sortation and warehouse automation"
+    properties: {capacity_tightness: 0.5}
+  - id: service:last_mile_delivery
+    type: service
+    label: "Last-mile delivery network"
+    properties: {capacity_tightness: 0.6}
+  - id: component:delivery_fleet
+    type: component
+    label: "Delivery fleet (vans and contractors)"
+    properties: {}
+  - id: material:corrugated_board
+    type: material
+    label: "Corrugated board (shipping boxes)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+edges:
+  - src: platform:ecommerce_fulfillment
+    dst: product:online_retail_delivery
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Prime (2005) bundled fast shipping with membership, industrializing ecommerce delivery.", locator: "Amazon, Prime history"}
+  - src: product:online_retail_delivery
+    dst: facility:fulfillment_center
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Orders are picked and shipped from fulfillment centers across the network.", locator: "Amazon, fulfillment operations"}
+  - src: facility:fulfillment_center
+    dst: component:sortation_automation
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Robotics and automated sortation move packages through fulfillment centers.", locator: "Amazon, warehouse robotics"}
+  - src: product:online_retail_delivery
+    dst: service:last_mile_delivery
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Last-mile delivery stations hand parcels to drivers for final delivery.", locator: "Amazon, last-mile network"}
+  - src: service:last_mile_delivery
+    dst: component:delivery_fleet
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Delivery service partners operate the branded van fleet.", locator: "Amazon, delivery partners"}
+  - src: facility:fulfillment_center
+    dst: material:corrugated_board
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fibreboxassoc.org/", quote: "Corrugated boxes are the standard shipping container for ecommerce parcels.", locator: "Fibre Box Association, shipping containers"}
+  - src: component:sortation_automation
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Conveyors and racking are structural carbon steel fabrications.", locator: "DOE, steel applications"}

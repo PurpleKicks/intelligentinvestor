@@ -5,6 +5,7 @@ import {
   loadPipeline,
   loadPortfolio,
   loadRanking,
+  loadMasterPortfolio,
   loadSectorPortfolio,
   money,
   number,
@@ -15,12 +16,109 @@ import {
   type PipelineProgram,
   type PortfolioSnapshot,
   type RankingSnapshot,
+  type MasterPortfolio,
   type SectorPortfolio,
 } from "@/lib/api";
 import "../dashboard.css";
 
 export const instant = false;
 
+
+
+function MasterSection({ master }: { master: MasterPortfolio }) {
+  const payload = master.payload;
+  const perf = master.performance;
+  const sectors = Object.entries(payload.sector_weights ?? {}).sort((a, b) => b[1] - a[1]);
+  return (
+    <section className="ii-section">
+      <div className="ii-sectionHead">
+        <div>
+          <div className="ii-sectionEyebrow">★ · master portfolio (regime-applied)</div>
+          <h2 className="ii-sectionTitle">All sectors combined — where cash lives</h2>
+        </div>
+        <div className="ii-sectionNote">
+          Sector sleeves are pre-regime and fully invested; this assembly applies regime fit
+          per sector and the market cash switch on top. Indexed since{" "}
+          {perf?.inception_date ?? payload.as_of}.
+        </div>
+      </div>
+      <div className="ii-kpiStrip">
+        <div className="ii-kpi">
+          <span>indexed value</span>
+          <strong>{number(perf?.indexed_value_100 ?? 100, 2)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>return since inception</span>
+          <strong>{signedPercent(perf?.total_return ?? null)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>invested</span>
+          <strong>{percent(1 - (payload.cash_weight ?? 0), 0)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>cash switch</span>
+          <strong>{percent(payload.cash_switch_weight, 0)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>sectors held</span>
+          <strong>{sectors.length}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>holdings</span>
+          <strong>{payload.holdings.length}</strong>
+        </div>
+      </div>
+      <div className="ii-graphSplit" style={{ marginTop: 16 }}>
+        <div className="ii-card ii-tableWrap">
+          <div className="ii-cardHead"><h3>Sector weights (regime fit)</h3></div>
+          <table className="ii-table">
+            <thead>
+              <tr><th>Sector</th><th className="ii-num">Weight</th><th className="ii-num">Fit (1−Pcrash)</th></tr>
+            </thead>
+            <tbody>
+              {sectors.map(([sector, weight]) => (
+                <tr key={sector}>
+                  <td>
+                    <Link className="ii-linkMuted" href={`/sectors/${sector}`}>{title(sector)}</Link>
+                  </td>
+                  <td className="ii-num">{percent(weight, 1)}</td>
+                  <td className="ii-num">{number(payload.sector_fits?.[sector] ?? null, 2)}</td>
+                </tr>
+              ))}
+              {sectors.length === 0 && (
+                <tr><td colSpan={3} className="ii-empty">Cash switch engaged or no sleeves built yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="ii-card ii-tableWrap">
+          <div className="ii-cardHead"><h3>Top holdings</h3></div>
+          <table className="ii-table">
+            <thead>
+              <tr><th>Ticker</th><th>Sector</th><th className="ii-num">Weight</th></tr>
+            </thead>
+            <tbody>
+              {(payload.holdings ?? []).slice(0, 12).map((h) => (
+                <tr key={`${h.sector_key}-${h.ticker}`}>
+                  <td className="ii-ticker">
+                    <a className="ii-link" href={`https://finance.yahoo.com/quote/${h.ticker}`} target="_blank" rel="noreferrer">
+                      {h.ticker} ↗
+                    </a>
+                  </td>
+                  <td>{title(h.sector_key)}</td>
+                  <td className="ii-num">{percent(h.weight, 2)}</td>
+                </tr>
+              ))}
+              {(payload.holdings ?? []).length === 0 && (
+                <tr><td colSpan={3} className="ii-empty">No invested holdings at current regime.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
   const payload = ranking.payload;
@@ -553,13 +651,15 @@ export default async function PortfolioPage() {
   let snap: PortfolioSnapshot | null = null;
   let ranking: RankingSnapshot | null = null;
   let sub: SectorPortfolio | null = null;
+  let master: MasterPortfolio | null = null;
   let programs: PipelineProgram[] = [];
   let error: string | null = null;
   try {
-    [snap, ranking, sub, programs] = await Promise.all([
+    [snap, ranking, sub, master, programs] = await Promise.all([
       loadPortfolio().catch(() => null),
       loadRanking().catch(() => null),
       loadSectorPortfolio().catch(() => null),
+      loadMasterPortfolio().catch(() => null),
       loadPipeline().catch(() => [] as PipelineProgram[]),
     ]);
     if (!snap) error = "no snapshot yet";
@@ -597,6 +697,7 @@ export default async function PortfolioPage() {
           </div>
         </section>
 
+        {master && <MasterSection master={master} />}
         {ranking && <RankingSection ranking={ranking} />}
         {sub && <SubPortfolioSection sub={sub} />}
         {snap ? (

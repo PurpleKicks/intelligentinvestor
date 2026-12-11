@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:lng_liquefaction
+  sector: energy
+  version: "1.0.0"
+  description: "BOM for LNG liquefaction: platform unblocks seaborne natural gas trade, decomposed to liquefaction trains, cryogenic compression, gas feedstock, carriers and regasification."
+nodes:
+  - id: platform:lng_liquefaction
+    type: platform
+    label: "LNG liquefaction platform"
+    properties: {root: true, breakthrough_year: 2016, fda_event: "US shale gas liquefaction exports begin (Sabine Pass 2016); gas becomes a global seaborne commodity", description: "Cooling gas to -162C liquefies it for tanker transport; trains and carriers are the scarce atoms"}
+  - id: product:lng_cargo
+    type: product
+    label: "LNG cargo (liquefied natural gas)"
+    properties: {modality: "liquefied gas cargo", approval_status: "commercial"}
+  - id: equipment:liquefaction_train
+    type: equipment
+    label: "Liquefaction train (cryogenic compression/trains)"
+    properties: {capacity_tightness: 0.7, concentration: 0.6}
+  - id: component:cryogenic_compressor
+    type: component
+    label: "Cryogenic compressor"
+    properties: {concentration: 0.6}
+  - id: material:natural_gas_feedstock
+    type: material
+    label: "Natural gas feedstock"
+    properties: {concentration: 0.3}
+  - id: service:lng_shipping
+    type: service
+    label: "LNG carrier fleet (membrane/containment)"
+    properties: {capacity_tightness: 0.6}
+  - id: facility:regasification_terminal
+    type: facility
+    label: "Regasification terminal"
+    properties: {}
+  - id: material:stainless_steel
+    type: material
+    label: "Stainless steel 316L (pharma grade)"
+    properties: {concentration: 0.5}
+edges:
+  - src: platform:lng_liquefaction
+    dst: product:lng_cargo
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "US LNG exports began from Sabine Pass in 2016 after shale gas supply growth.", locator: "EIA, US LNG exports history"}
+  - src: product:lng_cargo
+    dst: equipment:liquefaction_train
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Liquefaction trains cool gas through staged compression and refrigeration cycles.", locator: "EIA, LNG liquefaction"}
+  - src: equipment:liquefaction_train
+    dst: component:cryogenic_compressor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Refrigerant compressors drive the cryogenic liquefaction cycles.", locator: "DOE, LNG liquefaction"}
+  - src: equipment:liquefaction_train
+    dst: material:natural_gas_feedstock
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Feed gas from shale production is liquefied at export terminals.", locator: "EIA, natural gas supply"}
+  - src: product:lng_cargo
+    dst: service:lng_shipping
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "LNG carriers transport liquefied gas at -162C in insulated membrane tanks.", locator: "EIA, LNG shipping"}
+  - src: product:lng_cargo
+    dst: facility:regasification_terminal
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Import terminals regasify LNG into pipeline networks.", locator: "EIA, regasification terminals"}
+  - src: equipment:liquefaction_train
+    dst: material:stainless_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Cryogenic equipment uses low-temperature steels and stainless alloys.", locator: "DOE, LNG materials"}

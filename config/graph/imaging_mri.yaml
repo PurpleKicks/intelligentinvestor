@@ -1,5 +1,6 @@
 chain:
   anchor: platform:superconducting_mri
+  sector: health_care
   version: "1.0.0"
   description: "BOM for superconducting MRI: platform unblocks MRI scanners, decomposed to NbTi wire, cryogenics and helium. PET branch lives in imaging_pet.yaml."
 nodes:

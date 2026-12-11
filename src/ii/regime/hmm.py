@@ -392,14 +392,20 @@ def walk_forward(
     step = int(config.get("refit_weeks", 26))
     horizon = int(config["crash"]["horizon_weeks"])
 
+    if len(usable) <= min_train:
+        raise RuntimeError(
+            f"only {len(usable)} usable weeks; need more than min_train={min_train}"
+        )
+    # Short-history symbols (e.g. XLC from 2018) cannot satisfy a fixed
+    # calendar start: begin walk-forward once min_train weeks exist.
+    earliest_valid = usable.index[min_train]
+    if start < earliest_valid:
+        start = earliest_valid
+
     block_starts = [i for i, moment in enumerate(usable.index) if moment >= start]
     if not block_starts:
         raise RuntimeError("walk_forward_start is after the last observation")
     first = block_starts[0]
-    if first < min_train:
-        raise RuntimeError(
-            f"only {first} training weeks before {start.year}; need {min_train}"
-        )
 
     collected: list[pd.DataFrame] = []
     for block_start in range(first, len(usable), step):

@@ -1,5 +1,6 @@
 chain:
   anchor: platform:car_t_autologous
+  sector: health_care
   version: "1.0.0"
   description: "BOM for autologous CAR-T: platform unblocks CAR-T products, decomposed to lentiviral vector, producer cells, cryo logistics."
 nodes:

@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:shale_hydraulic_fracturing
+  sector: energy
+  version: "1.0.0"
+  description: "BOM for shale hydraulic fracturing: platform unblocks tight oil/gas wells, decomposed to drilling rigs, pressure pumping, proppant sand, casing steel and water handling."
+nodes:
+  - id: platform:shale_hydraulic_fracturing
+    type: platform
+    label: "Shale hydraulic fracturing platform"
+    properties: {root: true, breakthrough_year: 2005, fda_event: "Horizontal drilling + slickwater fracturing (Barnett shale, 2000s) makes source rock producible at scale", description: "Multi-stage horizontal wells fracture tight rock; productivity per rig and decline rates define economics"}
+  - id: product:shale_well
+    type: product
+    label: "Shale oil/gas well (horizontal lateral)"
+    properties: {modality: "unconventional upstream", approval_status: "commercial"}
+  - id: equipment:drilling_rig
+    type: equipment
+    label: "Horizontal drilling rig"
+    properties: {capacity_tightness: 0.5}
+  - id: equipment:pressure_pumping
+    type: equipment
+    label: "Hydraulic fracturing pressure pumping fleets"
+    properties: {capacity_tightness: 0.6}
+  - id: material:silica_sand
+    type: material
+    label: "Frac sand (silica proppant)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: service:water_handling_disposal
+    type: service
+    label: "Produced-water handling and disposal"
+    properties: {}
+  - id: material:crude_oil_reservoir
+    type: material
+    label: "Tight reservoir rock (source rock in place)"
+    properties: {}
+edges:
+  - src: platform:shale_hydraulic_fracturing
+    dst: product:shale_well
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Shale production growth since the mid-2000s came from horizontal drilling and hydraulic fracturing.", locator: "EIA, shale production history"}
+  - src: product:shale_well
+    dst: equipment:drilling_rig
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Shale wells are drilled horizontally with rotary rigs and measurement-while-drilling tools.", locator: "EIA, shale drilling"}
+  - src: product:shale_well
+    dst: equipment:pressure_pumping
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Multi-stage fracturing pumps water, sand and chemicals at high pressure.", locator: "EIA, hydraulic fracturing"}
+  - src: equipment:pressure_pumping
+    dst: material:silica_sand
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Silica sand is used as proppant to hold fractures open in shale wells.", locator: "USGS, silica sand"}
+  - src: product:shale_well
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Wells are cased with steel casing and tubing through the lateral.", locator: "EIA, well construction"}
+  - src: product:shale_well
+    dst: service:water_handling_disposal
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.epa.gov/", quote: "Produced water from shale wells requires treatment, recycling or underground disposal.", locator: "EPA, produced water"}
+  - src: product:shale_well
+    dst: material:crude_oil_reservoir
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Shale wells produce oil and gas from tight source-rock formations.", locator: "EIA, tight oil formations"}

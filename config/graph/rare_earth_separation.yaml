@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:rare_earth_separation
+  sector: materials
+  version: "1.0.0"
+  description: "BOM for rare-earth separation: platform unblocks separated oxides/magnets, decomposed to solvent-extraction cascades, concentrate feed and reagent chemistry."
+nodes:
+  - id: platform:rare_earth_separation
+    type: platform
+    label: "Rare-earth separation platform"
+    properties: {root: true, breakthrough_year: 1950, fda_event: "Industrial solvent-extraction cascades (Manhattan-project lineage) make individual rare earths separable at scale", description: "Ore is rarely the constraint; hundreds-stage separation cascades are. Midstream capacity is the chokepoint"}
+  - id: product:separated_rare_earth_oxides
+    type: product
+    label: "Separated rare-earth oxides (Nd/Pr/Dy/Tb)"
+    properties: {modality: "separated oxides", approval_status: "commercial"}
+  - id: component:solvent_extraction_cascade
+    type: component
+    label: "Solvent-extraction separation cascades"
+    properties: {concentration: 0.8, qualification_months: 36}
+  - id: material:rare_earth_concentrate
+    type: material
+    label: "Mixed rare-earth concentrate"
+    properties: {concentration: 0.6}
+  - id: material:monazite_orebody
+    type: material
+    label: "Monazite/bastnaesite orebodies"
+    properties: {substitutability: 0.4}
+  - id: component:extraction_reagents
+    type: component
+    label: "Extractant reagents (organophosphorus)"
+    properties: {concentration: 0.6}
+  - id: component:magnet_alloys
+    type: component
+    label: "NdFeB magnet alloys (downstream)"
+    properties: {concentration: 0.8}
+edges:
+  - src: platform:rare_earth_separation
+    dst: product:separated_rare_earth_oxides
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Rare earths are separated by solvent extraction because their chemical similarity defeats simple methods.", locator: "USGS, rare earths mineral commodity summary"}
+  - src: product:separated_rare_earth_oxides
+    dst: component:solvent_extraction_cascade
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Hundreds of mixer-settler stages separate individual rare-earth elements.", locator: "USGS, rare earth processing"}
+  - src: component:solvent_extraction_cascade
+    dst: material:rare_earth_concentrate
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Separation plants feed on mixed rare-earth concentrates from mining operations.", locator: "USGS, rare earth supply chain"}
+  - src: material:rare_earth_concentrate
+    dst: material:monazite_orebody
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Bastnaesite and monazite ores are the principal rare-earth feedstocks.", locator: "USGS, rare earth ores"}
+  - src: component:solvent_extraction_cascade
+    dst: component:extraction_reagents
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Organophosphorus extractants selectively complex individual rare earths in SX circuits.", locator: "DOE, rare earth separation"}
+  - src: product:separated_rare_earth_oxides
+    dst: component:magnet_alloys
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Neodymium and dysprosium oxides feed NdFeB permanent magnet production.", locator: "DOE, rare earth magnets supply chain"}

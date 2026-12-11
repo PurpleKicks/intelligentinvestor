@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:concentrate_beverage
+  sector: consumer_staples
+  version: "1.0.0"
+  description: "BOM for concentrate beverage systems: platform unblocks franchised bottling, decomposed to concentrate plants, bottling lines, sweeteners, CO2 and aluminum cans."
+nodes:
+  - id: platform:concentrate_beverage
+    type: platform
+    label: "Concentrate beverage platform"
+    properties: {root: true, breakthrough_year: 1900, fda_event: "Syrup-concentrate franchising (Coca-Cola bottler system, 1899-1906) separates brand rent from local manufacturing", description: "Central concentrate plants ship syrup globally; local bottlers add water, carbonation and distribution"}
+  - id: product:bottled_soft_drinks
+    type: product
+    label: "Franchise-bottled soft drinks"
+    properties: {modality: "concentrate + local bottling", approval_status: "commercial"}
+  - id: component:beverage_concentrate
+    type: component
+    label: "Beverage concentrate/syrup"
+    properties: {concentration: 0.8}
+  - id: equipment:bottling_line
+    type: equipment
+    label: "Bottling and canning lines"
+    properties: {}
+  - id: material:aluminum
+    type: material
+    label: "Aluminum (can sheet)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_dioxide
+    type: material
+    label: "Carbon dioxide (food grade)"
+    properties: {concentration: 0.3}
+  - id: material:corn_sweetener
+    type: material
+    label: "Corn sweetener (HFCS/sugar)"
+    properties: {concentration: 0.4}
+  - id: service:franchise_distribution
+    type: service
+    label: "Franchise bottler distribution network"
+    properties: {}
+edges:
+  - src: platform:concentrate_beverage
+    dst: product:bottled_soft_drinks
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "The Coca-Cola Company supplies concentrate to franchised bottlers who manufacture and distribute finished beverages.", locator: "Coca-Cola, bottling partners model"}
+  - src: product:bottled_soft_drinks
+    dst: component:beverage_concentrate
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Bottlers mix concentrate with water and carbonation to produce finished drinks.", locator: "Coca-Cola, concentrate model"}
+  - src: product:bottled_soft_drinks
+    dst: equipment:bottling_line
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Bottling plants wash, fill, cap and pack finished beverages.", locator: "Coca-Cola, bottling operations"}
+  - src: equipment:bottling_line
+    dst: material:aluminum
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.alcoa.com/", quote: "Beverage cans are formed from aluminum can sheet.", locator: "Alcoa, can sheet products"}
+  - src: product:bottled_soft_drinks
+    dst: material:carbon_dioxide
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Carbonation adds food-grade CO2 during bottling.", locator: "Coca-Cola, bottling process"}
+  - src: component:beverage_concentrate
+    dst: material:corn_sweetener
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Sweeteners are core concentrate ingredients supplied to bottlers.", locator: "Coca-Cola, ingredients"}
+  - src: product:bottled_soft_drinks
+    dst: service:franchise_distribution
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.coca-colacompany.com/", quote: "Independent bottlers own local distribution to retailers and foodservice.", locator: "Coca-Cola, bottling partners"}

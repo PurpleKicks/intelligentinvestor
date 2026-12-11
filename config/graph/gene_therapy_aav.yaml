@@ -1,5 +1,6 @@
 chain:
   anchor: platform:aav_gene_therapy
+  sector: health_care
   version: "1.0.0"
   description: "BOM for AAV gene therapy: platform unblocks AAV products, decomposed to producer cells, plasmids and capsid purification."
 nodes:

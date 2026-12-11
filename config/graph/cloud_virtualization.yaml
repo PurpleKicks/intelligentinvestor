@@ -1,0 +1,101 @@
+chain:
+  anchor: platform:cloud_virtualization
+  sector: information_technology
+  version: "1.0.0"
+  description: "BOM for cloud virtualization: platform unblocks rented elastic compute, decomposed to hypervisors, server fleets, datacenter shells, fiber networking and power."
+nodes:
+  - id: platform:cloud_virtualization
+    type: platform
+    label: "Cloud virtualization platform"
+    properties: {root: true, breakthrough_year: 2006, fda_event: "Rented elastic compute (AWS launch 2006) makes servers a utility", description: "Hypervisor pooling turns fixed server fleets into on-demand capacity; scarcity moves to datacenter power and network"}
+  - id: product:cloud_instance
+    type: product
+    label: "Cloud compute instance / rented capacity"
+    properties: {modality: "IaaS", approval_status: "commercial"}
+  - id: component:hypervisor_platform
+    type: component
+    label: "Hypervisor and orchestration software"
+    properties: {concentration: 0.7}
+  - id: component:compute_nodes
+    type: component
+    label: "Server compute nodes (CPU/memory/storage)"
+    properties: {capacity_tightness: 0.5}
+  - id: facility:datacenter_shell
+    type: facility
+    label: "Datacenter shell and campus"
+    properties: {lead_time_months: 24}
+  - id: component:fiber_network
+    type: component
+    label: "Datacenter fiber networking"
+    properties: {}
+  - id: material:glass_fiber
+    type: material
+    label: "Optical glass fiber"
+    properties: {concentration: 0.6}
+  - id: equipment:power_distribution
+    type: equipment
+    label: "Power distribution (UPS/switchgear/gensets)"
+    properties: {capacity_tightness: 0.6}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+edges:
+  - src: platform:cloud_virtualization
+    dst: product:cloud_instance
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/", quote: "AWS launched EC2 in 2006, renting server capacity on demand.", locator: "AWS, EC2 history"}
+  - src: product:cloud_instance
+    dst: component:hypervisor_platform
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/ec2/", quote: "Instances run on a hypervisor that partitions physical hosts into virtual machines.", locator: "AWS, EC2 virtualization"}
+  - src: component:hypervisor_platform
+    dst: component:compute_nodes
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/ec2/", quote: "Virtual instances are scheduled onto physical compute nodes in datacenters.", locator: "AWS, EC2 fleet"}
+  - src: component:compute_nodes
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "CPUs and memory in servers are fabricated on silicon wafers.", locator: "ASML, semiconductor fabrication"}
+  - src: product:cloud_instance
+    dst: facility:datacenter_shell
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/about-aws/global-infrastructure/", quote: "Cloud regions consist of datacenter campuses housing server fleets.", locator: "AWS, global infrastructure"}
+  - src: product:cloud_instance
+    dst: component:fiber_network
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://aws.amazon.com/about-aws/global-infrastructure/", quote: "Datacenters interconnect over private fiber networks worldwide.", locator: "AWS, global network"}
+  - src: component:fiber_network
+    dst: material:glass_fiber
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "Optical fiber is drawn from ultra-pure silica glass preforms.", locator: "Corning, optical fiber"}
+  - src: facility:datacenter_shell
+    dst: equipment:power_distribution
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenters require redundant power distribution and backup generation.", locator: "DOE, datacenter power systems"}
+  - src: equipment:power_distribution
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Switchgear, busbar and cabling are copper-intensive electrical infrastructure.", locator: "DOE, electrical systems"}

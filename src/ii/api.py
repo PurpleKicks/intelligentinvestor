@@ -24,6 +24,7 @@ from . import __version__, db, fundamentals, peers, sectors, valuation
 from .graph import deep as graph_deep
 from .graph import discover as graph_discover
 from .graph import landscape as graph_landscape
+from .master_portfolio import latest_master
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
 from .portfolio import latest_snapshot, snapshot_history
@@ -407,18 +408,21 @@ def regime(sector: str | None = None) -> list[dict[str, Any]]:
 
 
 @app.get("/api/chains")
-def chains() -> list[dict[str, Any]]:
+def chains(sector: str | None = Query(None)) -> list[dict[str, Any]]:
     with _connection() as conn:
         return _rows(
             conn,
             """
-            select distinct on (anchor_node)
-                   anchor_node, chain_version, node_count, edge_count, max_depth,
-                   top_chokepoints, single_points, countries, materials,
-                   coverage_pct, computed_at
-              from graph_chain_summary
-             order by anchor_node, computed_at desc
+            select distinct on (cs.anchor_node)
+                   cs.anchor_node, cs.chain_version, cs.node_count, cs.edge_count, cs.max_depth,
+                   cs.top_chokepoints, cs.single_points, cs.countries, cs.materials,
+                   cs.coverage_pct, cs.computed_at
+              from graph_chain_summary cs
+              join graph_nodes a on a.node_id = cs.anchor_node
+             where (%s::text is null or a.properties->>'sector' = %s::text)
+             order by cs.anchor_node, cs.computed_at desc
             """,
+            (sector, sector),
         )
 
 
@@ -665,6 +669,17 @@ def ranking_latest(sector: str = Query("health_care")) -> dict[str, Any]:
     if not snap:
         raise HTTPException(status_code=404, detail="no ranking snapshot yet; run 'ii ranking build'")
     return jsonable_encoder(snap)
+
+
+@app.get("/api/master-portfolio")
+def master_portfolio_latest() -> dict[str, Any]:
+    """Latest regime-applied master portfolio + forward performance."""
+    with _connection() as conn:
+        snap = latest_master(conn)
+        if not snap:
+            raise HTTPException(status_code=404, detail="no master portfolio yet; run 'ii portfolio master'")
+        perf = sector_performance(conn, snap)
+    return jsonable_encoder({**snap, "performance": perf})
 
 
 @app.get("/api/sector-portfolio")

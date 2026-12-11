@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:jet_propulsion
+  sector: industrials
+  version: "1.0.0"
+  description: "BOM for jet propulsion: platform unblocks turbofan engines, decomposed to hot-section superalloys, FADEC controls, precision casting and the MRO annuity chain."
+nodes:
+  - id: platform:jet_propulsion
+    type: platform
+    label: "Jet propulsion platform"
+    properties: {root: true, breakthrough_year: 1944, fda_event: "Operational jet engines (1944) and turbofan commercialization (1960s) reset air transport economics", description: "Gas turbines at extreme temperature/pressure; hot-section materials and controls are the scarce atoms"}
+  - id: product:turbofan_engine
+    type: product
+    label: "Commercial turbofan engine"
+    properties: {modality: "aero gas turbine", approval_status: "commercial"}
+  - id: component:turbine_blades
+    type: component
+    label: "Single-crystal turbine blades"
+    properties: {concentration: 0.7, qualification_months: 36}
+  - id: material:nickel_superalloy
+    type: material
+    label: "Nickel-base superalloys"
+    properties: {concentration: 0.6}
+  - id: material:rhenium
+    type: material
+    label: "Rhenium (blade alloying)"
+    properties: {concentration: 0.8, substitutability: 0.2}
+  - id: component:fadec_controls
+    type: component
+    label: "FADEC engine controls"
+    properties: {concentration: 0.6, qualification_months: 24}
+  - id: service:engine_mro
+    type: service
+    label: "Engine overhaul/MRO network"
+    properties: {capacity_tightness: 0.6}
+  - id: equipment:precision_casting
+    type: equipment
+    label: "Single-crystal precision casting"
+    properties: {concentration: 0.7}
+edges:
+  - src: platform:jet_propulsion
+    dst: product:turbofan_engine
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "Turbofan engines power modern commercial aviation after 1960s high-bypass designs.", locator: "FAA, jet engine history"}
+  - src: product:turbofan_engine
+    dst: component:turbine_blades
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Hot-section turbine blades operate at extreme temperatures inside the core.", locator: "GE Aerospace, turbine blades"}
+  - src: component:turbine_blades
+    dst: material:nickel_superalloy
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Blades are cast from nickel-base superalloys for temperature capability.", locator: "GE Aerospace, superalloys"}
+  - src: material:nickel_superalloy
+    dst: material:rhenium
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Rhenium is alloyed into nickel superalloys for creep resistance in turbine blades.", locator: "USGS, rhenium mineral commodity summary"}
+  - src: component:turbine_blades
+    dst: equipment:precision_casting
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Single-crystal blades are investment-cast in precision foundries.", locator: "GE Aerospace, casting"}
+  - src: product:turbofan_engine
+    dst: component:fadec_controls
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "FADEC systems digitally control engine operation across the flight envelope.", locator: "FAA, engine controls"}
+  - src: product:turbofan_engine
+    dst: service:engine_mro
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Engines return for overhaul under long-term service agreements spanning decades.", locator: "GE Aerospace, services"}

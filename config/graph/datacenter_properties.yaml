@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:powered_datacenter_real_estate
+  sector: real_estate
+  version: "1.0.0"
+  description: "BOM for powered datacenter real estate: platform unblocks hyperscale halls, decomposed to grid interconnects, switchgear, liquid cooling and fiber routes."
+nodes:
+  - id: platform:powered_datacenter_real_estate
+    type: platform
+    label: "Powered datacenter real estate platform"
+    properties: {root: true, breakthrough_year: 2020, fda_event: "AI compute demand reprices powered land: grid interconnects become the scarce real-estate input", description: "The building is commoditized; secured power capacity near fiber is the asset"}
+  - id: product:hyperscale_datacenter
+    type: product
+    label: "Hyperscale datacenter hall (powered shell)"
+    properties: {modality: "powered shell + fit-out", approval_status: "commercial"}
+  - id: service:grid_interconnection
+    type: service
+    label: "Grid interconnection and utility service"
+    properties: {capacity_tightness: 0.8, concentration: 0.7}
+  - id: equipment:switchgear_power_train
+    type: equipment
+    label: "Switchgear and power train (UPS/gensets)"
+    properties: {capacity_tightness: 0.6}
+  - id: component:liquid_cooling_loop
+    type: component
+    label: "Direct liquid cooling loop"
+    properties: {}
+  - id: component:fiber_routes
+    type: component
+    label: "Fiber routes and meet-me rooms"
+    properties: {}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+edges:
+  - src: platform:powered_datacenter_real_estate
+    dst: product:hyperscale_datacenter
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenter growth is constrained by grid interconnection and power availability.", locator: "DOE, datacenter power constraints"}
+  - src: product:hyperscale_datacenter
+    dst: service:grid_interconnection
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Large loads require utility interconnection studies and service agreements before construction.", locator: "FERC, interconnection processes"}
+  - src: product:hyperscale_datacenter
+    dst: equipment:switchgear_power_train
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenters deploy redundant switchgear, UPS and backup generation trains.", locator: "DOE, datacenter electrical systems"}
+  - src: equipment:switchgear_power_train
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Switchgear, busbar and cabling are copper-intensive electrical infrastructure.", locator: "DOE, electrical systems"}
+  - src: product:hyperscale_datacenter
+    dst: component:liquid_cooling_loop
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.deloitte.com/", quote: "AI halls increasingly specify direct liquid cooling for dense racks.", locator: "Deloitte, datacenter cooling"}
+  - src: product:hyperscale_datacenter
+    dst: component:fiber_routes
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fcc.gov/", quote: "Datacenters require diverse fiber routes to carriers and cloud regions.", locator: "FCC, broadband infrastructure"}
+  - src: product:hyperscale_datacenter
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenter structures and racks are structural steel fabrications.", locator: "DOE, steel applications"}

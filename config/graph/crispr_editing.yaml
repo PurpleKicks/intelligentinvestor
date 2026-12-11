@@ -1,5 +1,6 @@
 chain:
   anchor: platform:crispr_editing
+  sector: health_care
   version: "1.0.0"
   description: "BOM for CRISPR gene editing: first approval (Casgevy, ex vivo HSC editing) unblocks edited cell therapies; decomposed to Cas9/sgRNA reagents, electroporation, HSC culture/manufacturing and cryo logistics. Seeded from discovery signal (VRTX 10-K Cas9 dependence)."
 nodes:

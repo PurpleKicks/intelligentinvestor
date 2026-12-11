@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:card_networks
+  sector: financials
+  version: "1.0.0"
+  description: "BOM for card networks: platform unblocks revolving consumer credit at point of sale, decomposed to authorization, fraud scoring, acquiring and secure chip elements."
+nodes:
+  - id: platform:card_networks
+    type: platform
+    label: "Card network platform"
+    properties: {root: true, breakthrough_year: 1966, fda_event: "BankAmericard licensing (1958) and national network formation (1966) standardize revolving credit rails", description: "Four-party card networks separate issuing, acquiring and acceptance onto shared rails; interchange funds the system"}
+  - id: product:payment_card_system
+    type: product
+    label: "Payment card system (credit/debit acceptance)"
+    properties: {modality: "network rails", approval_status: "commercial"}
+  - id: service:authorization_processing
+    type: service
+    label: "Authorization processing (real-time switch)"
+    properties: {capacity_tightness: 0.4}
+  - id: component:fraud_risk_models
+    type: component
+    label: "Fraud and credit risk models"
+    properties: {concentration: 0.6}
+  - id: service:merchant_acquiring
+    type: service
+    label: "Merchant acquiring and settlement"
+    properties: {}
+  - id: component:emv_secure_elements
+    type: component
+    label: "EMV secure elements (payment chips)"
+    properties: {concentration: 0.7}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: service:issuer_processing
+    type: service
+    label: "Issuer processing and card management"
+    properties: {}
+edges:
+  - src: platform:card_networks
+    dst: product:payment_card_system
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Visa traces to BankAmericard (1958) and the national licensing network formed in 1966.", locator: "Visa, company history"}
+  - src: product:payment_card_system
+    dst: service:authorization_processing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Transactions are authorized in real time over the network switch before settlement.", locator: "Visa, transaction processing"}
+  - src: service:authorization_processing
+    dst: component:fraud_risk_models
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Fraud scoring models evaluate every authorization in real time.", locator: "Visa, fraud prevention"}
+  - src: product:payment_card_system
+    dst: service:merchant_acquiring
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Acquirers enable merchants to accept cards and settle funds.", locator: "Visa, merchant services"}
+  - src: product:payment_card_system
+    dst: service:issuer_processing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Issuers provide cards and manage cardholder accounts on network rails.", locator: "Visa, issuer services"}
+  - src: product:payment_card_system
+    dst: component:emv_secure_elements
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.emvco.com/", quote: "EMV chip cards authenticate transactions with secure elements in contact/contactless interfaces.", locator: "EMVCo, chip specifications"}
+  - src: component:emv_secure_elements
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.emvco.com/", quote: "Secure elements are fabricated on silicon semiconductor wafers.", locator: "EMVCo, secure element hardware"}

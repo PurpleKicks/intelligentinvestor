@@ -1,5 +1,6 @@
 chain:
   anchor: platform:ras_on_inhibition
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the RAS(ON) inhibition breakthrough: oral molecular-glue inhibitors of active RAS (daraxonrasib/RMC-6236, Revolution Medicines) unblock the undruggable RAS family; decomposed to small-molecule synthesis, cyclophilin recruitment, protein reagents and oral dosage."
 nodes:

@@ -675,6 +675,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
   const analysed = companies.filter((company) => company.valuation?.fair_mid).length;
   const filings = meta.filings.reduce((total, item) => total + item.filings, 0);
   const isHealthcare = current?.vertical === "healthcare";
+  const hasVertical = isHealthcare || chains.length > 0;
   const topChokes = chains
     .flatMap((chain) =>
       (chain.top_chokepoints ?? []).map((choke) => ({
@@ -723,7 +724,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
             <Link href="/sectors" className={`${styles.navLink} ${styles.navLinkActive}`}>
               Sectors
             </Link>
-            {isHealthcare && (
+            {hasVertical && (
               <Link href="/graph" className={styles.navLink}>
                 Graph
               </Link>
@@ -742,9 +743,9 @@ function DashboardView({ data }: { data: SectorDashboard }) {
             </div>
             <h1 className={styles.heroTitle}>{current.label}</h1>
             <p className={styles.heroLede}>
-              {isHealthcare
-                ? "The health-care vertical is the reference implementation: supply-chain chokepoints, point-in-time fundamentals, graph-gated valuation and company-specific risk. Every number links back to a filing, a price series or a public source."
-                : "This sector is present in the canonical eleven-sector taxonomy and its companies are mapped, but its supply-chain graph and valuation build have not been run yet. Health care is the reference implementation."}
+              {hasVertical
+                ? "Supply-chain chokepoints, point-in-time fundamentals, graph-gated valuation and company-specific risk for this sector. Every number links back to a filing, a price series or a public source."
+                : "This sector is present in the canonical eleven-sector taxonomy and its companies are mapped, but its supply-chain graph and valuation build have not been run yet."}
             </p>
           </div>
           <div className={styles.metaBlock}>
@@ -780,7 +781,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           <div className={styles.stat}>
             <div className={styles.statLabel}>In vertical</div>
             <div className={styles.statValue}>{current.vertical_companies}</div>
-            <div className={styles.statNote}>{isHealthcare ? "98-name build" : "awaiting build"}</div>
+            <div className={styles.statNote}>{hasVertical ? `${current.companies}-name build` : "awaiting build"}</div>
           </div>
           <div className={styles.stat}>
             <div className={styles.statLabel}>Valued</div>
@@ -860,7 +861,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
               {opportunities.gate.rule}. {opportunities.gate.note}
             </div>
           </div>
-          {isHealthcare ? (
+          {hasVertical ? (
             <>
               <Opportunities companies={opportunities.qualified} />
               {opportunities.qualified_without_value.length > 0 && (
@@ -961,7 +962,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
               suppliers are a secondary view on each node.
             </div>
           </div>
-          {isHealthcare ? (
+          {hasVertical ? (
             <>
               <div className={styles.grid3}>
                 {chains.map((chain) => (
@@ -1081,7 +1082,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           )}
         </section>
 
-        {isHealthcare && oversubscription && (
+        {oversubscription && (
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <div>

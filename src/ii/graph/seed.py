@@ -127,12 +127,16 @@ def ingest_chain(conn, doc: dict[str, Any], *, chain_id: str | None = None) -> d
     counts = {"nodes": 0, "evidence": 0, "edges": 0}
     seen_evidence: set[str] = set()
 
+    anchor_sector = chain_meta.get("sector")
     for nd in doc["nodes"]:
+        props = dict(nd.get("properties") or {})
+        if nd["id"] == anchor and anchor_sector:
+            props.setdefault("sector", anchor_sector)
         node = Node(
             node_id=nd["id"],
             node_type=nd["type"],
             label=nd["label"],
-            properties=nd.get("properties") or {},
+            properties=props,
             active=nd.get("active", True),
         )
         graph_store.upsert_node(conn, node)

@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:passive_indexing
+  sector: financials
+  version: "1.0.0"
+  description: "BOM for passive indexing: platform unblocks index funds/ETFs, decomposed to index licensing, custody, creation/redemption and securities lending."
+nodes:
+  - id: platform:passive_indexing
+    type: platform
+    label: "Passive indexing platform"
+    properties: {root: true, breakthrough_year: 1976, fda_event: "First index mutual fund (Vanguard 500, 1976) and ETF creations (1993) industrialize market-cap weighted exposure", description: "Rules-based portfolios remove active selection; value migrates to index IP, scale custody and creation plumbing"}
+  - id: product:index_fund
+    type: product
+    label: "Index mutual funds and ETFs"
+    properties: {modality: "passive pooled vehicle", approval_status: "commercial"}
+  - id: service:index_licensing
+    type: service
+    label: "Index licensing and calculation"
+    properties: {concentration: 0.8}
+  - id: service:custodianship
+    type: service
+    label: "Custody and fund administration"
+    properties: {concentration: 0.7}
+  - id: component:etf_creation_units
+    type: component
+    label: "ETF creation/redemption baskets"
+    properties: {}
+  - id: service:securities_lending
+    type: service
+    label: "Securities lending programs"
+    properties: {}
+  - id: component:market_data_feeds
+    type: component
+    label: "Market data feeds (pricing)"
+    properties: {concentration: 0.7}
+edges:
+  - src: platform:passive_indexing
+    dst: product:index_fund
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://investor.vanguard.com/", quote: "Vanguard launched the first index mutual fund for individual investors in 1976.", locator: "Vanguard, index fund history"}
+  - src: product:index_fund
+    dst: service:index_licensing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Index funds license benchmark indices and calculation from providers such as S&P DJI.", locator: "S&P Dow Jones Indices, licensing"}
+  - src: product:index_fund
+    dst: service:custodianship
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://investor.vanguard.com/", quote: "Fund assets are held with custodian banks independent of the adviser.", locator: "Vanguard, fund structure"}
+  - src: product:index_fund
+    dst: component:market_data_feeds
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Index calculation and fund accounting consume consolidated market data feeds.", locator: "S&P DJI, index data"}
+  - src: product:index_fund
+    dst: component:etf_creation_units
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Authorized participants create/redeem ETF shares in kind against baskets.", locator: "SEC, ETF creation/redemption"}
+  - src: service:custodianship
+    dst: service:securities_lending
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Custodians lend fund securities against collateral as an ancillary revenue program.", locator: "SEC, securities lending guidance"}

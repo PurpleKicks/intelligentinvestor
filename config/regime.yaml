@@ -1,4 +1,4 @@
-version: "1.0.0"
+version: 1.0.0
 frequency: weekly
 n_states: 3
 covariance_type: diag
@@ -8,31 +8,29 @@ random_state: 42
 min_train_weeks: 156
 walk_forward_start: 2010
 refit_weeks: 26
-
 crash:
   horizon_weeks: 13
   drawdown_threshold: 0.15
-  peak_to_trough_threshold: 0.20
-
-# Shown verbatim in the UI. The three levels are market -> sector -> stock; the
-# HMM only describes the first two. Biotech is a context sub-regime, not a third
-# top-level risk level.
+  peak_to_trough_threshold: 0.2
 state_definitions:
-  growing: "Trend and credit conditions are supportive; drawdown risk is below its base rate."
-  flat: "Mixed signals. The model has no directional edge; treat sector and stock risk as the drivers."
-  crashing: "Stress regime: credit, volatility and trend are jointly deteriorating. Not a forecast date."
-
+  growing: Trend and credit conditions are supportive; drawdown risk is below its
+    base rate.
+  flat: Mixed signals. The model has no directional edge; treat sector and stock risk
+    as the drivers.
+  crashing: 'Stress regime: credit, volatility and trend are jointly deteriorating.
+    Not a forecast date.'
 levels:
-  market: "Level 1 — US equity market"
-  sector: "Level 2 — sector"
-  context: "Context — sub-regime, not a risk level"
-
-# Forward-crash probability is a separate supervised overlay. The HMM describes the regime;
-# its crash-state probability alone does not rank out-of-sample crashes, so the published
-# probability comes from this small, validated model on the stress features below.
+  market: "Level 1 \u2014 US equity market"
+  sector: "Level 2 \u2014 sector"
+  context: "Context \u2014 sub-regime, not a risk level"
 crash_model:
-  features: [credit_spread, vix, spy_mom_13w, spy_vol_13w, curve_10y2y, unrate_chg_13w]
-  # +1 means the feature can only raise crash risk, -1 only lower it, 0 is unconstrained.
+  features:
+  - credit_spread
+  - vix
+  - spy_mom_13w
+  - spy_vol_13w
+  - curve_10y2y
+  - unrate_chg_13w
   monotonic_by_feature:
     credit_spread: 1
     vix: 1
@@ -51,10 +49,6 @@ crash_model:
   learning_rate: 0.05
   min_samples_leaf: 20
   l2_regularization: 1.0
-
-# Conservative publication lags. A value is only used once it could have been known.
-# This is not a vintage correction: revisions still enter history. ALFRED vintages are a
-# later upgrade; the limitation is reported with every backtest.
 publication_lags_days:
   DGS10: 0
   DGS2: 0
@@ -67,160 +61,612 @@ publication_lags_days:
   CPIAUCSL: 42
   PCEPILFE: 50
   GDPC1: 120
-
-# One row per model input. `purpose` is rendered in the UI and the report.
 features:
   unrate_chg_13w:
-    purpose: "Labour-market deterioration: rising unemployment is a late-cycle signal."
+    purpose: 'Labour-market deterioration: rising unemployment is a late-cycle signal.'
     source: UNRATE
   curve_10y2y:
-    purpose: "Yield-curve slope: inversion precedes recessions; re-steepening can mark the downturn."
+    purpose: 'Yield-curve slope: inversion precedes recessions; re-steepening can
+      mark the downturn.'
     source: T10Y2Y
   credit_spread:
-    purpose: "Moody's Baa spread over Treasuries: widening credit stress leads equity drawdowns."
+    purpose: 'Moody''s Baa spread over Treasuries: widening credit stress leads equity
+      drawdowns.'
     source: BAA10Y
   cpi_yoy:
-    purpose: "Headline inflation: high inflation forces tighter policy."
+    purpose: 'Headline inflation: high inflation forces tighter policy.'
     source: CPIAUCSL
   core_pce_yoy:
-    purpose: "Core PCE: the Fed's preferred inflation gauge."
+    purpose: 'Core PCE: the Fed''s preferred inflation gauge.'
     source: PCEPILFE
   gdp_yoy:
-    purpose: "Real growth: deceleration raises recession risk."
+    purpose: 'Real growth: deceleration raises recession risk.'
     source: GDPC1
   dollar_chg_13w:
-    purpose: "Dollar strength: a rising dollar tightens global financial conditions."
+    purpose: 'Dollar strength: a rising dollar tightens global financial conditions.'
     source: DTWEXBGS
   vix:
-    purpose: "Implied volatility: fear and hedging demand."
+    purpose: 'Implied volatility: fear and hedging demand.'
     source: VIXCLS
   spy_mom_13w:
-    purpose: "Equity trend: negative 13-week momentum precedes and accompanies drawdowns."
+    purpose: 'Equity trend: negative 13-week momentum precedes and accompanies drawdowns.'
     source: SPY
   spy_drawdown_52w:
-    purpose: "Distance from the 52-week high: current drawdown context."
+    purpose: 'Distance from the 52-week high: current drawdown context.'
     source: SPY
   spy_vol_13w:
-    purpose: "Realised volatility: turbulence regime."
+    purpose: 'Realised volatility: turbulence regime.'
     source: SPY
   xlv_mom_13w:
-    purpose: "Healthcare trend."
+    purpose: Healthcare trend.
     source: XLV
   xlv_drawdown_52w:
-    purpose: "Healthcare drawdown from its 52-week high."
+    purpose: Healthcare drawdown from its 52-week high.
     source: XLV
   xlv_vol_13w:
-    purpose: "Healthcare realised volatility."
+    purpose: Healthcare realised volatility.
     source: XLV
   xlv_rel_13w:
-    purpose: "Healthcare relative strength versus the S&P 500."
+    purpose: Healthcare relative strength versus the S&P 500.
     source: XLV
   xbi_mom_13w:
-    purpose: "Biotech trend."
+    purpose: Biotech trend.
     source: XBI
   xbi_drawdown_52w:
-    purpose: "Biotech drawdown from its 52-week high."
+    purpose: Biotech drawdown from its 52-week high.
     source: XBI
   xbi_vol_13w:
-    purpose: "Biotech realised volatility."
+    purpose: Biotech realised volatility.
     source: XBI
   xbi_rel_13w:
-    purpose: "Biotech relative strength versus the S&P 500."
+    purpose: Biotech relative strength versus the S&P 500.
     source: XBI
-
+  xlk_mom_13w:
+    purpose: US information technology trend.
+    source: XLK
+  xlk_drawdown_52w:
+    purpose: US information technology drawdown from 52-week high.
+    source: XLK
+  xlk_vol_13w:
+    purpose: US information technology realised volatility.
+    source: XLK
+  xlk_rel_13w:
+    purpose: US information technology relative strength versus the S&P 500.
+    source: XLK
+  xlf_mom_13w:
+    purpose: US financials trend.
+    source: XLF
+  xlf_drawdown_52w:
+    purpose: US financials drawdown from 52-week high.
+    source: XLF
+  xlf_vol_13w:
+    purpose: US financials realised volatility.
+    source: XLF
+  xlf_rel_13w:
+    purpose: US financials relative strength versus the S&P 500.
+    source: XLF
+  xly_mom_13w:
+    purpose: US consumer discretionary trend.
+    source: XLY
+  xly_drawdown_52w:
+    purpose: US consumer discretionary drawdown from 52-week high.
+    source: XLY
+  xly_vol_13w:
+    purpose: US consumer discretionary realised volatility.
+    source: XLY
+  xly_rel_13w:
+    purpose: US consumer discretionary relative strength versus the S&P 500.
+    source: XLY
+  xlp_mom_13w:
+    purpose: US consumer staples trend.
+    source: XLP
+  xlp_drawdown_52w:
+    purpose: US consumer staples drawdown from 52-week high.
+    source: XLP
+  xlp_vol_13w:
+    purpose: US consumer staples realised volatility.
+    source: XLP
+  xlp_rel_13w:
+    purpose: US consumer staples relative strength versus the S&P 500.
+    source: XLP
+  xle_mom_13w:
+    purpose: US energy trend.
+    source: XLE
+  xle_drawdown_52w:
+    purpose: US energy drawdown from 52-week high.
+    source: XLE
+  xle_vol_13w:
+    purpose: US energy realised volatility.
+    source: XLE
+  xle_rel_13w:
+    purpose: US energy relative strength versus the S&P 500.
+    source: XLE
+  xli_mom_13w:
+    purpose: US industrials trend.
+    source: XLI
+  xli_drawdown_52w:
+    purpose: US industrials drawdown from 52-week high.
+    source: XLI
+  xli_vol_13w:
+    purpose: US industrials realised volatility.
+    source: XLI
+  xli_rel_13w:
+    purpose: US industrials relative strength versus the S&P 500.
+    source: XLI
+  xlb_mom_13w:
+    purpose: US materials trend.
+    source: XLB
+  xlb_drawdown_52w:
+    purpose: US materials drawdown from 52-week high.
+    source: XLB
+  xlb_vol_13w:
+    purpose: US materials realised volatility.
+    source: XLB
+  xlb_rel_13w:
+    purpose: US materials relative strength versus the S&P 500.
+    source: XLB
+  xlre_mom_13w:
+    purpose: US real estate trend.
+    source: XLRE
+  xlre_drawdown_52w:
+    purpose: US real estate drawdown from 52-week high.
+    source: XLRE
+  xlre_vol_13w:
+    purpose: US real estate realised volatility.
+    source: XLRE
+  xlre_rel_13w:
+    purpose: US real estate relative strength versus the S&P 500.
+    source: XLRE
+  xlu_mom_13w:
+    purpose: US utilities trend.
+    source: XLU
+  xlu_drawdown_52w:
+    purpose: US utilities drawdown from 52-week high.
+    source: XLU
+  xlu_vol_13w:
+    purpose: US utilities realised volatility.
+    source: XLU
+  xlu_rel_13w:
+    purpose: US utilities relative strength versus the S&P 500.
+    source: XLU
+  xlc_mom_13w:
+    purpose: US communication services trend.
+    source: XLC
+  xlc_drawdown_52w:
+    purpose: US communication services drawdown from 52-week high.
+    source: XLC
+  xlc_vol_13w:
+    purpose: US communication services realised volatility.
+    source: XLC
+  xlc_rel_13w:
+    purpose: US communication services relative strength versus the S&P 500.
+    source: XLC
 entities:
   market:
-    label: "US equity market"
+    label: US equity market
     level: market
     price_symbol: SPY
-    crash: {drawdown_threshold: 0.15, peak_to_trough_threshold: 0.20}
-    # Parsimonious state inputs: financial stress + trend + turbulence.
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
     state_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - spy_mom_13w
-      - spy_vol_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - spy_mom_13w
+    - spy_vol_13w
     crash_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - spy_mom_13w
-      - spy_vol_13w
-      - unrate_chg_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - spy_mom_13w
+    - spy_vol_13w
+    - unrate_chg_13w
     features:
-      - unrate_chg_13w
-      - curve_10y2y
-      - credit_spread
-      - cpi_yoy
-      - core_pce_yoy
-      - gdp_yoy
-      - dollar_chg_13w
-      - vix
-      - spy_mom_13w
-      - spy_drawdown_52w
-      - spy_vol_13w
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - core_pce_yoy
+    - gdp_yoy
+    - dollar_chg_13w
+    - vix
+    - spy_mom_13w
+    - spy_drawdown_52w
+    - spy_vol_13w
   healthcare:
-    label: "US healthcare"
+    label: US healthcare
     level: sector
     sector_key: health_care
     price_symbol: XLV
-    # Healthcare is lower-vol than the S&P; a 15% 13-week fall is almost nonexistent.
-    crash: {drawdown_threshold: 0.12, peak_to_trough_threshold: 0.17}
+    crash:
+      drawdown_threshold: 0.12
+      peak_to_trough_threshold: 0.17
     state_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - xlv_mom_13w
-      - xlv_vol_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlv_mom_13w
+    - xlv_vol_13w
     crash_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - xlv_mom_13w
-      - xlv_vol_13w
-      - unrate_chg_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlv_mom_13w
+    - xlv_vol_13w
+    - unrate_chg_13w
     features:
-      - unrate_chg_13w
-      - curve_10y2y
-      - credit_spread
-      - cpi_yoy
-      - gdp_yoy
-      - vix
-      - spy_drawdown_52w
-      - xlv_mom_13w
-      - xlv_drawdown_52w
-      - xlv_vol_13w
-      - xlv_rel_13w
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlv_mom_13w
+    - xlv_drawdown_52w
+    - xlv_vol_13w
+    - xlv_rel_13w
   biotech:
-    label: "US biotech"
+    label: US biotech
     level: context
     parent: healthcare
     price_symbol: XBI
-    # Biotech routinely has 15% drawdowns; 25% is the crash threshold that separates events.
-    crash: {drawdown_threshold: 0.25, peak_to_trough_threshold: 0.30}
+    crash:
+      drawdown_threshold: 0.25
+      peak_to_trough_threshold: 0.3
     state_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - xbi_mom_13w
-      - xbi_vol_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xbi_mom_13w
+    - xbi_vol_13w
     crash_features:
-      - credit_spread
-      - vix
-      - curve_10y2y
-      - xbi_mom_13w
-      - xbi_vol_13w
-      - unrate_chg_13w
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xbi_mom_13w
+    - xbi_vol_13w
+    - unrate_chg_13w
     features:
-      - unrate_chg_13w
-      - curve_10y2y
-      - credit_spread
-      - cpi_yoy
-      - vix
-      - spy_drawdown_52w
-      - xbi_mom_13w
-      - xbi_drawdown_52w
-      - xbi_vol_13w
-      - xbi_drawdown_52w
-      - xbi_rel_13w
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - vix
+    - spy_drawdown_52w
+    - xbi_mom_13w
+    - xbi_drawdown_52w
+    - xbi_vol_13w
+    - xbi_drawdown_52w
+    - xbi_rel_13w
+  information_technology:
+    label: US information technology
+    level: sector
+    sector_key: information_technology
+    price_symbol: XLK
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlk_mom_13w
+    - xlk_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlk_mom_13w
+    - xlk_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlk_mom_13w
+    - xlk_drawdown_52w
+    - xlk_vol_13w
+    - xlk_rel_13w
+  financials:
+    label: US financials
+    level: sector
+    sector_key: financials
+    price_symbol: XLF
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlf_mom_13w
+    - xlf_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlf_mom_13w
+    - xlf_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlf_mom_13w
+    - xlf_drawdown_52w
+    - xlf_vol_13w
+    - xlf_rel_13w
+  consumer_discretionary:
+    label: US consumer discretionary
+    level: sector
+    sector_key: consumer_discretionary
+    price_symbol: XLY
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xly_mom_13w
+    - xly_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xly_mom_13w
+    - xly_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xly_mom_13w
+    - xly_drawdown_52w
+    - xly_vol_13w
+    - xly_rel_13w
+  consumer_staples:
+    label: US consumer staples
+    level: sector
+    sector_key: consumer_staples
+    price_symbol: XLP
+    crash:
+      drawdown_threshold: 0.12
+      peak_to_trough_threshold: 0.17
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlp_mom_13w
+    - xlp_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlp_mom_13w
+    - xlp_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlp_mom_13w
+    - xlp_drawdown_52w
+    - xlp_vol_13w
+    - xlp_rel_13w
+  energy:
+    label: US energy
+    level: sector
+    sector_key: energy
+    price_symbol: XLE
+    crash:
+      drawdown_threshold: 0.2
+      peak_to_trough_threshold: 0.25
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xle_mom_13w
+    - xle_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xle_mom_13w
+    - xle_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xle_mom_13w
+    - xle_drawdown_52w
+    - xle_vol_13w
+    - xle_rel_13w
+  industrials:
+    label: US industrials
+    level: sector
+    sector_key: industrials
+    price_symbol: XLI
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xli_mom_13w
+    - xli_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xli_mom_13w
+    - xli_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xli_mom_13w
+    - xli_drawdown_52w
+    - xli_vol_13w
+    - xli_rel_13w
+  materials:
+    label: US materials
+    level: sector
+    sector_key: materials
+    price_symbol: XLB
+    crash:
+      drawdown_threshold: 0.18
+      peak_to_trough_threshold: 0.22
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlb_mom_13w
+    - xlb_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlb_mom_13w
+    - xlb_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlb_mom_13w
+    - xlb_drawdown_52w
+    - xlb_vol_13w
+    - xlb_rel_13w
+  real_estate:
+    label: US real estate
+    level: sector
+    sector_key: real_estate
+    price_symbol: XLRE
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlre_mom_13w
+    - xlre_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlre_mom_13w
+    - xlre_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlre_mom_13w
+    - xlre_drawdown_52w
+    - xlre_vol_13w
+    - xlre_rel_13w
+  utilities:
+    label: US utilities
+    level: sector
+    sector_key: utilities
+    price_symbol: XLU
+    crash:
+      drawdown_threshold: 0.12
+      peak_to_trough_threshold: 0.17
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlu_mom_13w
+    - xlu_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlu_mom_13w
+    - xlu_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlu_mom_13w
+    - xlu_drawdown_52w
+    - xlu_vol_13w
+    - xlu_rel_13w
+  communication_services:
+    label: US communication services
+    level: sector
+    sector_key: communication_services
+    price_symbol: XLC
+    crash:
+      drawdown_threshold: 0.15
+      peak_to_trough_threshold: 0.2
+    state_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlc_mom_13w
+    - xlc_vol_13w
+    crash_features:
+    - credit_spread
+    - vix
+    - curve_10y2y
+    - xlc_mom_13w
+    - xlc_vol_13w
+    - unrate_chg_13w
+    features:
+    - unrate_chg_13w
+    - curve_10y2y
+    - credit_spread
+    - cpi_yoy
+    - gdp_yoy
+    - vix
+    - spy_drawdown_52w
+    - xlc_mom_13w
+    - xlc_drawdown_52w
+    - xlc_vol_13w
+    - xlc_rel_13w

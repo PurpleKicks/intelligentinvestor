@@ -1,5 +1,6 @@
 chain:
   anchor: platform:mrna_lnp
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the mRNA-LNP breakthrough: platform unblocks vaccines/therapies, decomposed to lipids, IVT enzymes, mixing, cold chain and packaging. Market/competition view is separate."
 nodes:

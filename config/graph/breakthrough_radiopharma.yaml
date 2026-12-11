@@ -1,5 +1,6 @@
 chain:
   anchor: platform:radioligand_theranostics
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the radioligand theranostics breakthrough: platform unblocks Lu-177 therapy, decomposed to chelator chemistry, isotope production, hot cells and decay-clock logistics."
 nodes:

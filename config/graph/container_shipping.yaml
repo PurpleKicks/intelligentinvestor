@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:container_shipping
+  sector: industrials
+  version: "1.0.0"
+  description: "BOM for container shipping: platform unblocks intermodal freight, decomposed to container terminals, ship-to-shore cranes, chassis/rail and container steel."
+nodes:
+  - id: platform:container_shipping
+    type: platform
+    label: "Container shipping platform"
+    properties: {root: true, breakthrough_year: 1956, fda_event: "First container voyages (1956) standardize intermodal freight; port/rail/truck interfaces become one system", description: "The box is the standard; value sits in terminals, cranes and network slots, not the steel box itself"}
+  - id: product:intermodal_freight
+    type: product
+    label: "Intermodal container freight service"
+    properties: {modality: "containerized freight", approval_status: "commercial"}
+  - id: facility:container_terminal
+    type: facility
+    label: "Container terminal (berths/yard)"
+    properties: {lead_time_months: 36}
+  - id: equipment:ship_to_shore_crane
+    type: equipment
+    label: "Ship-to-shore gantry cranes"
+    properties: {concentration: 0.7}
+  - id: component:container_chassis_rail
+    type: component
+    label: "Chassis and rail intermodal ramps"
+    properties: {}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: service:port_labor_customs
+    type: service
+    label: "Port labor and customs brokerage"
+    properties: {}
+edges:
+  - src: platform:container_shipping
+    dst: product:intermodal_freight
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Containerization from 1956 transformed freight handling at ports worldwide.", locator: "MARAD, container history"}
+  - src: product:intermodal_freight
+    dst: facility:container_terminal
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Container terminals berth ships and stage boxes for rail and truck transfer.", locator: "MARAD, container terminals"}
+  - src: facility:container_terminal
+    dst: equipment:ship_to_shore_crane
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Ship-to-shore gantry cranes unload container vessels at berth.", locator: "MARAD, terminal equipment"}
+  - src: equipment:ship_to_shore_crane
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Gantry cranes are large structural steel fabrications.", locator: "DOE, steel applications"}
+  - src: product:intermodal_freight
+    dst: component:container_chassis_rail
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Boxes transfer between ships, chassis and double-stack rail at intermodal ramps.", locator: "MARAD, intermodal transfer"}
+  - src: facility:container_terminal
+    dst: service:port_labor_customs
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Terminal operations require stevedoring labor and customs clearance processes.", locator: "MARAD, port operations"}

@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:grid_scale_storage
+  sector: utilities
+  version: "1.0.0"
+  description: "BOM for grid-scale storage: platform unblocks battery plants, decomposed to lithium-ion cells, inverters, transformers and interconnects."
+nodes:
+  - id: platform:grid_scale_storage
+    type: platform
+    label: "Grid-scale storage platform"
+    properties: {root: true, breakthrough_year: 2020, fda_event: "Utility-scale lithium-ion storage cost curves cross into mass deployment (2020s)", description: "Time-shifting electrons: cells + power conversion + interconnection, earning capacity and arbitrage revenue"}
+  - id: product:battery_storage_plant
+    type: product
+    label: "Utility battery storage plant (BESS)"
+    properties: {modality: "grid battery", approval_status: "commercial"}
+  - id: component:lithium_ion_cells
+    type: component
+    label: "Lithium-ion cells (LFP/NMC racks)"
+    properties: {concentration: 0.7}
+  - id: component:inverter_pcs
+    type: component
+    label: "Bidirectional inverters (PCS)"
+    properties: {concentration: 0.6}
+  - id: equipment:grid_transformer
+    type: equipment
+    label: "Grid transformers and switchgear"
+    properties: {capacity_tightness: 0.7}
+  - id: material:lithium_carbonate
+    type: material
+    label: "Lithium carbonate/hydroxide (cathode feed)"
+    properties: {concentration: 0.5}
+  - id: material:graphite_anode
+    type: material
+    label: "Graphite anode material"
+    properties: {concentration: 0.6}
+  - id: service:grid_interconnection
+    type: service
+    label: "Grid interconnection and utility service"
+    properties: {capacity_tightness: 0.8, concentration: 0.7}
+edges:
+  - src: platform:grid_scale_storage
+    dst: product:battery_storage_plant
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "US battery storage capacity grew rapidly as costs fell and renewables penetration rose.", locator: "EIA, battery storage capacity"}
+  - src: product:battery_storage_plant
+    dst: component:lithium_ion_cells
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Grid batteries are containerized lithium-ion cell racks with thermal management.", locator: "EIA, battery storage systems"}
+  - src: component:lithium_ion_cells
+    dst: material:lithium_carbonate
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Lithium carbonate/hydroxide are the cathode feedstocks for lithium-ion cells.", locator: "USGS, lithium commodity summary"}
+  - src: component:lithium_ion_cells
+    dst: material:graphite_anode
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Graphite is the dominant anode material in commercial lithium-ion cells.", locator: "DOE, battery materials"}
+  - src: product:battery_storage_plant
+    dst: component:inverter_pcs
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Power conversion systems invert between DC battery racks and the AC grid.", locator: "EIA, battery storage components"}
+  - src: product:battery_storage_plant
+    dst: equipment:grid_transformer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Storage plants interconnect via transformers and switchgear at the substation.", locator: "FERC, interconnection"}
+  - src: product:battery_storage_plant
+    dst: service:grid_interconnection
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Generation and storage resources require interconnection agreements to operate.", locator: "FERC, interconnection queues"}

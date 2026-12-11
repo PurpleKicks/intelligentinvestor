@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:streaming_video
+  sector: communication_services
+  version: "1.0.0"
+  description: "BOM for streaming video: platform unblocks subscription streaming, decomposed to CDN delivery, encoding/transcoding, content rights licensing and billing."
+nodes:
+  - id: platform:streaming_video
+    type: platform
+    label: "Streaming video platform"
+    properties: {root: true, breakthrough_year: 2007, fda_event: "Subscription streaming at scale (Netflix 2007 streaming launch) unbundles content from schedules and carriage", description: "Adaptive-bitrate delivery over CDNs; content rights and churn decide economics, delivery is commoditized"}
+  - id: product:subscription_streaming_service
+    type: product
+    label: "Subscription streaming service"
+    properties: {modality: "SVOD/AVOD platform", approval_status: "commercial"}
+  - id: service:content_delivery_network
+    type: service
+    label: "Content delivery network (edge caching)"
+    properties: {concentration: 0.6}
+  - id: component:video_encoding
+    type: component
+    label: "Video encoding/transcoding farms"
+    properties: {capacity_tightness: 0.5}
+  - id: service:content_licensing
+    type: service
+    label: "Content rights licensing (studios/sports)"
+    properties: {concentration: 0.6}
+  - id: component:billing_subscriptions
+    type: component
+    label: "Billing and subscription management"
+    properties: {}
+  - id: equipment:datacenter_power_distribution
+    type: equipment
+    label: "Datacenter power distribution (switchgear/UPS)"
+    properties: {capacity_tightness: 0.6}
+edges:
+  - src: platform:streaming_video
+    dst: product:subscription_streaming_service
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Netflix launched streaming in 2007, delivering films and TV over the internet.", locator: "Netflix, streaming history"}
+  - src: product:subscription_streaming_service
+    dst: service:content_delivery_network
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://openconnect.netflix.com/", quote: "Open Connect embeds streaming appliances inside ISP networks to deliver video locally.", locator: "Netflix Open Connect"}
+  - src: product:subscription_streaming_service
+    dst: component:video_encoding
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Titles are transcoded into multiple bitrates for adaptive streaming to devices.", locator: "Netflix, encoding pipeline"}
+  - src: product:subscription_streaming_service
+    dst: service:content_licensing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Streaming catalogs are assembled from licensed studio and sports rights.", locator: "Netflix, content licensing"}
+  - src: product:subscription_streaming_service
+    dst: component:billing_subscriptions
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://help.netflix.com/", quote: "Memberships are billed monthly with plan tiers and payment methods managed in-account.", locator: "Netflix, billing"}
+  - src: service:content_delivery_network
+    dst: equipment:datacenter_power_distribution
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://openconnect.netflix.com/", quote: "Edge caches run on powered infrastructure inside ISP facilities.", locator: "Netflix Open Connect, deployment"}

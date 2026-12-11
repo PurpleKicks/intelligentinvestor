@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:hvdc_transmission
+  sector: utilities
+  version: "1.0.0"
+  description: "BOM for HVDC transmission: platform unblocks long-haul bulk power transfer, decomposed to converter stations, power electronics, conductors and towers."
+nodes:
+  - id: platform:hvdc_transmission
+    type: platform
+    label: "HVDC transmission platform"
+    properties: {root: true, breakthrough_year: 1970, fda_event: "First commercial HVDC links (Gotland/Pacific Intertie era) prove long-distance bulk transfer without AC stability limits", description: "Converter stations bridge AC grids over long distances and undersea spans; valves and transformers are the scarce atoms"}
+  - id: product:hvdc_link
+    type: product
+    label: "HVDC transmission link (converter-to-converter)"
+    properties: {modality: "HVDC line", approval_status: "commercial"}
+  - id: component:converter_valves
+    type: component
+    label: "Converter valves (power electronics)"
+    properties: {concentration: 0.7}
+  - id: equipment:converter_transformer
+    type: equipment
+    label: "Converter transformers"
+    properties: {capacity_tightness: 0.7}
+  - id: material:aluminum_conductor
+    type: material
+    label: "Aluminum conductors (ACSR)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+edges:
+  - src: platform:hvdc_transmission
+    dst: product:hvdc_link
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "HVDC transmits bulk power over long distances with lower losses than AC.", locator: "DOE, HVDC transmission"}
+  - src: product:hvdc_link
+    dst: component:converter_valves
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Converter valves (thyristors/IGBTs) convert AC to DC and back at terminals.", locator: "DOE, HVDC converters"}
+  - src: component:converter_valves
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Power semiconductor valves are fabricated on silicon wafers.", locator: "DOE, power electronics"}
+  - src: product:hvdc_link
+    dst: equipment:converter_transformer
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Converter transformers interface AC switchyards with valve halls.", locator: "DOE, HVDC stations"}
+  - src: product:hvdc_link
+    dst: material:aluminum_conductor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Overhead lines use steel-reinforced aluminum conductors.", locator: "DOE, transmission conductors"}
+  - src: product:hvdc_link
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Lattice towers and substation structures are galvanized steel.", locator: "DOE, transmission structures"}

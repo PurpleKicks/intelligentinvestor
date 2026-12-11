@@ -121,15 +121,15 @@ def test_scores_discriminate_and_qualified_supplier_beats_unmapped() -> None:
         values = [s.score for s in scores if s.score is not None]
         assert values and max(values) < 100.0, "coverage-adjusted composite must not saturate"
         assert by_ticker["APD"].score > by_ticker["ALB"].score
-        assert by_ticker["APD"].coverage > by_ticker["ALB"].coverage
+        assert by_ticker["APD"].coverage > by_ticker["NEM"].coverage
 
         # A graph-connected supplier has evidenced demand/capacity drivers;
-        # an unmapped name keeps them null (never a silent zero).
+        # an unmapped name (NEM) keeps them null (never a silent zero).
         demand = by_ticker["APD"].drivers[0]
         assert demand.score is not None
-        alb_demand = by_ticker["ALB"].drivers[0]
-        assert alb_demand.score is None
-        assert alb_demand.coverage == 0.0
+        nem_demand = by_ticker["NEM"].drivers[0]
+        assert nem_demand.score is None
+        assert nem_demand.coverage == 0.0
     finally:
         conn.close()
 
@@ -168,5 +168,5 @@ def test_no_graph_evidence_means_no_band() -> None:
         conn.close()
     assert scores["APD"].graph_evidence is True
     assert scores["APD"].band is not None
-    assert scores["ALB"].graph_evidence is False
-    assert scores["ALB"].band is None
+    assert scores["NEM"].graph_evidence is False
+    assert scores["NEM"].band is None

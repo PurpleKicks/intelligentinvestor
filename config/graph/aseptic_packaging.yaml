@@ -1,0 +1,71 @@
+chain:
+  anchor: platform:aseptic_packaging
+  sector: consumer_staples
+  version: "1.0.0"
+  description: "BOM for aseptic packaging: platform unblocks shelf-stable beverages/foods, decomposed to multilayer cartons, aseptic filling lines and ambient distribution."
+nodes:
+  - id: platform:aseptic_packaging
+    type: platform
+    label: "Aseptic packaging platform"
+    properties: {root: true, breakthrough_year: 1960, fda_event: "Aseptic carton systems (Tetra Pak era) make liquid foods shelf-stable without refrigeration", description: "Sterile filling into multilayer cartons; packaging material becomes the consumable annuity"}
+  - id: product:shelf_stable_beverages
+    type: product
+    label: "Shelf-stable packaged beverages and liquid foods"
+    properties: {modality: "aseptically packed liquids", approval_status: "commercial"}
+  - id: material:multilayer_polymer_film
+    type: material
+    label: "Multilayer polymer film (EVOH/PE single-use)"
+    properties: {concentration: 0.7, substitutability: 0.3, qualification_months: 12}
+  - id: equipment:aseptic_filling_line
+    type: equipment
+    label: "Aseptic filling line"
+    properties: {concentration: 0.7}
+  - id: component:sterile_cartons
+    type: component
+    label: "Sterile multilayer cartons"
+    properties: {qualification_months: 12}
+  - id: service:ambient_distribution
+    type: service
+    label: "Ambient (non-refrigerated) distribution"
+    properties: {}
+  - id: material:paperboard
+    type: material
+    label: "Paperboard (carton substrate)"
+    properties: {concentration: 0.4}
+edges:
+  - src: platform:aseptic_packaging
+    dst: product:shelf_stable_beverages
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Aseptic packaging keeps liquid food safe and fresh for months without refrigeration.", locator: "Tetra Pak, aseptic technology"}
+  - src: product:shelf_stable_beverages
+    dst: component:sterile_cartons
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Liquid foods are filled aseptically into multilayer cartons.", locator: "Tetra Pak, carton packaging"}
+  - src: component:sterile_cartons
+    dst: material:multilayer_polymer_film
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Cartons combine paperboard with polymer and foil barrier layers.", locator: "Tetra Pak, packaging materials"}
+  - src: component:sterile_cartons
+    dst: material:paperboard
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Paperboard provides the structural substrate of beverage cartons.", locator: "Tetra Pak, packaging materials"}
+  - src: product:shelf_stable_beverages
+    dst: equipment:aseptic_filling_line
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Aseptic filling lines sterilize packaging material and fill product in sterile conditions.", locator: "Tetra Pak, filling machines"}
+  - src: product:shelf_stable_beverages
+    dst: service:ambient_distribution
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.tetrapak.com/", quote: "Shelf-stable products distribute without cold-chain refrigeration.", locator: "Tetra Pak, distribution"}

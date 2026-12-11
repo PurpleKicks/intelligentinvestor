@@ -1,5 +1,6 @@
 chain:
   anchor: platform:adc_conjugation
+  sector: health_care
   version: "1.0.0"
   description: "BOM for the ADC conjugation breakthrough: platform unblocks ADC products, decomposed to antibody production, linker-payload, containment and fill-finish."
 nodes:
