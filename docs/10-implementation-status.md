@@ -492,6 +492,27 @@ uv run ii ranking build
   62.2 top; TMO/WST/DGX balanced); unmapped composites capped ~31 and bandless. Ranking
   rebuilt on the converged inputs (snapshot #3 same-day upsert).
 
+
+## Phase 4H — bottom-up discovery of unmodelled chains (2026-12-11)
+
+```bash
+uv run ii extract run company:PODD company:NBIX ... --extractors sec --max-depth 1
+uv run ii graph discover
+```
+
+- SEC extractor boilerplate filter extended (forward-looking/trade-secret/litigation fragments
+  rejected at source; PODD re-run now clean). Batch extraction over 24 unmapped/leader tickers:
+  681 hypothesis edges → 101 pass quality filter (concrete multi-word label + supply noun in
+  quote) → 91 clusters: 2 attachable to existing BOM nodes, 82 new-chain candidates, 7 service
+  dependencies. Genuine signals: VRTX Cas9/guide-RNA third-party reliance (CRISPR chain
+  unmodelled), UTHR single-source contract manufacturer, BBIO third-party manufacturing for
+  approved products, REGN China-based suppliers.
+- Pipeline side: 870 active/future interventions from graph-unconnected healthcare companies
+  with no modelled product match (EXEL XL092 Ph3, JAZZ zanidatamab Ph3, BMY arlocabtagene...)
+  — the candidate-breakthrough worklist. Human still selects breakthroughs; discovery
+  enumerates the options with evidence. Known limits: extractor labels are fragments (quotes
+  carry the evidence); partner-sponsored trials invisible to sponsor matching (ARWR/Amgen).
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

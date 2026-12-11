@@ -1212,6 +1212,35 @@ def cmd_ranking_report(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_graph_discover(args: argparse.Namespace) -> int:
+    from .graph import discover as graph_discover
+
+    conn = db.connect()
+    try:
+        report = graph_discover.discover(conn)
+    finally:
+        conn.close()
+    print(
+        f"\ndiscovery: {report['sec_hypothesis_edges']} SEC hypothesis edges, "
+        f"{report['sec_edges_after_quality_filter']} pass quality filter, "
+        f"{len(report['clusters'])} clusters "
+        f"({report['attachable_clusters']} attachable, {report['new_chain_clusters']} new-chain)"
+    )
+    for cluster in report["clusters"][:25]:
+        print(
+            f"  [{cluster['classification']}] {cluster['candidate']!r} x{cluster['company_count']} "
+            f"companies {cluster['companies'][:6]}"
+            + (f" -> {cluster['best_match']['node_id']}" if cluster.get("best_match") else "")
+        )
+        for quote in cluster["sample_quotes"][:1]:
+            print(f"      {quote[:160]}")
+    print(f"\npipeline candidates (graph-unconnected companies, new interventions): {report['pipeline_new_candidate_count']}")
+    for cand in report["pipeline_new_candidates"][:15]:
+        print(f"  {cand['ticker']}: {cand['intervention']} {cand['phases']} {cand['primary_completion_date'] or ''}")
+    return 0
+
+
 def cmd_extract_run(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -1571,6 +1600,11 @@ def build_parser() -> argparse.ArgumentParser:
         "suppliers", help="load View-B supplier/competition edges (suppliers.yaml)"
     )
     suppliers_cmd.set_defaults(func=cmd_graph_suppliers)
+
+    discover_cmd = graph_sub.add_parser(
+        "discover", help="bottom-up supply-chain discovery from SEC hypothesis edges + pipeline"
+    )
+    discover_cmd.set_defaults(func=cmd_graph_discover)
 
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")

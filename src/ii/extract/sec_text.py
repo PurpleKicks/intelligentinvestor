@@ -125,7 +125,10 @@ _NON_INPUT = re.compile(
     r"earnings|employees?|fda|financial|further|health|highly qualified|"
     r"intellectual property|local laws|management|marketing|personnel|public|"
     r"regulations?|regulatory|safety|scope|service providers?|skilled|"
-    r"strength|synthesis|technical|third[- ]part(?:y|ies)|timing|ultimate)\b",
+    r"strength|synthesis|technical|third[- ]part(?:y|ies)|timing|ultimate|"
+    r"forward[- ]looking|trade secrets?|injunction|defendants?|plaintiffs?|"
+    r"litigation|vesting|market criteria|performance criteria|projections?|"
+    r"statements?|differ materially|court|proceeding)\b",
     re.I,
 )
 

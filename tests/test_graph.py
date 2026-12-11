@@ -283,3 +283,41 @@ def test_supplier_landscape_includes_graph_only_suppliers() -> None:
     assert datwyler is not None
     assert datwyler["listed"] is False
     assert datwyler["share_basis"] == "not_disclosed"
+
+
+# ---------------------------------------------------------------- discovery (Phase 4H)
+
+
+def test_discover_label_quality_and_boilerplate() -> None:
+    from ii.graph.discover import (
+        _label_is_concrete,
+        has_supply_signal,
+        is_boilerplate,
+        normalize_label,
+    )
+
+    assert normalize_label("Single-Use Bags") == normalize_label("single use bag")
+    assert _label_is_concrete("contract manufacturer") is True
+    assert _label_is_concrete("drug substance") is True
+    assert _label_is_concrete("factors") is False
+    assert _label_is_concrete("development") is False
+    assert has_supply_signal("We rely on a single contract manufacturer for supply") is True
+    assert has_supply_signal("Our future funding will depend on many factors") is False
+    assert is_boilerplate("forward looking statements", "Actual results could differ materially") is True
+    assert is_boilerplate("drug substance", "We rely on third parties for drug substance supply") is False
+
+
+def test_discover_clustering_groups_shared_candidates() -> None:
+    from ii.graph.discover import cluster_candidates
+
+    edges = [
+        {"src_node_id": "company:AAA", "dst_label": "contract manufacturer", "quote": "rely on a contract manufacturer"},
+        {"src_node_id": "company:BBB", "dst_label": "Contract Manufacturers", "quote": "rely on contract manufacturers"},
+        {"src_node_id": "company:CCC", "dst_label": "glucose sensors", "quote": "sensors for glucose monitoring"},
+    ]
+    clusters = cluster_candidates(edges)
+    by_candidate = {c["candidate"]: c for c in clusters}
+    merged = next(c for c in clusters if c["company_count"] == 2)
+    assert set(merged["companies"]) == {"AAA", "BBB"}
+    assert any(c["candidate"] == "glucose sensors" for c in clusters)
+    _ = by_candidate

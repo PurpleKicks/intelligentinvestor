@@ -313,6 +313,26 @@ multilayer film at depth 7, chokepoint 35).
  Most materials do not reach it, and that is
 expected: high dependency with a moderate chokepoint score is still a real constraint.
 
+### 6.7 Discovery: finding chains we have not modelled yet (Phase 4H)
+
+Breakthrough selection is the one subjective step. Discovery makes it evidence-fed instead of
+brainstormed, from two directions:
+
+- **SEC hypothesis edges** (`ii extract run company:<T> --extractors sec`): ~680 edges harvested
+  across 24 companies (2026-12-11 run), quality-filtered to 101 supply-signal edges in 91
+  clusters (`ii graph discover`). Real signals already visible: VRTX relies on third parties for
+  Cas9 protein + guide RNA (CRISPR manufacturing chain — unmodelled); UTHR on a *single*
+  contract manufacturer (ScinoPharm); BBIO entirely on third parties for approved Attruby/
+  Beyonttra manufacturing; REGN on China-based suppliers. Noise level is high (extractor labels
+  are sentence fragments; service dependencies like CROs/logistics cluster separately).
+- **CT.gov pipeline candidates**: graph-unconnected companies carry **870 active/future**
+  interventions not matching any modelled product (e.g. EXEL XL092, JAZZ zanidatamab Phase 3s).
+  Each is a candidate product whose chain either attaches to the existing graph or seeds a new
+  breakthrough template — the human selects, the machine enumerates.
+
+Rule: unmapped does not mean unconnected. It means *not yet modelled* — and the discovery
+report is the worklist for closing that gap, in priority order (multi-company clusters first).
+
 ## 7. Deep-tree examples (healthcare)
 
 ### 7.1 GLP-1 / metabolic
