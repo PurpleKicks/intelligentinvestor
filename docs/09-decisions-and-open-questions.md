@@ -39,6 +39,7 @@
 | ADR-033 | **Promise regime for development-stage names** | unconditional base-rate rNPV alone cannot capture sector repricing (RVMD); price vs conditional-PoS global-peak promise + acquisition ceiling classifies under/fair/overvalued with implied assumptions shown | after first catalyst season review |
 | ADR-034 | **Pre-regime ranking first, regime last** | sector catch ranking excludes market/sector risk entirely; regime/cash applied only when combining sectors into the final portfolio | never |
 | ADR-035 | **Oversubscription requires graph evidence** | pricing/growth quality alone must not label a name oversubscribed; both-ends convergence (scorecard <-> graph gate) is a correctness invariant, measured by qualified overlap | never |
+| ADR-036 | **Sector sleeves are pre-regime and fully invested** | cash/regime allocation is a master-portfolio decision across sectors; sleeves track forward paper performance from inception so each sector's stock selection can be judged alone | never |
 
 ## 2. Assumptions
 

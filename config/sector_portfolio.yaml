@@ -1,0 +1,10 @@
+# Sector sub-portfolio registry (Phase 4J). Pre-regime by design: no market
+# or sector risk inputs, no cash switch — cash is the master portfolio's job
+# once all sectors exist. Performance is tracked forward from inception.
+version: "1.0.0"
+
+max_names: 12
+max_single_name: 0.15
+max_archetype: 0.35
+min_position: 0.02
+# Weights pro-rata to catch score (ranking.yaml formula, regime-free).

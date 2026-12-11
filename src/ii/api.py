@@ -28,6 +28,8 @@ from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
 from .portfolio import latest_snapshot, snapshot_history
 from .ranking import latest_ranking
+from .sector_portfolio import latest_subportfolio
+from .sector_portfolio import performance as sector_performance
 
 log = logging.getLogger(__name__)
 
@@ -663,6 +665,17 @@ def ranking_latest(sector: str = Query("health_care")) -> dict[str, Any]:
     if not snap:
         raise HTTPException(status_code=404, detail="no ranking snapshot yet; run 'ii ranking build'")
     return jsonable_encoder(snap)
+
+
+@app.get("/api/sector-portfolio")
+def sector_portfolio_latest(sector: str = Query("health_care")) -> dict[str, Any]:
+    """Latest pre-regime sector sub-portfolio + forward performance since inception."""
+    with _connection() as conn:
+        snap = latest_subportfolio(conn, sector)
+        if not snap:
+            raise HTTPException(status_code=404, detail="no sector sub-portfolio yet; run 'ii ranking subportfolio'")
+        perf = sector_performance(conn, snap)
+    return jsonable_encoder({**snap, "performance": perf})
 
 
 @app.get("/api/pipeline")

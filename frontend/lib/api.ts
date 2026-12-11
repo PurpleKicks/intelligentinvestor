@@ -826,6 +826,58 @@ export async function loadRanking(sector = "health_care"): Promise<RankingSnapsh
   return get<RankingSnapshot>(`/api/ranking?sector=${encodeURIComponent(sector)}`);
 }
 
+
+export type SectorHolding = {
+  ticker: string;
+  name: string | null;
+  archetype: string | null;
+  weight: number;
+  catch_score: number;
+  rank: number;
+  value_ratio: number;
+  price_at_inception: number;
+  value_ref: number;
+  value_source: string;
+  regime_tag: string | null;
+  oversub_score: number | null;
+  next_catalyst: { intervention: string; date: string } | null;
+};
+
+export type SectorPortfolio = {
+  snapshot_id: number;
+  as_of: string;
+  registry_version: string;
+  sector_key: string;
+  payload: {
+    as_of: string;
+    registry_version: string;
+    sector_key: string;
+    fully_invested: number;
+    cash_weight: number;
+    holdings: SectorHolding[];
+    counts: Record<string, number>;
+    note: string;
+  };
+  performance: {
+    inception_date: string;
+    latest_price_date: string | null;
+    indexed_value_100: number;
+    total_return: number;
+    holdings: {
+      ticker: string;
+      weight: number;
+      growth_multiple: number;
+      contribution: number;
+    }[];
+    note: string;
+  };
+  created_at: string;
+};
+
+export async function loadSectorPortfolio(sector = "health_care"): Promise<SectorPortfolio> {
+  return get<SectorPortfolio>(`/api/sector-portfolio?sector=${encodeURIComponent(sector)}`);
+}
+
 export async function loadPortfolio(): Promise<PortfolioSnapshot> {
   return get<PortfolioSnapshot>("/api/portfolio");
 }

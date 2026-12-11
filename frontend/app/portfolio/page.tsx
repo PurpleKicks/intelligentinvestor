@@ -4,6 +4,7 @@ import {
   loadPipeline,
   loadPortfolio,
   loadRanking,
+  loadSectorPortfolio,
   money,
   number,
   percent,
@@ -13,6 +14,7 @@ import {
   type PipelineProgram,
   type PortfolioSnapshot,
   type RankingSnapshot,
+  type SectorPortfolio,
 } from "@/lib/api";
 import "../dashboard.css";
 
@@ -112,6 +114,96 @@ function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
   );
 }
 
+
+function SubPortfolioSection({ sub }: { sub: SectorPortfolio }) {
+  const payload = sub.payload;
+  const perf = sub.performance;
+  const growthByTicker = new Map((perf?.holdings ?? []).map((h) => [h.ticker, h.growth_multiple]));
+  return (
+    <section className="ii-section">
+      <div className="ii-sectionHead">
+        <div>
+          <div className="ii-sectionEyebrow">01 · healthcare sub-portfolio (pre-regime)</div>
+          <h2 className="ii-sectionTitle">Fully invested sleeve — no cash switch here</h2>
+        </div>
+        <div className="ii-sectionNote">
+          Cash allocation is the master portfolio&apos;s job once all sectors exist. This sleeve
+          tracks forward paper performance from inception ({perf?.inception_date} = 100).
+        </div>
+      </div>
+      <div className="ii-kpiStrip">
+        <div className="ii-kpi">
+          <span>indexed value</span>
+          <strong>{number(perf?.indexed_value_100 ?? 100, 2)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>return since inception</span>
+          <strong>{signedPercent(perf?.total_return ?? null)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>invested</span>
+          <strong>{percent(payload.fully_invested, 0)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>holdings</span>
+          <strong>{payload.holdings.length}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>prices as of</span>
+          <strong>{perf?.latest_price_date ?? "—"}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>top holding</span>
+          <strong>{payload.holdings[0] ? `${payload.holdings[0].ticker} ${percent(payload.holdings[0].weight, 1)}` : "—"}</strong>
+        </div>
+      </div>
+      <div className="ii-card ii-tableWrap">
+        <table className="ii-table">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Company</th>
+              <th className="ii-num">Weight</th>
+              <th className="ii-num">Catch</th>
+              <th className="ii-num">Value ÷ price</th>
+              <th className="ii-num">Inception price</th>
+              <th className="ii-num">Growth since inception</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payload.holdings.map((h) => (
+              <tr key={h.ticker}>
+                <td className="ii-ticker">
+                  <a
+                    className="ii-link"
+                    href={`https://finance.yahoo.com/quote/${h.ticker}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {h.ticker} ↗
+                  </a>
+                </td>
+                <td className="ii-companyName">
+                  <Link className="ii-linkMuted" href={`/company/${h.ticker}`}>
+                    {h.name}
+                  </Link>
+                </td>
+                <td className="ii-num">{percent(h.weight, 2)}</td>
+                <td className="ii-num">{number(h.catch_score, 1)}</td>
+                <td className="ii-num">{number(h.value_ratio, 2)}x</td>
+                <td className="ii-num">{price(h.price_at_inception)}</td>
+                <td className="ii-num">
+                  {growthByTicker.has(h.ticker) ? `${number(growthByTicker.get(h.ticker), 3)}x` : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function SnapshotSection({ snap }: { snap: PortfolioSnapshot }) {
   const payload = snap.payload;
   const holdings = payload.holdings ?? [];
@@ -120,7 +212,7 @@ function SnapshotSection({ snap }: { snap: PortfolioSnapshot }) {
     <section className="ii-section">
       <div className="ii-sectionHead">
         <div>
-          <div className="ii-sectionEyebrow">01 · model portfolio</div>
+          <div className="ii-sectionEyebrow">02 · regime-applied snapshot (master step)</div>
           <h2 className="ii-sectionTitle">Holdings as of {snap.as_of}</h2>
         </div>
         <div className="ii-sectionNote">
@@ -400,12 +492,14 @@ function CatalystsSection({ programs }: { programs: PipelineProgram[] }) {
 export default async function PortfolioPage() {
   let snap: PortfolioSnapshot | null = null;
   let ranking: RankingSnapshot | null = null;
+  let sub: SectorPortfolio | null = null;
   let programs: PipelineProgram[] = [];
   let error: string | null = null;
   try {
-    [snap, ranking, programs] = await Promise.all([
+    [snap, ranking, sub, programs] = await Promise.all([
       loadPortfolio().catch(() => null),
       loadRanking().catch(() => null),
+      loadSectorPortfolio().catch(() => null),
       loadPipeline().catch(() => [] as PipelineProgram[]),
     ]);
     if (!snap) error = "no snapshot yet";
@@ -444,6 +538,7 @@ export default async function PortfolioPage() {
         </section>
 
         {ranking && <RankingSection ranking={ranking} />}
+        {sub && <SubPortfolioSection sub={sub} />}
         {snap ? (
           <SnapshotSection snap={snap} />
         ) : (

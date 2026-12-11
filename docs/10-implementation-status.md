@@ -529,6 +529,26 @@ uv run ii graph discover
   valued (rNPV SOTP + promise for clinical), pre-regime catch ranking snapshot live,
   regime-applied portfolio snapshot 100% cash by rule (crashing market + entry gates).
 
+
+## Phase 4J — pre-regime sector sub-portfolio (2026-12-11)
+
+```bash
+uv run ii ranking subportfolio
+curl localhost:8000/api/sector-portfolio?sector=health_care
+```
+
+- User direction: sector sleeves are **fully invested with no market/sector risk overlay**;
+  cash/regime allocation happens only at the final multi-sector master step.
+- `src/ii/sector_portfolio.py` + `config/sector_portfolio.yaml` + migration 014: top-12
+  graph-qualified names by catch score, weights pro-rata to catch under 15% single / 35%
+  archetype caps, target 100% invested (residual is cap leftover, not a regime call).
+- Performance is forward paper tracking from inception (adj_close ratios from
+  `prices_daily`), explicitly not a backtest. Inception 2026-12-11: DHR 11.9%, TMO 10.5%,
+  DGX 9.9%, WST 8.5%, UTHR 8.2%, GILD 8.1%, VRTX 8.0%, GEHC 7.8%, ICLR 7.2%, LIN 6.9%,
+  APD 6.5%, LLY 6.4% (indexed 100 at inception).
+- `/portfolio` leads with ranking (00), then the sub-portfolio (01), then the regime-applied
+  master snapshot for healthcare alone (02, still 100% cash by rule — shown for contrast).
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

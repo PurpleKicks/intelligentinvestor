@@ -1241,6 +1241,34 @@ def cmd_graph_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_ranking_subportfolio(args: argparse.Namespace) -> int:
+    from .sector_portfolio import (
+        build_subportfolio,
+        load_registry,
+        performance,
+        persist_subportfolio,
+    )
+
+    cfg = load_registry()
+    conn = db.connect()
+    try:
+        payload = build_subportfolio(conn, cfg, sector_key=args.sector or "health_care")
+        snapshot_id = persist_subportfolio(conn, payload)
+        from .sector_portfolio import latest_subportfolio
+
+        snap = latest_subportfolio(conn, args.sector or "health_care")
+        perf = performance(conn, snap) if snap else {}
+    finally:
+        conn.close()
+    print(f"\nsector sub-portfolio #{snapshot_id} {payload['sector_key']} as of {payload['as_of']} (fully invested {payload['fully_invested']:.0%})")
+    for h in payload["holdings"]:
+        print(f"  {h['ticker']}: weight={float(h['weight']):.2%} catch={h['catch_score']} ratio={h['value_ratio']:.2f}x")
+    if perf:
+        print(f"  indexed value: {perf.get('indexed_value_100')} (return {perf.get('total_return')}) since {perf.get('inception_date')}")
+    return 0
+
+
 def cmd_extract_run(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -1645,6 +1673,10 @@ def build_parser() -> argparse.ArgumentParser:
     r_report = ranking_sub.add_parser("report", help="show latest ranking")
     r_report.add_argument("--sector", default="health_care", help="sector key")
     r_report.set_defaults(func=cmd_ranking_report)
+
+    r_sub = ranking_sub.add_parser("subportfolio", help="build the pre-regime fully-invested sector sleeve")
+    r_sub.add_argument("--sector", default="health_care", help="sector key")
+    r_sub.set_defaults(func=cmd_ranking_subportfolio)
 
     extract_parser = sub.add_parser("extract", help="recursive supply-chain extraction")
     extract_sub = extract_parser.add_subparsers(dest="extract_command", required=True)
