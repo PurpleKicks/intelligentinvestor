@@ -1269,6 +1269,41 @@ def cmd_ranking_subportfolio(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_ranking_monitor(args: argparse.Namespace) -> int:
+    """Print healthcare sleeve performance; optionally refresh prices first."""
+    from datetime import date as _date
+
+    from .ingest import prices as prices_ingest
+    from .run import record_run
+    from .sector_portfolio import latest_subportfolio, performance
+
+    conn = db.connect()
+    try:
+        snap = latest_subportfolio(conn, args.sector or "health_care")
+        if not snap:
+            print("\nno sector sub-portfolio yet; run 'ii ranking subportfolio'")
+            return 0
+        payload = snap["payload"]
+        if getattr(args, "refresh", False):
+            inception = _date.fromisoformat(str(snap["as_of"])[:10])
+            symbols = [h["ticker"] for h in payload.get("holdings") or []] + ["SPY"]
+            print(f"refreshing prices for {len(symbols)} symbols from {inception}...")
+            with record_run(conn, source="yfinance", dataset="prices_sleeve_monitor", params={"symbols": symbols}) as handle:
+                prices_ingest.ingest_symbols(conn, symbols, start=inception, handle=handle)
+        perf = performance(conn, snap)
+    finally:
+        conn.close()
+    print(f"\nhealthcare sleeve monitor · inception {perf['inception_date']} · prices to {perf['latest_price_date']}")
+    print(f"  indexed (inception=100): {perf['indexed_value_100']}")
+    print(f"  total return: {perf['total_return']:+.2%}  ·  annualized: {perf['annualized_return']}")
+    print(f"  days held: {perf['days_held']}  ·  best: {perf['best_holding']}  ·  worst: {perf['worst_holding']}")
+    print(f"  {perf['note']}")
+    for row in perf["holdings"]:
+        print(f"    {row['ticker']}: weight={row['weight']:.2%} growth={row['growth_multiple']:.3f}x contribution={row['contribution']:.4f}")
+    return 0
+
+
 def cmd_extract_run(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -1677,6 +1712,11 @@ def build_parser() -> argparse.ArgumentParser:
     r_sub = ranking_sub.add_parser("subportfolio", help="build the pre-regime fully-invested sector sleeve")
     r_sub.add_argument("--sector", default="health_care", help="sector key")
     r_sub.set_defaults(func=cmd_ranking_subportfolio)
+
+    r_mon = ranking_sub.add_parser("monitor", help="print sleeve performance (optionally refresh prices)")
+    r_mon.add_argument("--sector", default="health_care", help="sector key")
+    r_mon.add_argument("--refresh", action="store_true", help="re-download prices for sleeve holdings first")
+    r_mon.set_defaults(func=cmd_ranking_monitor)
 
     extract_parser = sub.add_parser("extract", help="recursive supply-chain extraction")
     extract_sub = extract_parser.add_subparsers(dest="extract_command", required=True)

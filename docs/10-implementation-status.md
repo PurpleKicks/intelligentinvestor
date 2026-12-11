@@ -546,8 +546,13 @@ curl localhost:8000/api/sector-portfolio?sector=health_care
   `prices_daily`), explicitly not a backtest. Inception 2026-12-11: DHR 11.9%, TMO 10.5%,
   DGX 9.9%, WST 8.5%, UTHR 8.2%, GILD 8.1%, VRTX 8.0%, GEHC 7.8%, ICLR 7.2%, LIN 6.9%,
   APD 6.5%, LLY 6.4% (indexed 100 at inception).
-- `/portfolio` leads with ranking (00), then the sub-portfolio (01), then the regime-applied
-  master snapshot for healthcare alone (02, still 100% cash by rule — shown for contrast).
+- `/portfolio` leads with ranking (00), then the sub-portfolio (01) with indexed
+  performance chart vs SPY, then the regime-applied master snapshot for healthcare alone
+  (02, still 100% cash by rule — shown for contrast).
+- Monitoring: `uv run ii ranking monitor [--refresh]` (or `uv run python
+  scripts/monitor_sleeve.py`) prints sleeve rate of return since inception, best/worst
+  holding, and days held; --refresh re-downloads holding prices first. Page performance
+  is computed on request from stored prices, so refresh keeps it honest.
 
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 

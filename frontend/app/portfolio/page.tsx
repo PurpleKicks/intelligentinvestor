@@ -115,6 +115,53 @@ function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
 }
 
 
+
+function SleeveChart({ sub }: { sub: SectorPortfolio }) {
+  const series = sub.performance?.series ?? [];
+  if (series.length === 0) return null;
+  const width = 960;
+  const height = 220;
+  const pad = 12;
+  const values = series.flatMap((pt) => [pt.sleeve_indexed, pt.spy_indexed ?? pt.sleeve_indexed]);
+  const min = Math.min(...values) * 0.995;
+  const max = Math.max(...values) * 1.005;
+  const span = Math.max(max - min, 1e-9);
+  const x = (i: number) =>
+    series.length === 1 ? width / 2 : pad + (i / (series.length - 1)) * (width - pad * 2);
+  const y = (v: number) => height - pad - ((v - min) / span) * (height - pad * 2);
+  const line = (key: "sleeve_indexed" | "spy_indexed") =>
+    series
+      .map((pt, i) => (pt[key] === null ? null : `${x(i).toFixed(1)},${y(pt[key] as number).toFixed(1)}`))
+      .filter(Boolean)
+      .join(" ");
+  const last = series[series.length - 1];
+  return (
+    <div className="ii-card" style={{ padding: 18, marginTop: 16 }}>
+      <div className="ii-cardHead">
+        <h3>Sleeve performance since inception (indexed, inception = 100)</h3>
+        <span className="ii-mono ii-faint">solid = healthcare sleeve · dashed = SPY</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="Sub-portfolio performance chart">
+        {series.length > 1 && (
+          <>
+            <polyline points={line("spy_indexed")} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4" />
+            <polyline points={line("sleeve_indexed")} fill="none" stroke="#15803d" strokeWidth="2.5" />
+          </>
+        )}
+        <circle cx={x(series.length - 1)} cy={y(last.sleeve_indexed)} r="4" fill="#15803d" />
+      </svg>
+      <div className="ii-mono ii-faint" style={{ display: "flex", justifyContent: "space-between" }}>
+        <span>{series[0].date}</span>
+        <span>
+          sleeve {number(last.sleeve_indexed, 2)} · SPY{" "}
+          {last.spy_indexed === null ? "—" : number(last.spy_indexed, 2)}
+        </span>
+        <span>{last.date}</span>
+      </div>
+    </div>
+  );
+}
+
 function SubPortfolioSection({ sub }: { sub: SectorPortfolio }) {
   const payload = sub.payload;
   const perf = sub.performance;
@@ -149,6 +196,14 @@ function SubPortfolioSection({ sub }: { sub: SectorPortfolio }) {
           <strong>{payload.holdings.length}</strong>
         </div>
         <div className="ii-kpi">
+          <span>annualized return</span>
+          <strong>{perf?.annualized_return === null || perf?.annualized_return === undefined ? "—" : signedPercent(perf.annualized_return)}</strong>
+        </div>
+        <div className="ii-kpi">
+          <span>days held</span>
+          <strong>{perf?.days_held ?? 0}</strong>
+        </div>
+        <div className="ii-kpi">
           <span>prices as of</span>
           <strong>{perf?.latest_price_date ?? "—"}</strong>
         </div>
@@ -157,7 +212,8 @@ function SubPortfolioSection({ sub }: { sub: SectorPortfolio }) {
           <strong>{payload.holdings[0] ? `${payload.holdings[0].ticker} ${percent(payload.holdings[0].weight, 1)}` : "—"}</strong>
         </div>
       </div>
-      <div className="ii-card ii-tableWrap">
+      <SleeveChart sub={sub} />
+      <div className="ii-card ii-tableWrap" style={{ marginTop: 16 }}>
         <table className="ii-table">
           <thead>
             <tr>

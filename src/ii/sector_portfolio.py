@@ -82,7 +82,7 @@ def build_subportfolio(conn, cfg: dict[str, Any], *, sector_key: str = "health_c
         "registry_version": str(cfg.get("version")),
         "sector_key": sector_key,
         "fully_invested": invested,
-        "cash_weight": round(1.0 - invested, 8),
+        "cash_weight": max(0.0, round(1.0 - invested, 8)),
         "holdings": holdings,
         "counts": {"candidates": ranking["counts"]["ranked"], "held": len(holdings)},
         "note": (
@@ -174,11 +174,74 @@ def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
         })
     invested = float(payload.get("fully_invested") or 0.0)
     indexed = round(100.0 * total, 2) if holdings else 100.0
+
+    # Daily indexed series (sleeve vs SPY) from inception to latest prices.
+    series: list[dict[str, Any]] = []
+    days_held = 0
+    if holdings and latest_date is not None:
+        days_held = max((latest_date - inception).days, 0)
+        tickers = [h["ticker"] for h in holdings]
+        weights = {h["ticker"]: float(h["weight"]) for h in holdings}
+        starts = {h["ticker"]: h["adj_close_at_inception"] for h in rows}
+        from datetime import timedelta
+
+        fetch_from = inception - timedelta(days=10)
+        price_rows = db.fetch_all(
+            conn,
+            """
+            select symbol, date, adj_close from prices_daily
+             where symbol = any(%s) and date >= %s and adj_close is not null
+             order by symbol, date
+            """,
+            ([*tickers, "SPY"], fetch_from),
+        )
+        by_symbol: dict[str, list[tuple[Any, float]]] = {}
+        for r in price_rows:
+            by_symbol.setdefault(r["symbol"], []).append((r["date"], float(r["adj_close"])))
+        spy_base = _adj_close_on(conn, "SPY", inception)
+        # Base date = last trading day on/before inception (series = 100 there).
+        base_candidates = [d for pts in by_symbol.values() for d, _v in pts if d <= inception]
+        base_date = max(base_candidates) if base_candidates else inception
+        calendar = sorted({d for pts in by_symbol.values() for d, _v in pts if d >= base_date})
+        pointers: dict[str, int] = {t: 0 for t in [*tickers, "SPY"]}
+        last_val: dict[str, float] = {}
+        for day in calendar:
+            for sym in [*tickers, "SPY"]:
+                pts = by_symbol.get(sym) or []
+                idx = pointers[sym]
+                while idx < len(pts) and pts[idx][0] <= day:
+                    last_val[sym] = pts[idx][1]
+                    idx += 1
+                pointers[sym] = idx
+            if all(t in last_val for t in tickers) and starts and all(starts.get(t) for t in tickers):
+                sleeve = 100.0 * sum(weights[t] * last_val[t] / starts[t] for t in tickers)
+                spy_idx = None
+                if spy_base and "SPY" in last_val:
+                    spy_idx = round(100.0 * last_val["SPY"] / spy_base, 4)
+                series.append({
+                    "date": str(day),
+                    "sleeve_indexed": round(sleeve, 4),
+                    "spy_indexed": spy_idx,
+                })
+        if series:
+            indexed = series[-1]["sleeve_indexed"]
+            total = indexed / 100.0
+
+    annualized = None
+    if days_held >= 7 and indexed > 0:
+        annualized = round((indexed / 100.0) ** (365.25 / days_held) - 1.0, 6)
+    best = max(rows, key=lambda r: r["growth_multiple"]) if rows else None
+    worst = min(rows, key=lambda r: r["growth_multiple"]) if rows else None
     return {
         "inception_date": str(inception),
         "latest_price_date": str(latest_date) if latest_date else None,
         "indexed_value_100": indexed,
         "total_return": round(total - 1.0, 6) if holdings else 0.0,
+        "annualized_return": annualized,
+        "days_held": days_held,
+        "best_holding": best["ticker"] if best else None,
+        "worst_holding": worst["ticker"] if worst else None,
+        "series": series,
         "holdings": rows,
         "note": (
             f"Fully-invested sleeve weight {invested:.0%}; indexed value {indexed} "

@@ -863,6 +863,11 @@ export type SectorPortfolio = {
     latest_price_date: string | null;
     indexed_value_100: number;
     total_return: number;
+    annualized_return: number | null;
+    days_held: number;
+    best_holding: string | null;
+    worst_holding: string | null;
+    series: { date: string; sleeve_indexed: number; spy_indexed: number | null }[];
     holdings: {
       ticker: string;
       weight: number;
