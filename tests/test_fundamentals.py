@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from ii.fundamentals import SENTINEL, _growth, _ttm, classify_period
 
 
@@ -82,3 +84,38 @@ def test_ttm_rolls_annual_forward_with_ytd_figures() -> None:
     value, latest = _ttm(rows)
     assert value == 100 + 80 - 70
     assert latest is not None and latest["period_type"] == "ytd"
+
+
+@pytest.mark.db
+def test_prune_unreferenced_facts_keeps_referenced_rows() -> None:
+    from ii import db
+    from ii.fundamentals import prune_unreferenced_facts
+
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        conn.execute("delete from fact where cik = '9999999999'")
+        conn.execute(
+            """
+            insert into fact
+              (cik, taxonomy, tag, unit, value, period_start, period_end, filed_at,
+               form, accession_no, source_fact_hash)
+            values ('9999999999', 'us-gaap', 'NonCuratedRetentionProbeTag', 'USD', 1.0,
+                    date '2026-01-01', date '2026-03-31', date '2026-05-01',
+                    '10-Q', 'probe-acc', 'probe-hash-retention')
+            """
+        )
+        conn.commit()
+        before = db.fetch_one(conn, "select count(*) as n from company_fundamental")["n"]
+        deleted = prune_unreferenced_facts(conn)
+        assert deleted >= 1
+        orphan = db.fetch_one(conn, "select count(*) as n from fact where cik = '9999999999'")
+        assert orphan["n"] == 0
+        after = db.fetch_one(conn, "select count(*) as n from company_fundamental")["n"]
+        assert after == before
+        # Idempotent: a second prune on a clean table deletes nothing.
+        assert prune_unreferenced_facts(conn) == 0
+    finally:
+        conn.close()

@@ -642,12 +642,14 @@ def cmd_fundamentals_build(args: argparse.Namespace) -> int:
             graph_landscape.build_positions(conn, as_of=as_of)
             exposure_stats = graph_landscape.build_exposure(conn)
             value_stats = valuation.build(conn, as_of=as_of)
+            pruned = 0 if getattr(args, "no_prune", False) else fundamentals.prune_unreferenced_facts(conn)
             handle.add_rows(normalized["rows"] + value_stats["companies"])
             handle.note(
                 normalized=normalized,
                 peers=peer_stats,
                 exposure=exposure_stats,
                 valuation=value_stats,
+                pruned_facts=pruned,
             )
     finally:
         conn.close()
@@ -656,6 +658,7 @@ def cmd_fundamentals_build(args: argparse.Namespace) -> int:
         f"peers: {peer_stats['companies']} sets, {peer_stats['members']} members\n"
         f"valuation: {value_stats['with_fair_value']}/{value_stats['companies']} with a fair value"
     )
+    print(f"pruned unreferenced facts: {pruned}")
     return 0
 
 
@@ -1537,6 +1540,28 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         try:
             migration = db.fetch_one(conn, "select count(*) as n from schema_migration")
             print(f"database: connected, {migration['n']} migrations applied")
+            # Storage guardrails (docs/22): warn, never fail doctor on size alone.
+            size_row = db.fetch_one(
+                conn,
+                """
+                select pg_database_size(current_database()) as bytes,
+                       (select count(*) from fact f
+                         where not exists (select 1 from company_fundamental cf
+                                            where cf.fact_id = f.fact_id)) as orphan_facts
+                """,
+            )
+            db_mb = (size_row["bytes"] or 0) / 1e6
+            print(f"database size: {db_mb:,.0f} MB")
+            if db_mb > 10_000:
+                print("  WARN: database > 10 GB — run retention (fundamentals build prunes facts)")
+            orphans = int(size_row["orphan_facts"] or 0)
+            print(f"unreferenced facts: {orphans:,}")
+            if orphans > 100_000:
+                print("  WARN: >100k unreferenced facts — next fundamentals build will prune them")
+            raw_dir = settings.data_dir / "raw"
+            if raw_dir.exists():
+                raw_bytes = sum(f.stat().st_size for f in raw_dir.rglob("*") if f.is_file())
+                print(f"raw zone: {raw_bytes / 1e6:,.0f} MB (immutable evidence layer)")
         finally:
             conn.close()
     except Exception as exc:
@@ -1643,6 +1668,7 @@ def build_parser() -> argparse.ArgumentParser:
         "build", help="normalize + peers + valuation preview"
     )
     build.add_argument("--as-of", help="point-in-time date, YYYY-MM-DD")
+    build.add_argument("--no-prune", action="store_true", help="skip unreferenced-fact retention prune")
     build.set_defaults(func=cmd_fundamentals_build)
     fundamentals_report = fundamentals_sub.add_parser(
         "report", help="coverage by archetype and data type"

@@ -622,3 +622,21 @@ def coverage(conn, *, as_of: date | None = None) -> dict[str, Any]:
         "by_archetype": sorted(by_archetype.values(), key=lambda item: item["companies"], reverse=True),
         "companies": [{**row, **snapshots_by_ticker.get(row["ticker"], {})} for row in rows],
     }
+
+
+def prune_unreferenced_facts(conn) -> int:
+    """Delete fact rows no normalized fundamental references (retention policy, docs/22).
+
+    The fact table is a working set for normalization, not an archive: raw SEC
+    payloads live immutably in the raw zone, so pruned facts can always be
+    re-derived by re-ingest. Runs at the end of every fundamentals build.
+    """
+    cur = conn.execute(
+        """
+        delete from fact f
+         where not exists (select 1 from company_fundamental cf where cf.fact_id = f.fact_id)
+        """
+    )
+    deleted = cur.rowcount or 0
+    conn.commit()
+    return int(deleted)

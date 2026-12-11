@@ -205,7 +205,7 @@ def ingest_tickers(conn, tickers: list[str], *, client: HttpClient | None = None
                             parsed["start_date"], parsed["primary_completion_date"],
                             parsed["completion_date"], parsed["enrollment"],
                             parsed["lead_sponsor_class"], parsed["source_update_date"],
-                            Jsonb(study),
+                            Jsonb({}),  # full payload lives in raw zone (docs/22)
                         ),
                     )
                 stats["studies_seen"] += len(studies)

@@ -49,6 +49,7 @@ number must be reproducible from a cited public source. No paid market data.
 12. `12-information-technology.md` … `21-communication-services.md` — per-sector research:
     breakthrough identification logic, BOM graph sketches, and fair-value recipes by company
     type, each grounded in practitioner/academic evidence with alternatives considered.
+13. `22-data-governance.md` — binding collection/storage/processing standards and retention.
 
 ## Non-negotiable principles
 
