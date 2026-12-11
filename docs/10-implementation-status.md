@@ -584,6 +584,11 @@ uv run ii portfolio master
 - Convergence spot-check: materials oversubscription APD constrained at top; every banded
   name graph-qualified (Phase 4G invariant holds in new sectors).
 - 147 tests pass; ruff clean; Next build clean.
+- **Data retention cleanup (2026-12-11)**: deleted 5.72M XBRL facts not referenced by
+  `company_fundamental` (non-curated tags) and cleared duplicated CT.gov JSON from
+  `pipeline_program.raw` (payloads remain in raw zone); VACUUM FULL fact+pipeline.
+  DB 6,259MB -> 1,412MB (fact 5,127MB -> 511MB); remaining facts exactly equal normalized
+  rows (1,061,323). New curated metrics require SEC re-ingest (as originally).
 - **P1 customer-experience pass (2026-12-11)**: sector pages reordered answer-first
   (gated screen -> oversubscription -> supply chain; regime/transitions collapsed into a
   "Market weather" <details>); glossary tooltips for coined terms (chokepoint, graph gate,
