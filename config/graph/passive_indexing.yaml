@@ -32,6 +32,46 @@ nodes:
     type: component
     label: "Market data feeds (pricing)"
     properties: {concentration: 0.7}
+  - id: component:basket_of_securities
+    type: component
+    label: "Creation basket (underlying securities list)"
+    properties: {}
+  - id: component:underlying_shares
+    type: component
+    label: "Underlying listed shares (basket constituents)"
+    properties: {}
+  - id: service:exchange_trading
+    type: service
+    label: "Exchange trading (secondary market liquidity)"
+    properties: {concentration: 0.7}
+  - id: component:order_book_engines
+    type: component
+    label: "Exchange matching engines (order books)"
+    properties: {concentration: 0.7}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:index_calculation_engine
+    type: component
+    label: "Index calculation engine (rebalance logic)"
+    properties: {concentration: 0.8}
+  - id: component:corporate_actions_processing
+    type: component
+    label: "Corporate actions processing (splits/dividends)"
+    properties: {}
+  - id: component:collateral_management
+    type: component
+    label: "Securities-lending collateral management"
+    properties: {}
+  - id: service:cash_collateral_reinvestment
+    type: service
+    label: "Cash collateral reinvestment (money funds)"
+    properties: {}
+  - id: material:us_treasury_bills
+    type: material
+    label: "US Treasury bills (collateral reinvestment)"
+    properties: {}
 edges:
   - src: platform:passive_indexing
     dst: product:index_fund
@@ -69,3 +109,81 @@ edges:
     criticality: 0.6
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Custodians lend fund securities against collateral as an ancillary revenue program.", locator: "SEC, securities lending guidance"}
+  - src: component:etf_creation_units
+    dst: component:basket_of_securities
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ici.org/", quote: "Creation baskets are specific lists of names and quantities of securities exchanged for ETF shares.", locator: "ICI, ETF creation baskets"}
+  - src: component:basket_of_securities
+    dst: component:underlying_shares
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ssga.com/", quote: "Authorized participants deliver a basket of underlying securities to the ETF issuer in creation.", locator: "SSGA, ETF creation process"}
+  - src: component:underlying_shares
+    dst: service:exchange_trading
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Basket constituents trade on exchanges where APs source and hedge inventory.", locator: "SEC, ETF market structure"}
+  - src: service:exchange_trading
+    dst: component:order_book_engines
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Exchange matching engines maintain central order books for listed securities.", locator: "SEC, exchange systems"}
+  - src: component:order_book_engines
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Matching engines run on specialized semiconductor hardware in datacenters.", locator: "SEC, exchange technology"}
+  - src: service:index_licensing
+    dst: component:index_calculation_engine
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Index providers calculate benchmarks with rules-based engines over constituent prices.", locator: "S&P DJI, index calculation"}
+  - src: component:index_calculation_engine
+    dst: component:market_data_feeds
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Index values are computed from consolidated market data feeds.", locator: "S&P DJI, data feeds"}
+  - src: component:market_data_feeds
+    dst: service:exchange_trading
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Consolidated tapes disseminate exchange trade and quote data to vendors.", locator: "SEC, market data"}
+  - src: service:index_licensing
+    dst: component:corporate_actions_processing
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Index maintenance processes splits, dividends and mergers as corporate actions.", locator: "S&P DJI, index maintenance"}
+  - src: service:securities_lending
+    dst: component:collateral_management
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Securities lending requires collateral management against borrower default risk.", locator: "SEC, securities lending"}
+  - src: component:collateral_management
+    dst: service:cash_collateral_reinvestment
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Cash collateral is reinvested in money market instruments by lending agents.", locator: "SEC, collateral reinvestment"}
+  - src: service:cash_collateral_reinvestment
+    dst: material:us_treasury_bills
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Reinvested cash collateral is held in treasury bills and government money funds.", locator: "SEC, collateral reinvestment vehicles"}
+  - src: component:corporate_actions_processing
+    dst: service:exchange_trading
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.spglobal.com/spdji/", quote: "Corporate actions are processed from exchange announcements and effective dates.", locator: "S&P DJI, corporate actions methodology"}

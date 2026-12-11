@@ -55,17 +55,18 @@ def incomplete_leaves(conn) -> list[dict[str, Any]]:
         if not nodes:
             continue
         node_ids = {n["node_id"] for n in nodes}
+        # Children are read from all open published decomposition edges, not
+        # only BFS-tree edges: a node whose child was first discovered via a
+        # shorter path is not a leaf (the tree-only reading false-flags it).
         edges = db.fetch_all(
             conn,
             """
             select e.src_node_id, e.dst_node_id
-              from graph_chain c
-              join graph_chain_edge ce on ce.chain_id = c.chain_id
-              join graph_edges e on e.edge_id = ce.edge_id
-             where c.anchor_node = %s and c.chain_version = %s
+              from graph_edges e
+             where e.valid_to is null and e.status = 'published'
                and e.relation = any(%s)
             """,
-            (anchor, version, list(DECOMP_RELATIONS)),
+            (list(DECOMP_RELATIONS),),
         )
         has_child = {e["src_node_id"] for e in edges if e["dst_node_id"] in node_ids}
         leaves = [

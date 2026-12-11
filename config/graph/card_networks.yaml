@@ -36,6 +36,54 @@ nodes:
     type: service
     label: "Issuer processing and card management"
     properties: {}
+  - id: component:payment_hsm
+    type: component
+    label: "Payment HSMs (hardware security modules)"
+    properties: {concentration: 0.7, qualification_months: 18}
+  - id: component:iso8583_switch
+    type: component
+    label: "ISO 8583 authorization switch"
+    properties: {concentration: 0.6}
+  - id: component:transaction_data_streams
+    type: component
+    label: "Transaction data streams (velocity/device signals)"
+    properties: {}
+  - id: service:credit_bureau_reporting
+    type: service
+    label: "Credit bureau reporting (account history)"
+    properties: {concentration: 0.8}
+  - id: component:core_ledger_platforms
+    type: component
+    label: "Core card ledger platforms"
+    properties: {concentration: 0.6}
+  - id: service:network_tokenization
+    type: service
+    label: "Network tokenization vaults"
+    properties: {concentration: 0.7}
+  - id: component:payment_terminals
+    type: component
+    label: "POS payment terminals (contactless readers)"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:database_platforms
+    type: component
+    label: "Relational database platforms (ledger storage)"
+    properties: {concentration: 0.6}
+  - id: component:compute_nodes
+    type: component
+    label: "Server compute nodes (CPU/memory/storage)"
+    properties: {capacity_tightness: 0.5}
+  - id: component:tradeline_data_feeds
+    type: component
+    label: "Tradeline data feeds (account histories)"
+    properties: {}
+  - id: material:identity_documents
+    type: material
+    label: "Identity documents (government ID records)"
+    properties: {}
 edges:
   - src: platform:card_networks
     dst: product:payment_card_system
@@ -79,3 +127,99 @@ edges:
     criticality: 0.8
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.emvco.com/", quote: "Secure elements are fabricated on silicon semiconductor wafers.", locator: "EMVCo, secure element hardware"}
+  - src: service:authorization_processing
+    dst: component:payment_hsm
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://cpl.thalesgroup.com/", quote: "Payment HSMs generate, store and apply cryptographic keys for PIN verification and cryptogram checks during authorization.", locator: "Thales, payment HSMs"}
+  - src: service:authorization_processing
+    dst: component:iso8583_switch
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.futurex.com/", quote: "The payment switch routes ISO 8583 authorization messages between merchants, acquirers, networks and issuers, calling the HSM for cryptographic operations.", locator: "Futurex, payment HSMs"}
+  - src: component:payment_hsm
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://cpl.thalesgroup.com/", quote: "HSM appliances are certified hardware built on semiconductor secure elements.", locator: "Thales, payment HSM hardware"}
+  - src: component:fraud_risk_models
+    dst: component:transaction_data_streams
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Real-time fraud scoring evaluates authorization transaction data, device and velocity signals.", locator: "Visa, fraud prevention"}
+  - src: component:fraud_risk_models
+    dst: service:credit_bureau_reporting
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.experian.com/", quote: "Credit bureaus supply account history used in application and account-management risk models.", locator: "Experian, credit reporting"}
+  - src: service:issuer_processing
+    dst: component:core_ledger_platforms
+    relation: uses_input
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.fisglobal.com/", quote: "Issuer processors run core card ledger platforms for authorization, clearing and billing.", locator: "FIS, card processing"}
+  - src: service:issuer_processing
+    dst: service:network_tokenization
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Visa Token Service replaces card numbers with tokens for digital payments.", locator: "Visa, tokenization"}
+  - src: service:merchant_acquiring
+    dst: component:payment_terminals
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.verifone.com/", quote: "POS terminals read EMV chips and contactless cards at merchant checkouts.", locator: "Verifone, payment terminals"}
+  - src: component:payment_terminals
+    dst: component:emv_secure_elements
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.emvco.com/", quote: "Terminals validate EMV chip cryptograms via secure elements in cards and readers.", locator: "EMVCo, terminal specifications"}
+  - src: component:core_ledger_platforms
+    dst: component:database_platforms
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fisglobal.com/", quote: "Core card platforms persist account ledgers in relational database systems.", locator: "FIS, card ledger platforms"}
+  - src: component:database_platforms
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Database servers run on silicon-based CPU wafers.", locator: "ASML, processors"}
+  - src: component:iso8583_switch
+    dst: component:compute_nodes
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.futurex.com/", quote: "Payment switches run on datacenter compute infrastructure.", locator: "Futurex, payment switches"}
+  - src: service:network_tokenization
+    dst: component:database_platforms
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Token vaults store PAN mappings in secured database platforms.", locator: "Visa, tokenization"}
+  - src: component:transaction_data_streams
+    dst: component:core_ledger_platforms
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://usa.visa.com/", quote: "Fraud signals derive from issuer ledger transaction histories.", locator: "Visa, fraud data"}
+  - src: service:credit_bureau_reporting
+    dst: component:tradeline_data_feeds
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.experian.com/", quote: "Bureaus aggregate tradeline account histories furnished by lenders.", locator: "Experian, credit reporting"}
+  - src: component:tradeline_data_feeds
+    dst: material:identity_documents
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.experian.com/", quote: "Credit files are keyed to consumer identity documents and records.", locator: "Experian, credit files"}
