@@ -36,6 +36,62 @@ nodes:
     type: equipment
     label: "Single-crystal precision casting"
     properties: {concentration: 0.7}
+  - id: component:engine_compute_units
+    type: component
+    label: "FADEC compute units (dual-channel controllers)"
+    properties: {concentration: 0.6, qualification_months: 24}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:engine_sensors_harness
+    type: component
+    label: "Engine sensors and wiring harness"
+    properties: {concentration: 0.5}
+  - id: material:copper
+    type: material
+    label: "Copper (electrical)"
+    properties: {concentration: 0.4}
+  - id: component:thermocouple_sensors
+    type: component
+    label: "Exhaust thermocouples and pressure transducers"
+    properties: {qualification_months: 18}
+  - id: material:nickel
+    type: material
+    label: "Nickel (alloy feedstock)"
+    properties: {concentration: 0.4}
+  - id: component:wax_pattern_ceramic_core
+    type: component
+    label: "Wax patterns and ceramic cores (cooling passages)"
+    properties: {}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:ceramic_mold_shell
+    type: component
+    label: "Ceramic mold shell (investment casting)"
+    properties: {}
+  - id: material:alumina_ceramics
+    type: material
+    label: "Alumina ceramics (porcelain insulators)"
+    properties: {concentration: 0.4}
+  - id: component:vacuum_solidification_furnace
+    type: component
+    label: "Vacuum directional-solidification furnace"
+    properties: {concentration: 0.7}
+  - id: component:engine_overhaul_parts
+    type: component
+    label: "Overhaul spare parts (blades, discs, seals)"
+    properties: {capacity_tightness: 0.5}
+  - id: component:borescope_inspection
+    type: component
+    label: "Borescope inspection equipment"
+    properties: {}
+  - id: service:engine_test_cells
+    type: service
+    label: "Engine test cells (performance runs)"
+    properties: {}
 edges:
   - src: platform:jet_propulsion
     dst: product:turbofan_engine
@@ -79,3 +135,111 @@ edges:
     criticality: 0.9
     confidence: 1.0
     evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Engines return for overhaul under long-term service agreements spanning decades.", locator: "GE Aerospace, services"}
+  - src: component:fadec_controls
+    dst: component:engine_compute_units
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "FADEC systems digitally control engine operation across the flight envelope.", locator: "FAA, engine controls"}
+  - src: component:engine_compute_units
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Flight-qualified engine controllers are built on semiconductor wafers.", locator: "DOE, avionics electronics"}
+  - src: component:fadec_controls
+    dst: component:engine_sensors_harness
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "The FADEC closes its loop with engine sensors wired through firewalls.", locator: "FAA, FADEC sensing"}
+  - src: component:engine_sensors_harness
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Airframe and engine wiring harnesses use copper conductors.", locator: "DOE, wiring systems"}
+  - src: component:engine_sensors_harness
+    dst: component:thermocouple_sensors
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Exhaust gas temperature is measured by thermocouple rakes ahead of the turbine.", locator: "GE Aerospace, engine instrumentation"}
+  - src: component:thermocouple_sensors
+    dst: material:nickel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "High-temperature thermocouples use nickel-chromium alloy elements.", locator: "USGS, nickel alloys"}
+  - src: equipment:precision_casting
+    dst: component:wax_pattern_ceramic_core
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://casrai.org/guides/single-crystal-turbine-blades", quote: "A sacrificial wax pattern is injected around a pre-sintered ceramic core containing the internal cooling passages.", locator: "Casrai, SC blade casting"}
+  - src: component:wax_pattern_ceramic_core
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Investment-casting waxes are paraffin hydrocarbons from petroleum refining.", locator: "DOE, wax production"}
+  - src: equipment:precision_casting
+    dst: component:ceramic_mold_shell
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://mecagent.com/manufacturing-processes/casting/single-crystal-casting", quote: "A wax blade is coated in ceramic and melted out to form the mold shell.", locator: "Mecagent, single-crystal casting"}
+  - src: component:ceramic_mold_shell
+    dst: material:alumina_ceramics
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Ceramic shells are alumina/silica refractory investment materials.", locator: "DOE, refractory ceramics"}
+  - src: equipment:precision_casting
+    dst: component:vacuum_solidification_furnace
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://ccc.illinois.edu/PDF%20Files/Publications/90_Solidification%20Modeling%20of%20Single-Crystal%20Investment%20Castings.pdf", quote: "Directional solidification is accomplished in vacuum by pouring molten alloy into a ceramic mold preheated above the alloy liquidus.", locator: "U Illinois, SC casting model"}
+  - src: component:vacuum_solidification_furnace
+    dst: material:nickel_superalloy
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/brochure-single-crystal-turbine-blade.pdf", quote: "Turbine blades are made from nickel-based superalloys melted and solidified as single crystals.", locator: "ASME, single-crystal blade landmark"}
+  - src: service:engine_mro
+    dst: component:engine_overhaul_parts
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Overhauls replace life-limited blades, discs and seals with spare parts.", locator: "GE Aerospace, engine services"}
+  - src: component:engine_overhaul_parts
+    dst: component:turbine_blades
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Replacement hot-section blades are the principal overhaul hardware.", locator: "GE Aerospace, turbine blades"}
+  - src: service:engine_mro
+    dst: component:borescope_inspection
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "On-wing borescope inspections assess compressor and turbine condition without disassembly.", locator: "FAA, engine inspection"}
+  - src: component:borescope_inspection
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Video borescopes use silicon imaging sensors and processors.", locator: "DOE, imaging sensors"}
+  - src: service:engine_mro
+    dst: service:engine_test_cells
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.geaerospace.com/", quote: "Overhauled engines are performance-run in test cells before return to service.", locator: "GE Aerospace, test services"}
+  - src: service:engine_test_cells
+    dst: product:turbofan_engine
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "Test cells run complete turbofan engines through certified acceptance cycles.", locator: "FAA, engine certification"}

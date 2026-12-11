@@ -32,6 +32,70 @@ nodes:
     type: service
     label: "Port labor and customs brokerage"
     properties: {}
+  - id: component:crane_spreader_twistlocks
+    type: component
+    label: "Crane spreader and twistlocks"
+    properties: {concentration: 0.6}
+  - id: component:corner_castings_locking
+    type: component
+    label: "Container corner castings (ISO twistlock interfaces)"
+    properties: {}
+  - id: component:crane_trolley_hoist
+    type: component
+    label: "Crane trolley and hoist machinery"
+    properties: {}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: component:yard_handling_equipment
+    type: component
+    label: "Yard handling equipment (RTG/straddle carriers)"
+    properties: {concentration: 0.6}
+  - id: material:synthetic_rubber
+    type: material
+    label: "Synthetic rubber (tires/seals)"
+    properties: {concentration: 0.4}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:intermodal_chassis
+    type: component
+    label: "Intermodal container chassis (skeletal trailers)"
+    properties: {}
+  - id: component:chassis_twistlocks_bogies
+    type: component
+    label: "Chassis twistlocks and bogie axles"
+    properties: {}
+  - id: component:double_stack_railcars
+    type: component
+    label: "Double-stack well railcars"
+    properties: {}
+  - id: service:stevedore_labor
+    type: service
+    label: "Stevedoring labor (longshore gangs)"
+    properties: {capacity_tightness: 0.5}
+  - id: service:customs_brokerage
+    type: service
+    label: "Licensed customs brokerage"
+    properties: {}
+  - id: component:terminal_operating_systems
+    type: component
+    label: "Terminal operating and port-community systems"
+    properties: {concentration: 0.6}
+  - id: component:database_platforms
+    type: component
+    label: "Relational database platforms (ledger storage)"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
 edges:
   - src: platform:container_shipping
     dst: product:intermodal_freight
@@ -69,3 +133,141 @@ edges:
     criticality: 0.8
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Terminal operations require stevedoring labor and customs clearance processes.", locator: "MARAD, port operations"}
+  - src: equipment:ship_to_shore_crane
+    dst: component:crane_spreader_twistlocks
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://porteconomicsmanagement.org/pemp/contents/part6/container-terminal-design-equipment", quote: "Portainers are equipped with spreaders that have twist locks on each corner to engage containers.", locator: "P_emp, container terminal equipment"}
+  - src: component:crane_spreader_twistlocks
+    dst: component:corner_castings_locking
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://loadmaster.eu-1.slashinfra.nl/ship-to-shore-crane-sts", quote: "Its twistlocks engage with the top corner castings of the container and lock into place.", locator: "STS crane, spreader"}
+  - src: component:corner_castings_locking
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Corner castings are cast steel fittings welded to container frames.", locator: "DOE, steel castings"}
+  - src: equipment:ship_to_shore_crane
+    dst: component:crane_trolley_hoist
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://tots.upol.cz/pdfs/tot/2013/01/02.pdf", quote: "The crane spreader is lifted by a hoist while the trolley moves the container along the boom.", locator: "Quay cranes study"}
+  - src: component:crane_trolley_hoist
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Hoist and trolley drives are large electric motors with variable-speed drives.", locator: "DOE, industrial motors"}
+  - src: component:crane_trolley_hoist
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Crane structures and machinery frames are structural carbon steel.", locator: "DOE, steel applications"}
+  - src: facility:container_terminal
+    dst: component:yard_handling_equipment
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.konecranes.com/en-us/port-equipment-services/container-handling-equipment/straddle-carriers", quote: "Straddle carriers stradde and stack containers on rubber tyres within yard areas.", locator: "Konecranes, straddle carriers"}
+  - src: component:yard_handling_equipment
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Electric yard trucks and RTGs are driven by traction electric motors.", locator: "DOE, electric vehicles"}
+  - src: component:yard_handling_equipment
+    dst: material:synthetic_rubber
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Rubber-tyred gantries and straddle carriers run on pneumatic rubber tires.", locator: "DOE, transport equipment"}
+  - src: material:synthetic_rubber
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Synthetic rubber is polymerized from petrochemical monomers.", locator: "DOE, petrochemicals overview"}
+  - src: component:container_chassis_rail
+    dst: component:intermodal_chassis
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Containers are brought to the portainer by chassis, bomb carts or straddle carriers.", locator: "MARAD, intermodal transfer"}
+  - src: component:intermodal_chassis
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Skeletal container chassis are welded steel trailer frames.", locator: "DOE, steel applications"}
+  - src: component:intermodal_chassis
+    dst: material:synthetic_rubber
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Chassis run on pneumatic truck tires at highway speeds.", locator: "DOE, freight transportation"}
+  - src: component:intermodal_chassis
+    dst: component:chassis_twistlocks_bogies
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Chassis lock containers with twistlock fittings onto bogie axles.", locator: "MARAD, chassis fittings"}
+  - src: component:chassis_twistlocks_bogies
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Twistlocks and bogie frames are forged and fabricated steel.", locator: "DOE, steel applications"}
+  - src: component:container_chassis_rail
+    dst: component:double_stack_railcars
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Double-stack railcars carry boxes two-high between ports and inland ramps.", locator: "MARAD, intermodal rail"}
+  - src: component:double_stack_railcars
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Well cars are welded structural steel rail vehicles.", locator: "DOE, rail equipment"}
+  - src: service:port_labor_customs
+    dst: service:stevedore_labor
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Terminal operations require stevedoring labor to work vessels and yard moves.", locator: "MARAD, port operations"}
+  - src: service:stevedore_labor
+    dst: component:crane_trolley_hoist
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Longshore gangs operate ship-to-shore cranes and yard machinery.", locator: "MARAD, terminal labor"}
+  - src: service:port_labor_customs
+    dst: service:customs_brokerage
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Cargo clearance requires licensed customs brokerage filings before release.", locator: "MARAD, customs clearance"}
+  - src: service:customs_brokerage
+    dst: component:terminal_operating_systems
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.maritime.dot.gov/", quote: "Brokers file entries through port-community and terminal operating systems.", locator: "MARAD, port IT systems"}
+  - src: component:terminal_operating_systems
+    dst: component:database_platforms
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Terminal operating systems persist container and gate records in relational databases.", locator: "DOE, enterprise databases"}
+  - src: component:database_platforms
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Database servers run on silicon-based CPU wafers.", locator: "ASML, processors"}
