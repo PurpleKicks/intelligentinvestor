@@ -36,6 +36,50 @@ nodes:
     type: material
     label: "Carbon steel (structural/automation)"
     properties: {concentration: 0.3}
+  - id: component:asrs_shuttle_systems
+    type: component
+    label: "AS/RS shuttle systems (density storage)"
+    properties: {concentration: 0.6}
+  - id: component:autonomous_mobile_robots
+    type: component
+    label: "Autonomous mobile robots (AMRs)"
+    properties: {concentration: 0.6}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:lithium_ion_cells
+    type: component
+    label: "Lithium-ion cells (LFP/NMC racks)"
+    properties: {concentration: 0.7}
+  - id: material:stretch_wrap_film
+    type: material
+    label: "Stretch wrap film (LDPE pallet wrap)"
+    properties: {concentration: 0.4}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:thermal_shipping_labels
+    type: component
+    label: "Thermal shipping labels"
+    properties: {}
+  - id: material:thermal_paper
+    type: material
+    label: "Thermal paper (label stock)"
+    properties: {concentration: 0.5}
+  - id: material:wood_pulp
+    type: material
+    label: "Wood pulp (paper substrate)"
+    properties: {concentration: 0.4}
+  - id: material:wood_logs
+    type: material
+    label: "Wood logs (pulpwood)"
+    properties: {}
 edges:
   - src: platform:ecommerce_fulfillment
     dst: product:online_retail_delivery
@@ -79,3 +123,81 @@ edges:
     criticality: 0.7
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Conveyors and racking are structural carbon steel fabrications.", locator: "DOE, steel applications"}
+  - src: component:sortation_automation
+    dst: component:asrs_shuttle_systems
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.netsuite.com/", quote: "AS/RS shuttle systems provide high-density automated storage in fulfillment centers.", locator: "NetSuite, warehouse automation types"}
+  - src: component:sortation_automation
+    dst: component:autonomous_mobile_robots
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.netsuite.com/", quote: "Autonomous mobile robots transport goods within automated warehouses.", locator: "NetSuite, warehouse automation types"}
+  - src: component:asrs_shuttle_systems
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Racking and shuttle rails are structural carbon steel fabrications.", locator: "DOE, steel applications"}
+  - src: component:autonomous_mobile_robots
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "AMR drive wheels are powered by electric hub motors.", locator: "DOE, electric motors"}
+  - src: component:autonomous_mobile_robots
+    dst: component:lithium_ion_cells
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Warehouse AMRs run on rechargeable lithium-ion battery packs.", locator: "DOE, battery applications"}
+  - src: facility:fulfillment_center
+    dst: material:stretch_wrap_film
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fibreboxassoc.org/", quote: "Pallets are secured for shipment with polyethylene stretch wrap film.", locator: "Fibre Box Association, shipping supplies"}
+  - src: material:stretch_wrap_film
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Polyethylene films derive from petrochemical ethylene feedstocks.", locator: "DOE, petrochemicals overview"}
+  - src: facility:fulfillment_center
+    dst: component:thermal_shipping_labels
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.aboutamazon.com/", quote: "Parcels carry printed shipping labels applied at pack stations.", locator: "Amazon, pack stations"}
+  - src: component:thermal_shipping_labels
+    dst: material:thermal_paper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.zebra.com/", quote: "Direct thermal labels print on heat-sensitive thermal paper stock.", locator: "Zebra, thermal labels"}
+  - src: material:thermal_paper
+    dst: material:wood_pulp
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Paper products are manufactured from wood pulp fiber.", locator: "USGS, paper commodities"}
+  - src: material:wood_pulp
+    dst: material:wood_logs
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Pulpwood logs are the virgin fiber feedstock for paper manufacturing.", locator: "USGS, pulpwood"}
+  - src: component:delivery_fleet
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Electric delivery vans are driven by traction electric motors.", locator: "DOE, electric vehicles"}
+  - src: component:electric_motor
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Motor housings and shafts are carbon steel fabrications.", locator: "DOE, motor materials"}

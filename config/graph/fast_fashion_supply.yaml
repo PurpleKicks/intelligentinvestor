@@ -36,6 +36,58 @@ nodes:
     type: material
     label: "Petrochemical feedstocks"
     properties: {substitutability: 0.6}
+  - id: component:trend_data_analytics
+    type: component
+    label: "Trend and sales-data analytics (demand sensing)"
+    properties: {}
+  - id: component:database_platforms
+    type: component
+    label: "Relational database platforms (ledger storage)"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (detector/electronics)"
+    properties: {concentration: 0.5}
+  - id: component:yarn_spinning
+    type: component
+    label: "Yarn spinning (ring/open-end)"
+    properties: {}
+  - id: material:cotton_fiber
+    type: material
+    label: "Cotton fiber (lint)"
+    properties: {concentration: 0.3}
+  - id: component:dyeing_finishing
+    type: component
+    label: "Dyeing and finishing (wet processing)"
+    properties: {capacity_tightness: 0.5}
+  - id: component:dye_chemicals
+    type: component
+    label: "Dye and finishing chemicals"
+    properties: {concentration: 0.5}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:garment_trims
+    type: component
+    label: "Garment trims (zippers/buttons/elastic)"
+    properties: {concentration: 0.4}
+  - id: equipment:industrial_sewing_machines
+    type: equipment
+    label: "Industrial sewing machines"
+    properties: {}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: equipment:cargo_aircraft
+    type: equipment
+    label: "Cargo aircraft (freighter fleet)"
+    properties: {capacity_tightness: 0.5}
+  - id: product:turbofan_engine
+    type: product
+    label: "Commercial turbofan engine"
+    properties: {modality: "aero gas turbine", approval_status: "commercial"}
 edges:
   - src: platform:fast_fashion_supply
     dst: product:rapid_apparel
@@ -79,3 +131,87 @@ edges:
     criticality: 0.8
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Time-critical replenishment moves by air freight to stores worldwide.", locator: "Inditex, logistics"}
+  - src: component:fashion_design_cad
+    dst: component:trend_data_analytics
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.oracle.com/retail/fashion/fashion-supply-chain/", quote: "Fashion supply chains start with designs informed by specifications, colors and sales trends.", locator: "Oracle, fashion supply chain"}
+  - src: component:trend_data_analytics
+    dst: component:database_platforms
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.oracle.com/retail/fashion/fashion-supply-chain/", quote: "Demand sensing runs on retail analytics databases fed by point-of-sale data.", locator: "Oracle, fashion analytics"}
+  - src: component:database_platforms
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Database servers run on silicon-based CPU wafers.", locator: "ASML, processors"}
+  - src: material:textile_fabric
+    dst: component:yarn_spinning
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.netsuite.com/portal/resource/articles/erp/fashion-supply-chain.shtml", quote: "Tier 3 suppliers spin yarns upstream of fabric mills in the fashion supply chain.", locator: "NetSuite, fashion supply chain tiers"}
+  - src: component:yarn_spinning
+    dst: material:cotton_fiber
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usda.gov/", quote: "Cotton lint is the natural fiber feedstock for spun yarns.", locator: "USDA, cotton fiber"}
+  - src: material:textile_fabric
+    dst: component:dyeing_finishing
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.netsuite.com/portal/resource/articles/erp/fashion-supply-chain.shtml", quote: "Cutting, sewing, dyeing and finishing transform materials into garments with quality checks each step.", locator: "NetSuite, fashion supply chain"}
+  - src: component:dyeing_finishing
+    dst: component:dye_chemicals
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.enhesa.com/", quote: "Dyeing and finishing chemicals enter textiles during fiber production and wet processing.", locator: "Enhesa, textile chemicals"}
+  - src: component:dye_chemicals
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Synthetic dyes and finishing agents derive from petrochemical intermediates.", locator: "DOE, petrochemicals overview"}
+  - src: service:cmt_contractors
+    dst: component:garment_trims
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://supplyria.com/", quote: "Tier 2 suppliers provide zippers, buttons and elastics as garment trims.", locator: "Supplyria, fashion tiers"}
+  - src: component:garment_trims
+    dst: material:polyester_filament
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Elastic trims and synthetic threads are drawn polyester filament.", locator: "DOE, polyester production"}
+  - src: service:cmt_contractors
+    dst: equipment:industrial_sewing_machines
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://istanbulfactory.com/", quote: "CMT factories cut fabric and sew garment components into finished clothing.", locator: "Istanbul Factory, CMT manufacturing"}
+  - src: equipment:industrial_sewing_machines
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Industrial sewing machines are driven by servo electric motors.", locator: "DOE, industrial motors"}
+  - src: service:air_freight_logistics
+    dst: equipment:cargo_aircraft
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.inditex.com/", quote: "Time-critical replenishment moves by air freight to stores worldwide.", locator: "Inditex, logistics"}
+  - src: equipment:cargo_aircraft
+    dst: product:turbofan_engine
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.faa.gov/", quote: "Freighter aircraft are powered by turbofan jet engines.", locator: "FAA, cargo aircraft"}
