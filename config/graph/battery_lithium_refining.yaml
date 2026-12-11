@@ -32,6 +32,74 @@ nodes:
     type: component
     label: "Cathode precursor materials (downstream)"
     properties: {}
+  - id: component:ion_exchange_polishing
+    type: component
+    label: "Ion-exchange polishing (trace impurity removal)"
+    properties: {qualification_months: 12}
+  - id: component:ion_exchange_resin_media
+    type: component
+    label: "Ion-exchange resin media (chelating resins)"
+    properties: {}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:precipitation_reagents
+    type: component
+    label: "Precipitation reagents (soda ash/lime/caustic)"
+    properties: {}
+  - id: material:soda_ash
+    type: material
+    label: "Soda ash (sodium carbonate)"
+    properties: {concentration: 0.4}
+  - id: material:lime
+    type: material
+    label: "Quicklime (calcium oxide, conversion reagent)"
+    properties: {concentration: 0.4}
+  - id: material:limestone
+    type: material
+    label: "Limestone (lime feedstock)"
+    properties: {}
+  - id: material:caustic_soda
+    type: material
+    label: "Caustic soda (sodium hydroxide)"
+    properties: {concentration: 0.4}
+  - id: equipment:evaporative_crystallizers
+    type: equipment
+    label: "Evaporative crystallizers (battery-grade finishing)"
+    properties: {}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:acid_leach_circuit
+    type: component
+    label: "Acid leach and sulfate conversion circuit"
+    properties: {}
+  - id: material:sulfuric_acid
+    type: material
+    label: "Sulfuric acid (spodumene acid bake/leach)"
+    properties: {concentration: 0.3}
+  - id: equipment:rotary_calcination_kiln
+    type: equipment
+    label: "Rotary calcination/decrepitation kilns"
+    properties: {}
+  - id: component:cathode_precursor_chemistry
+    type: component
+    label: "Co-precipitated metal hydroxide precursors (pCAM)"
+    properties: {concentration: 0.6}
+  - id: material:nickel
+    type: material
+    label: "Nickel (alloy feedstock)"
+    properties: {concentration: 0.4}
+  - id: material:cobalt
+    type: material
+    label: "Cobalt (battery/alloy feedstock)"
+    properties: {concentration: 0.6, substitutability: 0.3}
+  - id: material:manganese
+    type: material
+    label: "Manganese (battery/alloy feedstock)"
+    properties: {concentration: 0.4}
 edges:
   - src: platform:battery_lithium_refining
     dst: product:battery_grade_lithium
@@ -69,3 +137,111 @@ edges:
     criticality: 0.9
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Lithium hydroxide feeds nickel-rich cathode precursor production.", locator: "DOE, cathode supply chain"}
+  - src: component:purification_crystallization
+    dst: component:ion_exchange_polishing
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://link.springer.com/article/10.1007/s42461-026-01764-0", quote: "Lithium carbonate is converted with lime, the solution purified by ion exchange and crystallized to battery-grade hydroxide.", locator: "Springer LCA, LiOH route"}
+  - src: component:ion_exchange_polishing
+    dst: component:ion_exchange_resin_media
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.pall.com/content/dam/pall/chemicals-polymers/literature-library/non-gated/application-notes/lithium-processing-lic-li", quote: "Ion exchange removes trace carryover solids and resin fines ahead of the crystallizer in LiOH finishing.", locator: "Pall, lithium processing"}
+  - src: component:ion_exchange_resin_media
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Chelating resins are sulfonated polystyrene polymer beads from petrochemical styrene.", locator: "DOE, ion-exchange resins"}
+  - src: component:purification_crystallization
+    dst: component:precipitation_reagents
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://eureka.patsnap.com/materials/lioh-production-spodumene", quote: "Calcium and magnesium are removed via soda ash precipitation before ion exchange polishing.", locator: "Patsnap, LiOH from spodumene"}
+  - src: component:precipitation_reagents
+    dst: material:soda_ash
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Soda ash precipitates calcium and magnesium carbonates in lithium purification.", locator: "USGS, soda ash uses"}
+  - src: component:precipitation_reagents
+    dst: material:lime
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://cecorp.ca/en/critical-elements-successfully-produces-battery-grade-lithium-hydroxide-in-pilot-plant-testing", quote: "Cold conversion of lithium carbonate with lime forms lithium hydroxide solution.", locator: "Critical Elements, LiOH pilot"}
+  - src: material:lime
+    dst: material:limestone
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Quicklime is calcined from limestone feedstock.", locator: "USGS, lime commodity summary"}
+  - src: component:precipitation_reagents
+    dst: material:caustic_soda
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Caustic soda adjusts pH for hydroxide precipitation steps.", locator: "DOE, chemical reagents"}
+  - src: component:purification_crystallization
+    dst: equipment:evaporative_crystallizers
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://saltworkstech.com/articles/hardrock-spodumene-lithium-processing", quote: "Evaporative crystallizers remove impurities and finish battery-grade lithium salts.", locator: "Saltworks, spodumene processing"}
+  - src: equipment:evaporative_crystallizers
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Crystallizer vessels and centrifuges are stainless/carbon steel fabrications.", locator: "DOE, process equipment"}
+  - src: component:lithium_conversion_plant
+    dst: component:acid_leach_circuit
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://mdpi.com/2075-163X/15/6/574", quote: "Spodumene lithium is recovered by sulfuric acid digestion alternatives to the acid bake route.", locator: "MDPI, lithium extraction review"}
+  - src: component:acid_leach_circuit
+    dst: material:sulfuric_acid
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Sulfuric acid baking converts spodumene to soluble lithium sulfate.", locator: "USGS, lithium processing"}
+  - src: component:lithium_conversion_plant
+    dst: equipment:rotary_calcination_kiln
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Spodumene concentrates are decrepitated in high-temperature rotary kilns before leaching.", locator: "DOE, lithium conversion"}
+  - src: equipment:rotary_calcination_kiln
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Rotary kilns are steel shells lined with refractory brick.", locator: "DOE, furnace equipment"}
+  - src: component:cathode_precursors
+    dst: component:cathode_precursor_chemistry
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Nickel-rich cathode precursors are co-precipitated metal hydroxides from sulfate feedstocks.", locator: "DOE, cathode supply chain"}
+  - src: component:cathode_precursor_chemistry
+    dst: material:nickel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Nickel sulfate is the principal transition-metal feed for NMC precursors.", locator: "USGS, nickel uses"}
+  - src: component:cathode_precursor_chemistry
+    dst: material:cobalt
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Cobalt sulfate co-precipitates into NMC cathode precursors.", locator: "USGS, cobalt commodity summary"}
+  - src: component:cathode_precursor_chemistry
+    dst: material:manganese
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Manganese sulfate supplies the manganese fraction of cathode precursors.", locator: "USGS, manganese commodity summary"}

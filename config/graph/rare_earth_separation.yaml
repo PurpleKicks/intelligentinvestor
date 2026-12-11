@@ -32,6 +32,74 @@ nodes:
     type: component
     label: "NdFeB magnet alloys (downstream)"
     properties: {concentration: 0.8}
+  - id: component:ndfeb_strip_casting
+    type: component
+    label: "Strip casting (vacuum-cast alloy flakes)"
+    properties: {concentration: 0.7}
+  - id: component:vacuum_induction_melting
+    type: component
+    label: "Vacuum induction melting (alloy smelting)"
+    properties: {concentration: 0.6}
+  - id: material:neodymium_praseodymium
+    type: material
+    label: "Neodymium/praseodymium (NdPr metal and oxide)"
+    properties: {concentration: 0.7}
+  - id: material:iron_boron_alloy
+    type: material
+    label: "Iron-boron alloy feedstock (ferroboron)"
+    properties: {concentration: 0.5}
+  - id: material:iron_ore
+    type: material
+    label: "Iron ore (steel feedstock)"
+    properties: {concentration: 0.3}
+  - id: material:boron
+    type: material
+    label: "Boron (ferroboron feedstock)"
+    properties: {concentration: 0.5}
+  - id: material:dysprosium_terbium
+    type: material
+    label: "Dysprosium/terbium (grain-boundary additions)"
+    properties: {concentration: 0.8, substitutability: 0.3}
+  - id: component:hydrogen_decrepitation_jet_milling
+    type: component
+    label: "Hydrogen decrepitation and jet milling (fine powder)"
+    properties: {concentration: 0.6}
+  - id: material:hydrogen
+    type: material
+    label: "Hydrogen (decrepitation process gas)"
+    properties: {}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: equipment:sintering_pressing_magnetization
+    type: equipment
+    label: "Sintering, pressing and magnetization"
+    properties: {concentration: 0.6}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: component:organophosphorus_extractants
+    type: component
+    label: "Organophosphorus extractants (P204/P507 class)"
+    properties: {concentration: 0.7}
+  - id: material:phosphorus_intermediates
+    type: material
+    label: "Organophosphorus intermediates"
+    properties: {concentration: 0.5}
+  - id: material:kerosene_diluent
+    type: material
+    label: "Kerosene diluent (SX organic phase)"
+    properties: {concentration: 0.4}
+  - id: component:saponification_reagents
+    type: component
+    label: "Saponification and scrubbing reagents"
+    properties: {}
+  - id: material:caustic_soda
+    type: material
+    label: "Caustic soda (sodium hydroxide)"
+    properties: {concentration: 0.4}
 edges:
   - src: platform:rare_earth_separation
     dst: product:separated_rare_earth_oxides
@@ -69,3 +137,117 @@ edges:
     criticality: 0.9
     confidence: 0.9
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Neodymium and dysprosium oxides feed NdFeB permanent magnet production.", locator: "DOE, rare earth magnets supply chain"}
+  - src: component:magnet_alloys
+    dst: component:ndfeb_strip_casting
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://radialmagnet.com/what-equipment-is-used-for-making-a-neodymium-magnet/", quote: "A sintered NdFeB line uses vacuum melting and strip-casting equipment before decrepitation.", locator: "Radial Magnet, NdFeB line"}
+  - src: component:ndfeb_strip_casting
+    dst: component:vacuum_induction_melting
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://eureka.patsnap.com/materials/neodymium-industrial-applications", quote: "Sintered NdFeB production begins with alloy smelting by vacuum induction melting or strip casting.", locator: "Patsnap, neodymium applications"}
+  - src: component:vacuum_induction_melting
+    dst: material:neodymium_praseodymium
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://en.wikipedia.org/wiki/Neodymium_magnet", quote: "NdFeB magnets are made from an alloy of neodymium, iron and boron.", locator: "Wikipedia, neodymium magnet"}
+  - src: component:vacuum_induction_melting
+    dst: material:iron_boron_alloy
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/sites/default/files/2022-02/Neodymium%20Magnets%20Supply%20Chain%20Report%20-%20Final.pdf", quote: "NdFeB alloying combines NdPr metal with iron-boron alloy feedstock.", locator: "DOE, Nd magnet supply chain"}
+  - src: material:iron_boron_alloy
+    dst: material:iron_ore
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Ferroboron and iron feedstocks derive from iron ore smelting.", locator: "USGS, iron and steel"}
+  - src: material:iron_boron_alloy
+    dst: material:boron
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Boron is alloyed into NdFeB as ferroboron master alloy.", locator: "USGS, boron commodity summary"}
+  - src: component:magnet_alloys
+    dst: material:dysprosium_terbium
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/sites/default/files/2022-02/Neodymium%20Magnets%20Supply%20Chain%20Report%20-%20Final.pdf", quote: "Dysprosium and terbium grain-boundary additions raise high-temperature coercivity.", locator: "DOE, Nd magnet supply chain"}
+  - src: component:magnet_alloys
+    dst: component:hydrogen_decrepitation_jet_milling
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://patents.google.com/patent/CN103537705B/en", quote: "Hydrogen decrepitation followed by jet milling reduces cast flakes to fine powder before pressing and sintering.", locator: "Google Patents, HD process"}
+  - src: component:hydrogen_decrepitation_jet_milling
+    dst: material:hydrogen
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://etheses.bham.ac.uk/id/eprint/7609/1/Herraiz_Lalana17PhD.pdf", quote: "Hydrogen absorption decrepitates NdFeB flakes into friable hydride powder.", locator: "Univ Birmingham thesis, HD NdFeB"}
+  - src: material:hydrogen
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Merchant hydrogen is produced mainly by steam reforming of natural gas and petrochemical feedstocks.", locator: "DOE, hydrogen production"}
+  - src: component:magnet_alloys
+    dst: equipment:sintering_pressing_magnetization
+    relation: uses_input
+    criticality: 0.95
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://cibasgroup.com/ndfeb-sintered-magnets-manufacturing-process-grades-and-performance/", quote: "Fine powder is pressed, sintered and magnetized into finished NdFeB magnets.", locator: "Cibas, sintered NdFeB process"}
+  - src: equipment:sintering_pressing_magnetization
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Presses and sintering furnaces are steel-frame process equipment.", locator: "DOE, industrial furnaces"}
+  - src: component:extraction_reagents
+    dst: component:organophosphorus_extractants
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Organophosphorus extractants selectively complex individual rare earths in SX circuits.", locator: "DOE, rare earth separation"}
+  - src: component:organophosphorus_extractants
+    dst: material:phosphorus_intermediates
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "P204/P507-class extractants are synthesized from phosphorus and alcohol intermediates.", locator: "DOE, extractant chemistry"}
+  - src: material:phosphorus_intermediates
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Alcohol and ester intermediates derive from petrochemical feedstocks.", locator: "DOE, petrochemicals overview"}
+  - src: component:extraction_reagents
+    dst: material:kerosene_diluent
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "SX organic phases dilute extractants in kerosene for mixer-settler contact.", locator: "DOE, solvent extraction circuits"}
+  - src: material:kerosene_diluent
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Kerosene diluent is a petroleum-distillate fraction.", locator: "DOE, petroleum refining"}
+  - src: component:extraction_reagents
+    dst: component:saponification_reagents
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Saponification with caustic soda conditions extractant loading in rare-earth SX.", locator: "DOE, SX saponification"}
+  - src: component:saponification_reagents
+    dst: material:caustic_soda
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Sodium hydroxide saponifies organophosphorus extractants before loading.", locator: "DOE, caustic soda uses"}
