@@ -46,6 +46,35 @@ nodes:
     label: "Arbutus Biopharma"
     properties: {ticker: "ABUS", listed: true}
 
+  - id: company:AZN
+    type: company
+    label: "AstraZeneca"
+    properties: {ticker: "AZN", listed: true, country: "GB"}
+  - id: company:MRNA
+    type: company
+    label: "Moderna, Inc."
+    properties: {ticker: "MRNA", listed: true}
+  - id: company:BNTX
+    type: company
+    label: "BioNTech SE"
+    properties: {ticker: "BNTX", listed: true}
+  - id: company:GILD
+    type: company
+    label: "Gilead Sciences, Inc."
+    properties: {ticker: "GILD", listed: true}
+  - id: company:DHR
+    type: company
+    label: "Danaher Corporation (Cytiva)"
+    properties: {ticker: "DHR", listed: true}
+  - id: company:NVS
+    type: company
+    label: "Novartis AG"
+    properties: {ticker: "NVS", listed: true, country: "CH"}
+  - id: company:GEHC
+    type: company
+    label: "GE HealthCare Technologies Inc."
+    properties: {ticker: "GEHC", listed: true}
+
 edges:
   - src: company:WST
     dst: component:elastomer_closures
@@ -167,3 +196,123 @@ edges:
     criticality: 0.7
     confidence: 0.8
     evidence: {source_type: hand_authored, source_url: "https://www.arbutusbio.com/", quote: "Arbutus holds foundational lipid nanoparticle delivery patents licensed for COVID-19 vaccines.", locator: "Arbutus, LNP technology"}
+  - src: company:MRNA
+    dst: product:mrna_vaccine
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.modernatx.com/", quote: "Moderna manufactures mRNA-1273 (Spikevax) using its mRNA platform.", locator: "Moderna, Spikevax product"}
+  - src: company:BNTX
+    dst: product:mrna_vaccine
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.biontech.com/", quote: "BioNTech co-developed Comirnaty, the first approved mRNA vaccine.", locator: "BioNTech, Comirnaty"}
+  - src: company:GILD
+    dst: product:adc_therapy
+    relation: manufactures
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.gilead.com/", quote: "Gilead markets Trodelu (sacituzumab govitecan), an antibody-drug conjugate.", locator: "Gilead, Trodelu"}
+  - src: company:AZN
+    dst: product:adc_therapy
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.astrazeneca.com/", quote: "AstraZeneca/Daiichi Sankyo market Enhertu (trastuzumab deruxtecan), a HER2 ADC.", locator: "AstraZeneca, Enhertu"}
+  - src: company:GILD
+    dst: product:car_t_therapy
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.gilead.com/", quote: "Gilead's Kite segment manufactures Yescarta, a CD19 CAR-T cell therapy.", locator: "Gilead/Kite, Yescarta"}
+  - src: company:NVS
+    dst: product:car_t_therapy
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.novartis.com/", quote: "Novartis manufactures Kymriah, the first approved CAR-T cell therapy.", locator: "Novartis, Kymriah"}
+  - src: company:NVS
+    dst: product:aav_gene_therapy
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.novartis.com/", quote: "Novartis markets Zolgensma, an AAV9 gene therapy for spinal muscular atrophy.", locator: "Novartis, Zolgensma"}
+  - src: company:DHR
+    dst: component:protein_a_resin
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva (Danaher) supplies MabSelect Protein A resins for mAb purification.", locator: "Cytiva, MabSelect"}
+  - src: company:DHR
+    dst: material:single_use_bags
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva supplies single-use bioreactor bags and systems.", locator: "Cytiva, single-use bioreactors"}
+  - src: company:DHR
+    dst: equipment:chromatography_skid
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva supplies chromatography systems including AKTA process skids.", locator: "Cytiva, chromatography systems"}
+  - src: company:DHR
+    dst: material:cell_culture_media
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva HyClone media support cell culture in bioreactors.", locator: "Cytiva, HyClone media"}
+  - src: company:DHR
+    dst: equipment:lnp_microfluidic_mixer
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva NanoAssemblr microfluidic systems form lipid nanoparticles at GMP scale.", locator: "Cytiva, NanoAssemblr"}
+  - src: company:DHR
+    dst: component:spps_resin
+    relation: supplies
+    criticality: 0.7
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva supplies resins and consumables for peptide synthesis purification.", locator: "Cytiva, peptide synthesis"}
+  - src: company:TMO
+    dst: material:cell_culture_media
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Gibco media from Thermo Fisher feed commercial CHO production.", locator: "Thermo Fisher, Gibco cell culture"}
+  - src: company:TMO
+    dst: equipment:ultra_low_temperature_freezer
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Thermo Fisher supplies ultra-low temperature freezers for -80 C storage.", locator: "Thermo Fisher, ULT freezers"}
+  - src: company:Sartorius
+    dst: component:filters_membranes
+    relation: supplies
+    criticality: 0.85
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sartorius.com/", quote: "Sartorius supplies membrane filters for sterile filtration in bioprocessing.", locator: "Sartorius, filtration"}
+  - src: company:Sartorius
+    dst: component:single_use_bioreactor
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.sartorius.com/", quote: "Sartorius supplies single-use bioreactor systems for biologics production.", locator: "Sartorius, single-use bioreactors"}
+  - src: company:Pall
+    dst: component:filters_membranes
+    relation: supplies
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.pall.com/", quote: "Pall supplies membrane filtration systems for biopharmaceutical processing.", locator: "Pall, biotech filtration"}
+  - src: company:DHR
+    dst: component:single_use_bioreactor
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.cytivalifesciences.com/", quote: "Cytiva supplies Xcellerex single-use bioreactor systems.", locator: "Cytiva, Xcellerex bioreactors"}
+  - src: company:GEHC
+    dst: product:pet_scanner
+    relation: manufactures
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "GE HealthCare manufactures PET/CT scanners for molecular imaging.", locator: "GE HealthCare, PET/CT systems"}

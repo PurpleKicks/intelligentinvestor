@@ -13,12 +13,12 @@ as_of: 2026-12-10
 drivers:
   - id: demand_supply_tension
     label: Demand–supply tension
-    weight: 0.30
+    weight: 0.35
     description: Is demand for what this company supplies exceeding capacity?
 
   - id: capacity_constraint
     label: Capacity constraint
-    weight: 0.25
+    weight: 0.30
     description: Can supply keep up, or are nodes tight / single-sourced?
 
   - id: market_share_gain
@@ -31,10 +31,6 @@ drivers:
     weight: 0.15
     description: Can the company raise price without losing volume?
 
-  - id: regime_tailwind
-    label: Regime tailwind
-    weight: 0.10
-    description: Is the market/sector regime favourable?
 
 rules:
   # ---------------------------------------------------------------- demand–supply tension
@@ -184,27 +180,6 @@ rules:
     direction: higher
     confidence: 0.6
     note: Positive and growing free cash flow supports pricing power.
-
-  # ---------------------------------------------------------------- regime tailwind
-  - id: sector_growing
-    driver: regime_tailwind
-    label: Sector regime is growing
-    weight: 0.60
-    source: regime_snapshot.sector.state
-    threshold: growing
-    direction: categorical
-    confidence: 0.8
-    note: Health care sector HMM state = growing.
-
-  - id: market_not_crashing
-    driver: regime_tailwind
-    label: Market regime is not crashing
-    weight: 0.40
-    source: regime_snapshot.market.state
-    threshold: crashing
-    direction: categorical_not
-    confidence: 0.8
-    note: Market state other than crashing is a mild tailwind.
 
 # Composite thresholds for labeling.
 bands:

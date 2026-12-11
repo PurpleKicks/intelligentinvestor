@@ -63,6 +63,7 @@ class CompanyScore:
     confidence: float          # 0-1 overall evidence confidence
     coverage: float = 0.0      # 0-1 share of driver weight with evidence
     low_confidence: bool = False
+    graph_evidence: bool = False  # demand/capacity drivers had graph evidence
     drivers: list[DriverResult] = field(default_factory=list)
     qualified: bool = False    # passed the Phase 4 graph gate
     best_chokepoint: float | None = None
@@ -411,7 +412,14 @@ def build_scores(
             score = round(100.0 * composite / total_driver_weight, 1)
         else:
             score = None
-        band = _band(score, bands)
+        graph_evidence = bool(
+            driver_scores.get("demand_supply_tension") is not None
+            or driver_scores.get("capacity_constraint") is not None
+        )
+        # Phase 4G convergence rule: without graph evidence a name cannot be
+        # labelled oversubscribed/constrained/balanced — its composite is a
+        # quality proxy only (pricing/growth drivers), shown unscored.
+        band = _band(score, bands) if graph_evidence else None
 
         active_confs = [
             rule.confidence
@@ -422,7 +430,8 @@ def build_scores(
         mean_conf = sum(active_confs) / len(active_confs) if active_confs else 0.0
         confidence = round(coverage * mean_conf, 2)
         low_confidence = bool(
-            score is None
+            not graph_evidence
+            or score is None
             or coverage < float(config.get("min_coverage", 0.50))
             or confidence < float(config.get("min_confidence", 0.40))
         )
@@ -438,6 +447,7 @@ def build_scores(
                 confidence=confidence,
                 coverage=coverage,
                 low_confidence=low_confidence,
+                graph_evidence=graph_evidence,
                 drivers=[driver_results[did] for did in driver_order],
                 qualified=bool(company.get("qualified")),
                 best_chokepoint=(
@@ -462,6 +472,7 @@ def _ranked_entry(score: CompanyScore) -> dict[str, Any]:
         "confidence": score.confidence,
         "coverage": score.coverage,
         "low_confidence": score.low_confidence,
+        "graph_evidence": score.graph_evidence,
         "qualified": score.qualified,
         "best_chokepoint": score.best_chokepoint,
         "drivers": [

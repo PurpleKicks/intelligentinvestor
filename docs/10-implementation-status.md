@@ -468,6 +468,30 @@ curl localhost:8000/api/ranking?sector=health_care
   healthcare portfolio (currently 100% cash). Tests: `tests/test_ranking.py` (score math,
   regime-independence by signature, live ranking shape).
 
+
+## Phase 4G — convergence: oversubscription requires graph evidence (2026-12-11)
+
+```bash
+uv run ii graph suppliers   # batch 2: originators + suppliers across breakthroughs
+uv run ii graph compute --yes --depth 9
+uv run ii graph exposure    # 15 qualified
+uv run ii ranking build
+```
+
+- Diagnosis (user): oversubscription table and breakthrough graph lists diverged — unmapped
+  names reached "balanced" on pricing/growth drivers alone, while BOM templates carried
+  almost no company edges. Both ends now meet:
+- Oversubscription: regime driver removed (regime belongs to final portfolio step);
+  weights demand .35 / capacity .30 / share .20 / pricing .15; **band requires graph
+  evidence** (`graph_evidence`) — unmapped names show unscored with a quality-proxy score.
+- Suppliers batch 2 (`config/graph/suppliers.yaml`, 40 edges): originators MRNA/BNTX (mRNA),
+  GILD (ADC + CAR-T), AZN (ADC), NVS (CAR-T + AAV); DHR/Cytiva across protein-A, bags, skids,
+  media, microfluidic mixers, SPPS; TMO media/freezers; Sartorius/Pall filters+bioreactors;
+  GEHC PET. Qualified: 11 → **15** (adds MRNA, BNTX, GILD, DHR).
+- Convergence verified: every banded oversubscription name is graph-qualified (DHR constrained
+  62.2 top; TMO/WST/DGX balanced); unmapped composites capped ~31 and bandless. Ranking
+  rebuilt on the converged inputs (snapshot #3 same-day upsert).
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

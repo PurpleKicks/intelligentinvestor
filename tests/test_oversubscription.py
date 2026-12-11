@@ -152,3 +152,21 @@ def test_company_detail_fires_on_measured_chokepoint_evidence() -> None:
         assert rules["node_pricing_power"].score is None
     finally:
         conn.close()
+
+
+@pytest.mark.db
+def test_no_graph_evidence_means_no_band() -> None:
+    """Convergence rule (Phase 4G): unmapped names cannot be labelled
+    oversubscribed/balanced — their composite is a quality proxy only."""
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        scores = {s.ticker: s for s in build_scores(conn, "materials")}
+    finally:
+        conn.close()
+    assert scores["APD"].graph_evidence is True
+    assert scores["APD"].band is not None
+    assert scores["ALB"].graph_evidence is False
+    assert scores["ALB"].band is None
