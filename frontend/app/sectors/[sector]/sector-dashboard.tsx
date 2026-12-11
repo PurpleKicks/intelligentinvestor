@@ -232,8 +232,7 @@ function Levels({ data }: { data: SectorDashboard }) {
             : "No sector snapshot for this vertical"}
         </h3>
         <p className={styles.note}>
-          Sector HMM. Health care is the only sector with a fitted model in this build; the other
-          ten use the market level and wait for their own data.
+          Sector HMM fitted per sector from its own index history and macro features.
         </p>
       </div>
       <div className={`${styles.card} ${styles.regimeCard}`}>
@@ -602,7 +601,6 @@ function OversubscriptionTable({ data }: { data: OversubSummary }) {
               <th className={styles.num}>Capacity</th>
               <th className={styles.num}>Share gain</th>
               <th className={styles.num}>Pricing</th>
-              <th className={styles.num}>Regime</th>
             </tr>
           </thead>
           <tbody>
@@ -645,13 +643,12 @@ function OversubscriptionTable({ data }: { data: OversubSummary }) {
                   <td className={styles.num}>{number(driverScore(row, "capacity_constraint"), 2)}</td>
                   <td className={styles.num}>{number(driverScore(row, "market_share_gain"), 2)}</td>
                   <td className={styles.num}>{number(driverScore(row, "pricing_power"), 2)}</td>
-                  <td className={styles.num}>{number(driverScore(row, "regime_tailwind"), 2)}</td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={11} className={styles.empty}>
+                <td colSpan={10} className={styles.empty}>
                   No oversubscription scores yet.
                 </td>
               </tr>
@@ -1090,7 +1087,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
                 <h2 className={styles.sectionTitle}>Demand versus capacity to deliver</h2>
               </div>
               <div className={styles.sectionNote}>
-                The <em>Oversubscribed</em> lens: demand exceeding capacity. Five drivers, fourteen
+                The <em>Oversubscribed</em> lens: demand exceeding capacity. Four drivers, twelve
                 named rules with evidence on every company page. Missing data lowers coverage and
                 confidence — it never reads as a perfect score.
               </div>

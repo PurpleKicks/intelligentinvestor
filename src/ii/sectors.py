@@ -93,10 +93,11 @@ def list_sectors(conn) -> list[dict[str, Any]]:
                s.is_active, s.vertical,
                count(c.company_id) as companies,
                count(c.company_id) filter (
-                 where exists (
-                   select 1 from universe_mapping u
-                    where u.cik = c.cik and u.in_vertical
-                 )
+                 where s.is_active
+                    or exists (
+                      select 1 from universe_mapping u
+                       where u.cik = c.cik and u.in_vertical
+                    )
                ) as vertical_companies,
                count(c.company_id) filter (
                  where c.archetype is not null

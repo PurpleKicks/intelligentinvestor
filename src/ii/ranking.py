@@ -110,8 +110,12 @@ def build_ranking(conn, cfg: dict[str, Any], *, sector_key: str = "health_care",
         select ticker, intervention_name, primary_completion_date
           from pipeline_program
          where primary_completion_date is not null
-         order by primary_completion_date asc
+         order by (primary_completion_date >= %s) desc,
+                  case when primary_completion_date >= %s
+                       then primary_completion_date end asc,
+                  primary_completion_date desc
         """,
+        (as_of, as_of),
     ):
         ticker = row.get("ticker")
         if ticker and ticker not in catalysts:

@@ -584,6 +584,13 @@ uv run ii portfolio master
 - Convergence spot-check: materials oversubscription APD constrained at top; every banded
   name graph-qualified (Phase 4G invariant holds in new sectors).
 - 147 tests pass; ruff clean; Next build clean.
+- **P0 customer-experience fixes (2026-12-11, commit after 4K)**: anchor sector tags backfilled
+  in DB (sector-filtered chains were returning 0 on every sector page); chokepoint score
+  rendering fixed (31.25 shown as 3125% -> 31%); stale copy removed (sectors index, Levels
+  "only healthcare" text, oversubscription driver count, dead REGIME column, anchor-demand
+  legend); ranking next-catalyst now picks next upcoming readout (was oldest-ever, e.g. 2011);
+  vertical_companies stat counts built sectors correctly. Review queue/debug transparency
+  kept visible per user decision (no admin/user role split).
 
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 

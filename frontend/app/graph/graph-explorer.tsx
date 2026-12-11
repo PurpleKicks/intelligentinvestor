@@ -428,7 +428,6 @@ export default function GraphExplorer({
             </span>
             <span className="ii-graphLegendItem">
               {[
-                "anchor_demand",
                 "platform",
                 "product",
                 "component",
@@ -592,7 +591,11 @@ export default function GraphExplorer({
                       ].map(([label, value]) => (
                         <div key={String(label)} className="ii-scoreCell">
                           <span>{label}</span>
-                          <strong>{percent(value as number | null, 0)}</strong>
+                          <strong>
+                            {label === "chokepoint"
+                              ? sharePercent(value as number | null, 0)
+                              : percent(value as number | null, 0)}
+                          </strong>
                         </div>
                       ))}
                     </div>

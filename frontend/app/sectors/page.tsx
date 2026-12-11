@@ -88,8 +88,8 @@ export default async function SectorsPage() {
             <p className="ii-heroLede">
               The product is sector-first. Every page keeps the same three-level risk hierarchy —
               market, sector, then idiosyncratic stock — and only ranks companies that pass the
-              supply-chain graph gate. Health care is the reference vertical; the other ten show
-              their structure until their graph and fundamentals are built.
+              supply-chain graph gate. All eleven sectors are built; health care was the
+              reference vertical the others were templated from.
             </p>
           </div>
           <div className="ii-metaBlock">
