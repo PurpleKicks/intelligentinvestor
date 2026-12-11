@@ -75,6 +75,18 @@ nodes:
     label: "GE HealthCare Technologies Inc."
     properties: {ticker: "GEHC", listed: true}
 
+  - id: company:VRTX
+    type: company
+    label: "Vertex Pharmaceuticals Incorporated"
+    properties: {ticker: "VRTX", listed: true}
+  - id: company:UTHR
+    type: company
+    label: "United Therapeutics Corporation"
+    properties: {ticker: "UTHR", listed: true}
+  - id: company:SCIPharm
+    type: company
+    label: "ScinoPharm Taiwan, Ltd."
+    properties: {listed: false, country: "TW"}
 edges:
   - src: company:WST
     dst: component:elastomer_closures
@@ -316,3 +328,27 @@ edges:
     criticality: 0.9
     confidence: 0.95
     evidence: {source_type: hand_authored, source_url: "https://www.gehealthcare.com/", quote: "GE HealthCare manufactures PET/CT scanners for molecular imaging.", locator: "GE HealthCare, PET/CT systems"}
+  - src: company:VRTX
+    dst: product:casgevy
+    relation: manufactures
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.vrtx.com/", quote: "Vertex markets Casgevy (exagamglogene autotemcel) with CRISPR Therapeutics.", locator: "Vertex, Casgevy product"}
+  - src: company:VRTX
+    dst: component:cas9_protein_reagents
+    relation: depends_on
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Vertex relies on third-party manufacturers for Cas9 protein and guide RNA molecules.", locator: "Vertex 10-K (discovery signal)"}
+  - src: company:UTHR
+    dst: component:small_molecule_api
+    relation: depends_on
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "United Therapeutics currently relies on a single contract manufacturer, ScinoPharm Taiwan, Ltd.", locator: "United Therapeutics 10-K (discovery signal)"}
+  - src: company:SCIPharm
+    dst: component:small_molecule_api
+    relation: supplies
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "ScinoPharm is the single contract manufacturer relied upon by United Therapeutics.", locator: "United Therapeutics 10-K (discovery signal)"}

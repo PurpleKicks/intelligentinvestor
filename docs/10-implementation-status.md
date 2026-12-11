@@ -513,6 +513,22 @@ uv run ii graph discover
   enumerates the options with evidence. Known limits: extractor labels are fragments (quotes
   carry the evidence); partner-sponsored trials invisible to sponsor matching (ARWR/Amgen).
 
+
+## Phase 4I — sector wrap-up: CRISPR chain + discovery loop closed (2026-12-11)
+
+- New breakthrough template `crispr_editing.yaml` (platform:crispr_editing, Casgevy + HDR
+  follow-ons; Cas9/sgRNA reagents, electroporation, HSC culture, apheresis/cryo shared nodes).
+  Seeded from the Phase 4H discovery signal (VRTX 10-K Cas9 dependence).
+- Suppliers batch 3: VRTX manufactures Casgevy + depends on Cas9 reagents; UTHR depends on
+  small-molecule API via single-source ScinoPharm (discovery quote). Qualified: 15 -> **17**.
+- Loop closure verified live: VRTX enters oversubscription at #2 (51.6, constrained) and UTHR
+  balanced (33.1) — discovery -> template -> gate -> scorecard, all evidence-linked.
+- `GET /api/graph/discover` exposes the discovery report (91 clusters; attachable count rose
+  2 -> 5 after CRISPR nodes landed). Ranking + portfolio snapshot rebuilt on final inputs.
+- Sector state at wrap-up: 13 breakthrough platforms, 17 graph-qualified companies, 96/98
+  valued (rNPV SOTP + promise for clinical), pre-regime catch ranking snapshot live,
+  regime-applied portfolio snapshot 100% cash by rule (crashing market + entry gates).
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash

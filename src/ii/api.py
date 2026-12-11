@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__, db, fundamentals, peers, sectors, valuation
 from .graph import deep as graph_deep
+from .graph import discover as graph_discover
 from .graph import landscape as graph_landscape
 from .oversubscription import company_detail as oversubscription_detail
 from .oversubscription import summary as oversubscription_summary
@@ -503,6 +504,14 @@ def graph_deep_nodes(limit: int = Query(25, ge=1, le=200), min_depth: int = Quer
     with _connection() as conn:
         nodes = graph_deep.deep_dependencies(conn, limit=limit, min_depth=min_depth)
     return jsonable_encoder({"min_depth": min_depth, "nodes": nodes})
+
+
+@app.get("/api/graph/discover")
+def graph_discovery_report() -> dict[str, Any]:
+    """Bottom-up discovery report: unmodelled supply-chain candidates."""
+    with _connection() as conn:
+        report = graph_discover.discover(conn)
+    return jsonable_encoder(report)
 
 
 @app.get("/api/nodes/{node_id}")

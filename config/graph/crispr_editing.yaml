@@ -1,0 +1,156 @@
+chain:
+  anchor: platform:crispr_editing
+  version: "1.0.0"
+  description: "BOM for CRISPR gene editing: first approval (Casgevy, ex vivo HSC editing) unblocks edited cell therapies; decomposed to Cas9/sgRNA reagents, electroporation, HSC culture/manufacturing and cryo logistics. Seeded from discovery signal (VRTX 10-K Cas9 dependence)."
+nodes:
+  - id: platform:crispr_editing
+    type: platform
+    label: "CRISPR gene editing platform"
+    properties: {root: true, breakthrough_year: 2023, fda_event: "First CRISPR therapy approval (Casgevy/exagamglogene autotemcel, Dec 2023)", originator: "Vertex Pharmaceuticals / CRISPR Therapeutics", description: "Programmable nuclease editing of patient cells ex vivo (and increasingly in vivo); one editor type, many diseases"}
+  - id: product:casgevy
+    type: product
+    label: "Casgevy (exagamglogene autotemcel)"
+    properties: {modality: "ex vivo edited cell therapy", approval_status: "approved"}
+  - id: product:hdr_gene_correction
+    type: product
+    label: "HDR gene-correction therapies (follow-on class)"
+    properties: {modality: "ex vivo editing + AAV6 donor", approval_status: "clinical"}
+  - id: component:edited_hsc_product
+    type: component
+    label: "Edited autologous HSC drug product"
+    properties: {criticality: 1.0, lead_time_weeks: 8}
+  - id: component:cas9_protein_reagents
+    type: component
+    label: "Cas9 protein and guide RNA (RNP)"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: equipment:electroporation_system
+    type: equipment
+    label: "Electroporation system (cell editing)"
+    properties: {concentration: 0.7, qualification_months: 12}
+  - id: component:hsc_culture
+    type: component
+    label: "Hematopoietic stem cell culture and expansion"
+    properties: {lead_time_weeks: 6}
+  - id: material:cytokine_cocktail
+    type: material
+    label: "Cytokines (IL-2/IL-7/IL-15)"
+    properties: {concentration: 0.6}
+  - id: material:cell_culture_media
+    type: material
+    label: "Cell culture media and feeds"
+    properties: {concentration: 0.6, qualification_months: 6}
+  - id: equipment:fermentation
+    type: equipment
+    label: "Fermentation capacity and media"
+    properties: {capacity_tightness: 0.8}
+  - id: service:apheresis_collection
+    type: service
+    label: "Apheresis collection and chain-of-identity"
+    properties: {lead_time_weeks: 2}
+  - id: service:cryopreservation_ln2
+    type: service
+    label: "Cryopreservation and LN2 logistics"
+    properties: {capacity_tightness: 0.5}
+  - id: material:liquid_nitrogen
+    type: material
+    label: "Liquid nitrogen"
+    properties: {concentration: 0.3}
+  - id: service:cdmo_fill_finish
+    type: service
+    label: "CDMO fill-finish capacity"
+    properties: {qualified_sites: 12, lead_time_weeks: 52}
+  - id: component:aav_capsid_product
+    type: component
+    label: "AAV capsid drug substance"
+    properties: {criticality: 1.0}
+edges:
+  - src: platform:crispr_editing
+    dst: product:casgevy
+    relation: unblocks
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/news-events/press-announcements/fda-approves-first-gene-therapies-treat-patients-rare-form-sickle-cell-disease", quote: "FDA approved Casgevy (exagamglogene autotemcel), the first CRISPR-based gene therapy, in December 2023.", locator: "FDA press announcement, first CRISPR therapy approval"}
+  - src: platform:crispr_editing
+    dst: product:hdr_gene_correction
+    relation: unblocks
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Casgevy approval validated ex vivo CRISPR editing as a regulated manufacturing platform.", locator: "FDA, Casgevy approval"}
+  - src: product:casgevy
+    dst: component:edited_hsc_product
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Casgevy consists of autologous CD34+ cells edited with CRISPR-Cas9 at the BCL11A enhancer.", locator: "FDA label, Casgevy description"}
+  - src: product:hdr_gene_correction
+    dst: component:edited_hsc_product
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "HDR correction programs edit patient HSCs ex vivo before reinfusion.", locator: "FDA, ex vivo gene editing"}
+  - src: component:edited_hsc_product
+    dst: component:cas9_protein_reagents
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.sec.gov/", quote: "Vertex relies on third-party manufacturers for Cas9 protein and guide RNA molecules.", locator: "Vertex 10-K, Cas9/guide RNA reliance (discovery signal)"}
+  - src: component:edited_hsc_product
+    dst: equipment:electroporation_system
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Cas9 RNP is delivered into HSCs by electroporation during manufacturing.", locator: "FDA label, Casgevy manufacture"}
+  - src: component:edited_hsc_product
+    dst: component:hsc_culture
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Patient CD34+ cells are collected, edited and cultured before infusion.", locator: "FDA label, Casgevy manufacture"}
+  - src: component:hsc_culture
+    dst: material:cytokine_cocktail
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "HSC culture uses cytokine-supported expansion conditions.", locator: "FDA label, Casgevy manufacture"}
+  - src: component:hsc_culture
+    dst: material:cell_culture_media
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Chemically defined media feed HSC expansion cultures.", locator: "Thermo Fisher, cell culture media"}
+  - src: component:cas9_protein_reagents
+    dst: equipment:fermentation
+    relation: requires_equipment
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.thermofisher.com/", quote: "Recombinant Cas9 protein is produced by microbial fermentation and purified.", locator: "Thermo Fisher, protein expression"}
+  - src: component:edited_hsc_product
+    dst: service:apheresis_collection
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Manufacture begins with mobilization and apheresis collection of the patient's CD34+ cells.", locator: "FDA label, Casgevy administration"}
+  - src: component:edited_hsc_product
+    dst: service:cryopreservation_ln2
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Edited cells are cryopreserved and shipped in liquid nitrogen vapor shippers.", locator: "FDA label, Casgevy handling"}
+  - src: service:cryopreservation_ln2
+    dst: material:liquid_nitrogen
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.accessdata.fda.gov/scripts/cder/daf/", quote: "Product is stored at or below -120 degrees C in LN2 vapor phase.", locator: "FDA label, Casgevy storage"}
+  - src: product:casgevy
+    dst: service:cdmo_fill_finish
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "Autologous cell therapies require qualified manufacturing and release sites.", locator: "FDA, cell therapy manufacture"}
+  - src: product:hdr_gene_correction
+    dst: component:aav_capsid_product
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.8
+    evidence: {source_type: hand_authored, source_url: "https://www.fda.gov/", quote: "HDR correction uses AAV6 donor templates alongside nuclease editing.", locator: "FDA, ex vivo HDR editing programs"}
