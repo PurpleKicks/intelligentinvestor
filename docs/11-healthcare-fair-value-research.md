@@ -191,3 +191,26 @@ Cross-cutting outputs for every name (forward-looking, replaces backtest emphasi
 - IQVIA, *Economics after Exclusivity* (white paper + 2025 LOE blog: Humira −60% net sales).
 - Revolution Medicines daraxonrasib program/press materials; 2L PDAC bottom-up peak-sales build (Substack, 2025); GlobalData expiry model via Pharmaceutical Technology.
 - ClinicalTrials.gov API v2 (verified live in this session; e.g. RASolute-309 NCT07805954).
+
+
+## 7. Addendum: promise regime implemented (Phase 4E, 2026-12-10)
+
+User critique accepted: v1 rNPV (unconditional base rates, US single-indication peaks) cannot
+capture how the sector actually reprices — it priced RVMD at $9.61 against a $184 market that
+had just doubled on data. Practitioner evidence (M&A Hunter deal practice; Analysis Group
+biotech asset valuation guide; L3VLUP conditional-PoS practice) converges on three rulers:
+EV = global peak sales x stage multiple (approved first-in-class 4-6x, Phase 2 ~1-2x),
+takeout premium, and deal comps — with PoS conditioned on observed data.
+
+Implemented (`src/ii/promise.py`, `config/promise.yaml`): per clinical name, three stated
+lenses never blended — conservative SOTP floor (v1), conditional-PoS global-peak rNPV base
+(signal multipliers: positive early 1.4x, positive pivotal 1.9x, cap 95%; platform follower
+uplift 1.25x), and acquisition-lens ceiling (high global peaks x stage deal multiples).
+Regime = undervalued / fairly valued / overvalued vs that [low, high] promise range, plus
+implied global-peak scale solved from price. Live first outputs: RVMD base $31.9 / high $177.3
+vs $184.3 (overvalued, implied peaks 5.9x registry base); CYTK base $19.1 / high $59.7 vs $60.1
+(overvalued); all eight currently overvalued vs promise — the market embeds peaks/PoS above
+even strategic-buyer math at registry inputs, in a crashing regime. Fair range for clinical
+names is now failure / promise-base / promise-high (metrics.promise carries the lenses).
+Known v1 limits: single-lead-program SOTP for most names (platform follow-ons only RVMD),
+registry peaks are stated assumptions, signal tiers are manual per program.

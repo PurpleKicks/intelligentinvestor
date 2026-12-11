@@ -1,0 +1,100 @@
+# Promise-regime registry (Phase 4E, docs/11): how VC/crossover/acquirer
+# capital actually prices a development-stage company.
+#
+# Evidence: practitioner deal practice (EV = global peak sales x stage
+# multiple; approved first-in-class 4-6x, Phase 2 ~1-2x, Phase 3 between),
+# conditional PoS practice (positive pivotal data lifts remaining-stage
+# probability well above unconditional base rates), and platform follow-on
+# correlation. Every signal below must be traceable to a readout/press
+# source in the entry notes; no signal = multiplier 1.0.
+
+version: "1.0.0"
+
+# Conditional-PoS multipliers on BIO base-rate PTRS (capped at pos_cap).
+signal_multipliers:
+  none: 1.0
+  positive_early: 1.4        # positive Phase 1/2 efficacy signal (ORR/DOR)
+  positive_pivotal: 1.9      # positive Phase 3 / interim OS-PFS readout
+  negative: 0.3
+pos_cap: 0.95
+
+# Follower assets on a validated platform: PoS uplift when lead signal is positive.
+platform_uplift: 1.25
+
+# Acquisition lens: enterprise value per $1 of peak sales, by stage at signing.
+# Anchors: approved first-in-class 4-6x (competitive auction high end);
+# Phase 2 assets 1-2x; Phase 3 interpolated. Registry conventions, stated.
+deal_multiple_ev_to_peak:
+  1: 0.5
+  2: 1.5
+  3: 2.5
+  4: 4.5
+
+# If cash runway < 1 year, a dilutive raise before the catalyst is near-certain:
+# haircut promise equity by this fraction (VC retention/dilution allowance).
+financing_haircut_runway_lt_1y: 0.15
+
+companies:
+  RVMD:
+    lead:
+      match: daraxonrasib
+      nct: NCT06625320
+      signal: positive_pivotal
+      global_peak_usd: {low: 3000000000, base: 5000000000, high: 12000000000}
+      notes: "RASolute-302 (2L PDAC) positive survival data 2026; global multi-indication peak across PDAC/NSCLC/CRC/combos. Bull external claims to $10B+."
+    followers:
+      - match: elironrasib
+        stage: 2
+        signal: positive_early
+        global_peak_usd: {low: 800000000, base: 1500000000, high: 3000000000}
+      - match: zoldonrasib
+        stage: 3
+        signal: positive_early
+        global_peak_usd: {low: 1000000000, base: 2000000000, high: 4000000000}
+  CYTK:
+    lead:
+      match: aficamten
+      signal: positive_pivotal
+      global_peak_usd: {low: 1500000000, base: 2500000000, high: 4000000000}
+      notes: "SEQUOIA-HCM Phase 3 positive (2024); global incl ex-US partner economics approximated in peak."
+    followers: []
+  PCVX:
+    lead:
+      match: VAX-24
+      signal: positive_early
+      global_peak_usd: {low: 1500000000, base: 3000000000, high: 5000000000}
+      notes: "Global pneumococcal conjugate peak vs incumbent franchise (~$7B global PCV sales)."
+    followers: []
+  PRAX:
+    lead:
+      match: elsunersen
+      signal: positive_early
+      global_peak_usd: {low: 400000000, base: 800000000, high: 1500000000}
+    followers: []
+  PTGX:
+    lead:
+      match: rusfertide
+      signal: positive_pivotal
+      global_peak_usd: {low: 1000000000, base: 1800000000, high: 3000000000}
+      notes: "Phase 3 VERIFY positive readout (2025)."
+    followers: []
+  KYMR:
+    lead:
+      match: KT-621
+      signal: positive_early
+      global_peak_usd: {low: 1000000000, base: 3000000000, high: 8000000000}
+      notes: "Oral STAT6 degrader in atopic dermatitis vs dupilumab-class peak economics; Phase 1b."
+    followers: []
+  ROIV:
+    lead:
+      match: IMVT-1402
+      signal: positive_early
+      global_peak_usd: {low: 1000000000, base: 2000000000, high: 4000000000}
+    followers: []
+  SYRE:
+    lead:
+      match: SPY001
+      signal: none
+      global_peak_usd: {low: 1500000000, base: 3000000000, high: 6000000000}
+      notes: "TL1A in UC/Crohn's; no pivotal data yet - signal none, base rates only."
+    followers: []

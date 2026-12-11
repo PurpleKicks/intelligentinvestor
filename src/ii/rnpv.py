@@ -92,6 +92,8 @@ def program_value(
     primary_completion_date: date | None = None,
     discount_rate: float | None = None,
     exclusivity_years: int | None = None,
+    pos_multiplier: float = 1.0,
+    pos_cap: float = 0.95,
 ) -> dict[str, Any]:
     """Annual rNPV for one program. Pure function of registry inputs."""
     probs = _probs_for(cfg, area)
@@ -122,7 +124,15 @@ def program_value(
     filing_end = cursor + float(durations.get("filing_review", 1.0))
     launch_offset = filing_end
     p_reach_filing = _reach_probability(stage, 3, probs) * probs["phase3_to_filing"]
-    p_trs = ptrs(stage, probs)
+    p_trs_base = ptrs(stage, probs)
+    # Conditional PoS (Phase 4E promise lens): positive data multiplies the
+    # remaining-stage probabilities, capped. Current-stage spend stays at 1.0.
+    def _adj_reach(reach: float, current: bool = False) -> float:
+        if current:
+            return 1.0
+        return min(1.0, reach * pos_multiplier)
+
+    p_trs = min(pos_cap, p_trs_base * pos_multiplier)
 
     def stage_at(mid: float) -> int | None:
         for st, start, end, _rp in segments:
@@ -141,10 +151,10 @@ def program_value(
         dev_weight = 1.0
         if st is not None:
             dev_cost = float(costs.get(stage_keys[st], 0.0)) * 1e6
-            dev_weight = _reach_probability(stage, st, probs)
+            dev_weight = _adj_reach(_reach_probability(stage, st, probs), current=(st == stage))
         elif filing_start <= mid < filing_end:
             dev_cost = float(costs.get("filing", 0.0)) * 1e6
-            dev_weight = p_reach_filing
+            dev_weight = _adj_reach(p_reach_filing)
         # Pre-launch commercial build in the year before launch.
         if launch_offset - 1.0 <= mid < launch_offset:
             dev_cost += float(costs.get("prelaunch_commercial", 0.0)) * 1e6
@@ -164,6 +174,7 @@ def program_value(
     return {
         "stage": stage,
         "ptrs": round(p_trs, 4),
+        "ptrs_base": round(p_trs_base, 4),
         "peak_sales_usd": peak_sales_usd,
         "launch_offset_years": round(launch_offset, 2),
         "launch_year": as_of.year + int(launch_offset),

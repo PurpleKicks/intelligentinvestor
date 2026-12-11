@@ -36,6 +36,7 @@
 | ADR-030 | **Two graph views only (BOM + market)** | demand-framing nodes (anchors/indications/treats) and orphan subtrees were clutter that hid the decomposition; View A walks breakthrough -> elements -> fundamental elements, View B shows company share per element and feeds idiosyncratic qualification | never |
 | ADR-031 | **Healthcare recipes, not generic formulas** | rNPV SOTP for development-stage (BIO base rates, unadjusted v1); LOE-cliff DCF for commercial pharma; manual peak-sales registry until epidemiology automation is worth it | after first readout-season review |
 | ADR-032 | **No backtest for this strategy** | forward-looking catalyst/valuation system; historical backtest on starter graph was plumbing, not evidence | never (revisit only with PIT graph + delisted universe) |
+| ADR-033 | **Promise regime for development-stage names** | unconditional base-rate rNPV alone cannot capture sector repricing (RVMD); price vs conditional-PoS global-peak promise + acquisition ceiling classifies under/fair/overvalued with implied assumptions shown | after first catalyst season review |
 
 ## 2. Assumptions
 

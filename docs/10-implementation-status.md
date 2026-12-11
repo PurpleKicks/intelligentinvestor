@@ -419,6 +419,26 @@ curl localhost:8000/api/pipeline?ticker=RVMD
 Still open: automated epidemiology for peak sales, segment-revenue LOE DCF beyond registry
 top-9, PoS adjustment policy with cited per-program evidence, device consumables models.
 
+
+## Phase 4E — promise regime for development-stage names (2026-12-10)
+
+```bash
+uv run ii fundamentals build   # rnpv + promise metrics refreshed
+curl localhost:8000/api/companies/RVMD | jq '.valuation.metrics.promise'
+```
+
+- Critique accepted: v1 rNPV (unconditional PoS, US single-indication peaks) priced RVMD at
+  $9.61 vs a $184 market — it cannot capture sector repricing. Rebuilt around how VC/crossover/
+  acquirer capital actually prices: conditional PoS after documented data signals (1.4x early /
+  1.9x pivotal, cap 95%), global multi-indication peaks, follower platform options (RVMD:
+  elironrasib + zoldonrasib), acquisition-lens ceiling (EV/peak-sales stage multiples).
+- `src/ii/promise.py` + `config/promise.yaml`; valuation fair range for clinical names is now
+  failure / promise-base / promise-high with conservative SOTP retained as metrics.rnpv floor.
+  Company pages show the regime card (Undervalued/Fairly/Overvalued, implied peak scale).
+- Live first outputs: RVMD base $31.9 high $177.3 vs $184.3 (overvalued, implied 5.9x peaks);
+  CYTK $19.1/$59.7 vs $60.1; all 8 late-clinical currently overvalued vs promise in a crashing
+  regime. Tests: `tests/test_rnpv.py` promise classification + conditional-cap cases.
+
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 
 ```bash
@@ -447,7 +467,7 @@ beyond node properties, expert review of 10 names.
 Current local state: 98 companies across 11 sectors; 94 Health Care; 11 graph-qualified
 (APD, BWXT, DGX, GEHC, ICLR, LIN, LLY, MRK, RVMD, TMO, WST); 87/98 with a fair value; unified
 product graph of 310 active nodes / 204 live edges across 12 breakthrough roots (incl. RAS(ON)). `uv run pytest -q -m "not network"` passes
-116 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch + entry/confidence gates;
+133 tests and ruff is clean. Live portfolio snapshot 2026-12-10: 100% cash (crash switch + entry/confidence gates;
 see Phase 6 below). Backtest run #2 on the new graph: +36.6% vs SPY +150.2%.
 
 

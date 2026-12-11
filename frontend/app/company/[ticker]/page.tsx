@@ -482,6 +482,18 @@ function OversubscriptionPanel({ data }: { data: CompanyDetail }) {
 }
 
 
+type PromiseSummary = {
+  regime: string;
+  promise_low_per_share: number;
+  promise_base_per_share: number;
+  promise_high_per_share: number;
+  acquisition_lens_per_share: number;
+  lead_ptrs_base: number | null;
+  lead_ptrs_conditional: number | null;
+  implied_global_peak_scale: number | null;
+  financing_haircut: number;
+};
+
 type RnpvProgram = {
   nct_id: string | null;
   intervention: string | null;
@@ -508,8 +520,9 @@ type RnpvSummary = {
 };
 
 function PipelinePanel({ data }: { data: CompanyDetail }) {
-  const metrics = (data.valuation?.metrics ?? {}) as { rnpv?: RnpvSummary };
+  const metrics = (data.valuation?.metrics ?? {}) as { rnpv?: RnpvSummary; promise?: PromiseSummary };
   const rnpv = metrics.rnpv ?? null;
+  const promise = metrics.promise ?? null;
   const pipeline = data.pipeline ?? [];
   if (!rnpv && pipeline.length === 0) {
     return (
@@ -523,6 +536,52 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
     v === null || v === undefined ? "—" : `$${(v / 1e6).toFixed(0)}M`;
   return (
     <div className="ii-stack">
+      {promise && (
+        <div className="ii-card">
+          <div className="ii-cardHead">
+            <div>
+              <h3>Promise regime (VC / acquirer lens)</h3>
+              <span className="ii-mono ii-faint">
+                conditional PoS after data · global multi-indication peaks · acquisition ceiling
+              </span>
+            </div>
+            <span className={promise.regime === "overvalued" ? "ii-tagWarn" : "ii-tag"}>
+              {title(promise.regime)}
+            </span>
+          </div>
+          <div className="ii-kpiGrid" style={{ padding: "0 18px" }}>
+            <div className="ii-kpi">
+              <span>promise low (conservative)</span>
+              <strong>{money(promise.promise_low_per_share, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>promise base (conditional)</span>
+              <strong>{money(promise.promise_base_per_share, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>promise high (acquisition lens)</span>
+              <strong>{money(promise.promise_high_per_share, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>price vs promise</span>
+              <strong>
+                {data.valuation?.price
+                  ? `${(data.valuation.price / Math.max(promise.promise_base_per_share, 0.01)).toFixed(1)}x base`
+                  : "—"}
+              </strong>
+            </div>
+          </div>
+          <p className="ii-note" style={{ padding: "0 18px 18px" }}>
+            Base PoS {percent(promise.lead_ptrs_base, 0)} → conditional{" "}
+            {percent(promise.lead_ptrs_conditional, 0)} after documented data signals.
+            Implied global-peak scale embedded in price:{" "}
+            {promise.implied_global_peak_scale === null || promise.implied_global_peak_scale === undefined
+              ? "—"
+              : `${promise.implied_global_peak_scale.toFixed(1)}x registry base peaks`}
+            . Financing haircut {percent(promise.financing_haircut, 0)} (runway &lt; 1y).
+          </p>
+        </div>
+      )}
       {rnpv && (
         <div className="ii-card">
           <div className="ii-cardHead">

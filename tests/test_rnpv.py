@@ -152,3 +152,77 @@ def test_rvmd_has_rnpv_metrics_after_rebuild() -> None:
     assert rnpv["programs"], "expected at least one valued program"
     assert rnpv["per_share"] is not None
     assert int(count["n"]) > 0
+
+
+# ---------------------------------------------------------------- promise regime (Phase 4E)
+
+
+def test_conditional_pos_multiplier_and_cap() -> None:
+    boosted = program_value(
+        peak_sales_usd=1_000_000_000, stage=3, area="oncology", modality="small_molecule",
+        cfg=CFG, as_of=date(2026, 12, 10), pos_multiplier=3.0,
+    )
+    assert boosted["ptrs_base"] == pytest.approx(0.4416, abs=0.002)
+    assert boosted["ptrs"] == pytest.approx(0.95)  # capped, not >1
+
+
+def _promise_fixture(price: float):
+    from ii.promise import compute_promise
+
+    promise_cfg = {
+        "signal_multipliers": {"none": 1.0, "positive_pivotal": 1.9},
+        "pos_cap": 0.95,
+        "platform_uplift": 1.25,
+        "deal_multiple_ev_to_peak": {"1": 0.5, "2": 1.5, "3": 2.5, "4": 4.5},
+        "financing_haircut_runway_lt_1y": 0.15,
+        "companies": {
+            "AAA": {
+                "lead": {
+                    "match": "drugx", "signal": "positive_pivotal",
+                    "global_peak_usd": {"low": 1_000_000_000, "base": 2_000_000_000, "high": 4_000_000_000},
+                },
+                "followers": [],
+            }
+        },
+    }
+    company = {
+        "cash": 500_000_000, "total_debt": 0.0, "shares": 100_000_000,
+        "archetype": "late_clinical_biotech", "price": price, "cash_runway_years": 2.0,
+    }
+    rows = [{
+        "nct_id": "NCT1", "intervention_name": "DrugX", "other_names": [],
+        "phases": ["PHASE3"], "primary_completion_date": date(2028, 1, 1),
+    }]
+    matched = [{**rows[0], "peak_entry": {"modality": "small_molecule", "area": "oncology"}, "peak_sales_usd": 1_000_000_000}]
+    conservative = {"per_share": 5.0, "corporate_cost_pv_usd": 100_000_000}
+    return compute_promise(
+        company=company, ticker="AAA", pipeline_rows=rows, matched_v1=matched,
+        conservative=conservative, rnpv_cfg=CFG, promise_cfg=promise_cfg,
+        as_of=date(2026, 12, 10),
+    )
+
+
+def test_promise_regime_classification() -> None:
+    low = _promise_fixture(price=2.0)
+    assert low is not None and low["regime"] == "undervalued"
+    assert low["promise_low_per_share"] == 5.0
+
+    mid_price = (low["promise_low_per_share"] + low["promise_high_per_share"]) / 2
+    mid = _promise_fixture(price=mid_price)
+    assert mid is not None and mid["regime"] == "fairly valued"
+    assert mid["lead_ptrs_conditional"] > mid["lead_ptrs_base"]
+
+    high = _promise_fixture(price=low["promise_high_per_share"] * 3)
+    assert high is not None and high["regime"] == "overvalued"
+    assert high["implied_global_peak_scale"] is not None and high["implied_global_peak_scale"] > 3
+
+
+def test_promise_unregistered_ticker_returns_none() -> None:
+    from ii.promise import compute_promise
+
+    out = compute_promise(
+        company={"shares": 1_000_000, "price": 10.0, "archetype": "late_clinical_biotech"},
+        ticker="ZZZZ", pipeline_rows=[], matched_v1=[], conservative=None,
+        rnpv_cfg=CFG, promise_cfg={"companies": {}}, as_of=date(2026, 12, 10),
+    )
+    assert out is None

@@ -26,6 +26,7 @@ import numpy as np
 from psycopg.types.json import Jsonb
 
 from . import db, peers, rnpv
+from . import promise as promise_mod
 from .fundamentals import load_config, snapshots
 
 log = logging.getLogger(__name__)
@@ -1045,6 +1046,7 @@ def compute_valuation(
     pipeline_programs: list[dict[str, Any]] | None = None,
     peak_registry: list[dict[str, Any]] | None = None,
     rnpv_cfg: dict[str, Any] | None = None,
+    promise_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pure per-company valuation (no DB writes).
 
@@ -1108,6 +1110,42 @@ def compute_valuation(
             **rnpv_result,
             "unmatched_program_count": max(0, len(pipeline_programs or []) - len(rnpv_result["programs"])),
         }
+        # Phase 4E promise regime (VC/acquirer lens, docs/11): conditional PoS
+        # after documented data signals + global multi-indication peaks +
+        # follower options + acquisition ceiling. When registered, fair_mid
+        # becomes the promise base and fair_high the promise ceiling; the
+        # conservative SOTP above remains metrics.rnpv (the floor).
+        if promise_cfg and company.get("ticker"):
+            promise_company = {
+                "cash": company.get("cash"),
+                "total_debt": company.get("total_debt"),
+                "shares": company.get("shares"),
+                "archetype": company.get("archetype"),
+                "price": company.get("price"),
+                "cash_runway_years": diagnostics.get("cash_runway_years"),
+            }
+            promise_result = promise_mod.compute_promise(
+                company=promise_company,
+                ticker=str(company["ticker"]),
+                pipeline_rows=pipeline_programs or [],
+                matched_v1=matched,
+                conservative=rnpv_result,
+                rnpv_cfg=rnpv_cfg,
+                promise_cfg=promise_cfg,
+                as_of=as_of,
+            )
+            if promise_result:
+                diagnostics["promise"] = promise_result
+                methods["promise_value"] = promise_result["promise_base_per_share"]
+                values = [value for value in methods.values() if value is not None and value > 0]
+                fair_mid = promise_result["promise_base_per_share"]
+                fair_high = max(float(promise_result["promise_high_per_share"]), float(fair_mid))
+                diagnostics["valuation_note"] = (
+                    "Promise-regime value (docs/11 Phase 4E): fair_mid = conditional-PoS "
+                    "global-peak SOTP base; fair_low = conservative failure value; "
+                    "fair_high = acquisition-lens ceiling. Regime and implied assumptions "
+                    "in metrics.promise."
+                )
 
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid
@@ -1192,6 +1230,10 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         rnpv_cfg = rnpv.load_config()
     except Exception:
         peak_registry, rnpv_cfg = [], None
+    try:
+        promise_cfg = promise_mod.load_registry()
+    except Exception:
+        promise_cfg = None
     rows = []
     evaluated = 0
     with_values = 0
@@ -1223,6 +1265,7 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             pipeline_programs=pipeline_by_company.get(company["company_id"], []),
             peak_registry=peak_registry,
             rnpv_cfg=rnpv_cfg,
+            promise_cfg=promise_cfg,
         )
         fair_low = result["fair_low"]
         fair_mid = result["fair_mid"]
