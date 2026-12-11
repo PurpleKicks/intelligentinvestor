@@ -44,6 +44,38 @@ nodes:
     type: material
     label: "Silicon wafers (detector/electronics)"
     properties: {concentration: 0.5}
+  - id: component:ddr5_memory_modules
+    type: component
+    label: "DDR5 memory modules (RDIMM)"
+    properties: {capacity_tightness: 0.5}
+  - id: component:dram_core_dies
+    type: component
+    label: "DRAM core dies (HBM layers)"
+    properties: {concentration: 0.7, qualification_months: 18}
+  - id: material:gold_bonding_wire
+    type: material
+    label: "Gold bonding wire (die attach/interconnect)"
+    properties: {concentration: 0.5}
+  - id: material:gold
+    type: material
+    label: "Gold (bonding wire feedstock)"
+    properties: {concentration: 0.3}
+  - id: component:ups_battery_racks
+    type: component
+    label: "UPS battery racks (datacenter backup)"
+    properties: {}
+  - id: component:lithium_ion_cells
+    type: component
+    label: "Lithium-ion cells (LFP/NMC racks)"
+    properties: {concentration: 0.7}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
+  - id: material:cement
+    type: material
+    label: "Cement/concrete (slabs)"
+    properties: {concentration: 0.3}
 edges:
   - src: platform:cloud_virtualization
     dst: product:cloud_instance
@@ -99,3 +131,51 @@ edges:
     criticality: 0.8
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Switchgear, busbar and cabling are copper-intensive electrical infrastructure.", locator: "DOE, electrical systems"}
+  - src: component:compute_nodes
+    dst: component:ddr5_memory_modules
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.micron.com/", quote: "Servers populate DDR5 RDIMM modules built from DRAM dies for main memory.", locator: "Micron, server DRAM"}
+  - src: component:ddr5_memory_modules
+    dst: component:dram_core_dies
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.micron.com/", quote: "Memory modules are assembled from DRAM dies bonded and packaged onto PCBs.", locator: "Micron, memory modules"}
+  - src: component:dram_core_dies
+    dst: material:gold_bonding_wire
+    relation: uses_input
+    criticality: 0.6
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Gold bonding wire interconnects dies inside semiconductor packages.", locator: "USGS, gold uses"}
+  - src: material:gold_bonding_wire
+    dst: material:gold
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Bonding wire is drawn from refined gold feedstock.", locator: "USGS, gold refining"}
+  - src: facility:datacenter_shell
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Datacenter structures are steel-framed industrial buildings.", locator: "DOE, steel applications"}
+  - src: facility:datacenter_shell
+    dst: material:cement
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Concrete slabs and tilt-up panels use cement as core binder material.", locator: "USGS, cement commodity summary"}
+  - src: equipment:power_distribution
+    dst: component:ups_battery_racks
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.vertiv.com/", quote: "UPS battery racks bridge datacenter loads during utility outages.", locator: "Vertiv, UPS systems"}
+  - src: component:ups_battery_racks
+    dst: component:lithium_ion_cells
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Modern UPS systems use lithium-ion battery racks for backup energy.", locator: "DOE, datacenter backup power"}

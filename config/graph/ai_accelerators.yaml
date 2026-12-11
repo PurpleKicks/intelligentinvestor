@@ -56,6 +56,74 @@ nodes:
     type: material
     label: "Copper (electrical)"
     properties: {concentration: 0.4}
+  - id: component:dram_core_dies
+    type: component
+    label: "DRAM core dies (HBM layers)"
+    properties: {concentration: 0.7, qualification_months: 18}
+  - id: material:molded_underfill
+    type: material
+    label: "Molded underfill (epoxy encapsulant)"
+    properties: {concentration: 0.6}
+  - id: material:solder_alloys
+    type: material
+    label: "Solder alloys (microbump Sn-Ag-Cu)"
+    properties: {concentration: 0.5}
+  - id: material:tin
+    type: material
+    label: "Tin (pure, EUV target feedstock)"
+    properties: {concentration: 0.5}
+  - id: equipment:tsv_hybrid_bonding_line
+    type: equipment
+    label: "TSV etch/plating and hybrid bonding line"
+    properties: {concentration: 0.7, qualification_months: 24}
+  - id: component:euv_mirror_system
+    type: component
+    label: "EUV multilayer mirror system (Mo/Si)"
+    properties: {concentration: 0.95, substitutability: 0.05, qualification_months: 36}
+  - id: material:molybdenum
+    type: material
+    label: "Molybdenum (mirror coating)"
+    properties: {concentration: 0.6}
+  - id: component:tin_plasma_source
+    type: component
+    label: "Laser-produced plasma tin source"
+    properties: {concentration: 0.9, qualification_months: 24}
+  - id: equipment:co2_laser_system
+    type: equipment
+    label: "CO2 laser drive system (EUV)"
+    properties: {concentration: 0.8}
+  - id: component:laser_optics
+    type: component
+    label: "Laser optics (fused silica elements)"
+    properties: {}
+  - id: material:fused_silica_glass
+    type: material
+    label: "Fused silica glass (optics)"
+    properties: {concentration: 0.6}
+  - id: material:photoresist
+    type: material
+    label: "Photoresist (lithography chemicals)"
+    properties: {concentration: 0.7, qualification_months: 18}
+  - id: material:petrochemical_feedstocks
+    type: material
+    label: "Petrochemical feedstocks"
+    properties: {substitutability: 0.6}
+  - id: component:ups_battery_racks
+    type: component
+    label: "UPS battery racks (datacenter backup)"
+    properties: {}
+  - id: component:lithium_ion_cells
+    type: component
+    label: "Lithium-ion cells (LFP/NMC racks)"
+    properties: {concentration: 0.7}
+  - id: component:electric_motor
+    type: component
+    label: "Electric motor (compressor/pump duty)"
+    properties: {concentration: 0.4}
+  - id: material:carbon_steel
+    type: material
+    label: "Carbon steel (structural/automation)"
+    properties: {concentration: 0.3}
 edges:
   - src: platform:ai_accelerators
     dst: product:ai_accelerator_module
@@ -129,3 +197,129 @@ edges:
     criticality: 0.8
     confidence: 0.85
     evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Switchgear, busbar and cabling are copper-intensive electrical infrastructure.", locator: "DOE, datacenter electrical systems"}
+  - src: component:hbm_stacks
+    dst: component:dram_core_dies
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://en.wikipedia.org/wiki/High_Bandwidth_Memory", quote: "Within the stack the dies are vertically interconnected by through-silicon vias (TSVs) and microbumps.", locator: "Wikipedia, High Bandwidth Memory"}
+  - src: component:dram_core_dies
+    dst: equipment:wafer_fab
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.appliedmaterials.com/", quote: "Plating is essential for forming the through-silicon vias within DRAM dies and the microbumps that connect those dies.", locator: "Applied Materials, HBM bottlenecks"}
+  - src: component:dram_core_dies
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://en.wikipedia.org/wiki/High_Bandwidth_Memory", quote: "HBM stacks thin DRAM dies with through-silicon vias drilled through the silicon.", locator: "Wikipedia, High Bandwidth Memory"}
+  - src: component:hbm_stacks
+    dst: equipment:tsv_hybrid_bonding_line
+    relation: requires_equipment
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.appliedmaterials.com/", quote: "TSV fabrication and microbump formation require specialized etch, plating and bonding equipment.", locator: "Applied Materials, HBM bottlenecks"}
+  - src: equipment:tsv_hybrid_bonding_line
+    dst: material:solder_alloys
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://news.skhynix.com/", quote: "DRAM dies are connected using micro-bumps and stacked; hybrid bonding replaces bumps with copper pads.", locator: "SK hynix, hybrid bonding tech note"}
+  - src: material:solder_alloys
+    dst: material:tin
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Solder alloys are predominantly tin alloyed with silver and copper.", locator: "USGS, tin commodity summary"}
+  - src: component:hbm_stacks
+    dst: material:molded_underfill
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://mlq.ai/", quote: "Microbumps leave a gap that must be filled with molded underfill to hold the HBM stack together and carry heat.", locator: "MLQ Academy, inside an HBM stack"}
+  - src: equipment:euv_lithography
+    dst: component:euv_mirror_system
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "ZEISS developed multilayer mirror coatings of alternating molybdenum and silicon layers, stacked up to 100 layers.", locator: "ZEISS SMT, EUV multilayer mirrors"}
+  - src: component:euv_mirror_system
+    dst: material:molybdenum
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "EUV mirrors alternate molybdenum and silicon layers to reflect 13.5 nm light.", locator: "ZEISS SMT, EUV mirrors"}
+  - src: equipment:euv_lithography
+    dst: component:tin_plasma_source
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "50,000 droplets of tin are fired into a vacuum chamber every second and struck by CO2 laser pulses to create plasma.", locator: "ZEISS SMT, EUV source"}
+  - src: component:tin_plasma_source
+    dst: material:tin
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "Molten tin droplets are the target material struck by the CO2 laser pulses.", locator: "ZEISS SMT, tin plasma source"}
+  - src: component:tin_plasma_source
+    dst: equipment:co2_laser_system
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "A high-power CO2 laser from TRUMPF strikes the tin droplets to generate EUV plasma.", locator: "ZEISS SMT, EUV laser"}
+  - src: equipment:co2_laser_system
+    dst: component:laser_optics
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.zeiss.com/", quote: "CO2 laser beams are delivered through precision optical components.", locator: "ZEISS SMT, laser optics"}
+  - src: component:laser_optics
+    dst: material:fused_silica_glass
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.corning.com/", quote: "Fused silica glass is the standard material for precision laser optics.", locator: "Corning, fused silica"}
+  - src: equipment:wafer_fab
+    dst: material:photoresist
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Photoresist coatings pattern wafers before exposure in lithography scanners.", locator: "ASML, lithography process"}
+  - src: material:photoresist
+    dst: material:petrochemical_feedstocks
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Photoresist polymers derive from petrochemical resin feedstocks.", locator: "DOE, photoresist chemistry"}
+  - src: equipment:datacenter_power_distribution
+    dst: component:ups_battery_racks
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.vertiv.com/", quote: "UPS battery racks bridge datacenter loads during utility outages.", locator: "Vertiv, UPS systems"}
+  - src: component:ups_battery_racks
+    dst: component:lithium_ion_cells
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Modern UPS systems use lithium-ion battery racks for backup energy.", locator: "DOE, datacenter backup power"}
+  - src: component:cryogenic_compressor
+    dst: component:electric_motor
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Compressors are driven by electric motors coupled to the compression stage.", locator: "DOE, compressor systems"}
+  - src: component:electric_motor
+    dst: material:copper
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Motor windings are copper wire wound around steel cores.", locator: "DOE, electric motors"}
+  - src: component:electric_motor
+    dst: material:carbon_steel
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.energy.gov/", quote: "Motor housings and shafts are carbon steel fabrications.", locator: "DOE, motor materials"}

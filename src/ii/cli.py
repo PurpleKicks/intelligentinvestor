@@ -1353,6 +1353,26 @@ def cmd_ranking_monitor(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_graph_leaves(args: argparse.Namespace) -> int:
+    from .graph import leaves as graph_leaves
+
+    conn = db.connect()
+    try:
+        report = graph_leaves.incomplete_leaves(conn)
+    finally:
+        conn.close()
+    total = 0
+    for entry in report:
+        leaves = entry["incomplete_leaves"]
+        total += len(leaves)
+        print(f"\n{entry['anchor']} ({entry['anchor_label']}) — {entry['node_count']} nodes, {len(leaves)} incomplete leaves")
+        for leaf in leaves:
+            print(f"  depth {leaf['depth']} {leaf['node_type']}: {leaf['label']} ({leaf['node_id']})")
+    print(f"\ntotal incomplete leaves: {total} across {len(report)} anchors")
+    return 0
+
+
 def cmd_extract_run(args: argparse.Namespace) -> int:
     settings = get_settings()
     settings.ensure_dirs()
@@ -1745,6 +1765,11 @@ def build_parser() -> argparse.ArgumentParser:
         "discover", help="bottom-up supply-chain discovery from SEC hypothesis edges + pipeline"
     )
     discover_cmd.set_defaults(func=cmd_graph_discover)
+
+    leaves_cmd = graph_sub.add_parser(
+        "leaves", help="audit BOMs for nodes with no inputs yet (deepening worklist)"
+    )
+    leaves_cmd.set_defaults(func=cmd_graph_leaves)
 
     report = graph_sub.add_parser("report", help="show latest chain summaries and chokepoints")
     report.add_argument("anchors", nargs="*", default=None, help="anchor node ids (default: all)")
