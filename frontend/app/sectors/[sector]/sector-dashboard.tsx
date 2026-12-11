@@ -1,5 +1,9 @@
 import Link from "next/link";
 
+import GlossaryTerm from "@/components/GlossaryTerm";
+
+import GlobalSearch from "@/components/GlobalSearch";
+
 import ReviewActions from "@/components/ReviewActions";
 import {
   money,
@@ -715,6 +719,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
             </span>
           </div>
           <nav className={styles.nav}>
+            <GlobalSearch />
             <Link href="/" className={styles.navLink}>
               Home
             </Link>
@@ -729,7 +734,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
             <Link href="/portfolio" className={styles.navLink}>
               Portfolio
             </Link>
-            <span className={styles.navLink}>v{meta.version}</span>
+            
           </nav>
         </header>
 
@@ -748,7 +753,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           <div className={styles.metaBlock}>
             <span className={styles.statusPill}>
               <span className={styles.statusDot} />
-              {current.is_active ? "published data · local build" : "not built · structure only"}
+              {current.is_active ? "Published data" : "not built · structure only"}
             </span>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>Prices as of</span>
@@ -805,54 +810,8 @@ function DashboardView({ data }: { data: SectorDashboard }) {
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <div>
-              <div className={styles.sectionEyebrow}>01 · risk hierarchy</div>
-              <h2 className={styles.sectionTitle}>Market → sector → stock</h2>
-            </div>
-            <div className={styles.sectionNote}>
-              Exactly three levels. Biotech is a context sub-regime of health care, not a fourth
-              top-level entity.
-            </div>
-          </div>
-          <Levels data={data} />
-          <div className={styles.grid3} style={{ marginTop: 16 }}>
-            {regime
-              .filter((row) => row.level !== "context")
-              .map((row) => (
-                <RegimeCard key={row.entity} row={row} />
-              ))}
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <div>
-              <div className={styles.sectionEyebrow}>02 · transition probabilities</div>
-              <h2 className={styles.sectionTitle}>How the state probabilities arise</h2>
-            </div>
-            <div className={styles.sectionNote}>
-              A three-state Gaussian HMM is fitted causally on weekly features. The transition
-              matrix is the fitted model; the observed table is an out-of-sample check.
-            </div>
-          </div>
-          <div className={styles.stack}>
-            {regime.map((row) => (
-              <TransitionMatrix key={`transition-${row.entity}`} row={row} />
-            ))}
-          </div>
-          {regime.length > 0 && (
-            <div className={styles.grid2} style={{ marginTop: 16 }}>
-              {regime.slice(0, 2).map((row) => (
-                <DriverTable key={`drivers-${row.entity}`} row={row} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <div>
-              <div className={styles.sectionEyebrow}>03 · gated screen</div>
-              <h2 className={styles.sectionTitle}>Largest gaps to fair value, after the graph gate</h2>
+              <div className={styles.sectionEyebrow}>01 · gated screen</div>
+              <h2 className={styles.sectionTitle}>Largest gaps to fair value, after the <GlossaryTerm term="graph gate">graph gate</GlossaryTerm></h2>
             </div>
             <div className={styles.sectionNote}>
               {opportunities.gate.rule}. {opportunities.gate.note}
@@ -948,10 +907,27 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           )}
         </section>
 
+        {oversubscription && (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <div>
+                <div className={styles.sectionEyebrow}>02 · oversubscription scorecard</div>
+                <h2 className={styles.sectionTitle}><GlossaryTerm term="oversubscription">Demand versus capacity</GlossaryTerm> to deliver</h2>
+              </div>
+              <div className={styles.sectionNote}>
+                The <em>Oversubscribed</em> lens: demand exceeding capacity. Four drivers, twelve
+                named rules with evidence on every company page. Missing data lowers coverage and
+                confidence — it never reads as a perfect score.
+              </div>
+            </div>
+            <OversubscriptionTable data={oversubscription} />
+          </section>
+        )}
+
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <div>
-              <div className={styles.sectionEyebrow}>04 · supply chain</div>
+              <div className={styles.sectionEyebrow}>03 · supply chain</div>
               <h2 className={styles.sectionTitle}>Chains and chokepoints</h2>
             </div>
             <div className={styles.sectionNote}>
@@ -968,7 +944,7 @@ function DashboardView({ data }: { data: SectorDashboard }) {
               </div>
               <div className={styles.card} style={{ marginTop: 16 }}>
                 <div className={styles.cardHead}>
-                  <h3>How a chokepoint is calculated</h3>
+                  <h3>How a <GlossaryTerm term="chokepoint">chokepoint</GlossaryTerm> is calculated</h3>
                   <span className={styles.monoMuted}>
                     score = 100 × Σ weight × sub-score × min(confidence)
                   </span>
@@ -1079,28 +1055,61 @@ function DashboardView({ data }: { data: SectorDashboard }) {
           )}
         </section>
 
-        {oversubscription && (
-          <section className={styles.section}>
-            <div className={styles.sectionHead}>
-              <div>
-                <div className={styles.sectionEyebrow}>05 · oversubscription scorecard</div>
-                <h2 className={styles.sectionTitle}>Demand versus capacity to deliver</h2>
-              </div>
-              <div className={styles.sectionNote}>
-                The <em>Oversubscribed</em> lens: demand exceeding capacity. Four drivers, twelve
-                named rules with evidence on every company page. Missing data lowers coverage and
-                confidence — it never reads as a perfect score.
-              </div>
+        <details className={styles.regimeDetails}>
+          <summary className={styles.regimeSummary}>04 · Market weather — regime probabilities & transitions (tap to expand)</summary>
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <div>
+              <div className={styles.sectionEyebrow}>Market → sector → stock</div>
+              <h2 className={styles.sectionTitle}>Market → sector → stock</h2>
             </div>
-            <OversubscriptionTable data={oversubscription} />
-          </section>
-        )}
+            <div className={styles.sectionNote}>
+              Exactly three levels. Biotech is a context sub-regime of health care, not a fourth
+              top-level entity.
+            </div>
+          </div>
+          <Levels data={data} />
+          <div className={styles.grid3} style={{ marginTop: 16 }}>
+            {regime
+              .filter((row) => row.level !== "context")
+              .map((row) => (
+                <RegimeCard key={row.entity} row={row} />
+              ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <div>
+              <div className={styles.sectionEyebrow}>How the regime probabilities arise</div>
+              <h2 className={styles.sectionTitle}>How the state probabilities arise</h2>
+            </div>
+            <div className={styles.sectionNote}>
+              A three-state Gaussian HMM is fitted causally on weekly features. The transition
+              matrix is the fitted model; the observed table is an out-of-sample check.
+            </div>
+          </div>
+          <div className={styles.stack}>
+            {regime.map((row) => (
+              <TransitionMatrix key={`transition-${row.entity}`} row={row} />
+            ))}
+          </div>
+          {regime.length > 0 && (
+            <div className={styles.grid2} style={{ marginTop: 16 }}>
+              {regime.slice(0, 2).map((row) => (
+                <DriverTable key={`drivers-${row.entity}`} row={row} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        </details>
 
         {isHealthcare && (
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <div>
-                <div className={styles.sectionEyebrow}>06 · evidence</div>
+                <div className={styles.sectionEyebrow}>05 · evidence</div>
                 <h2 className={styles.sectionTitle}>SEC review queue</h2>
               </div>
               <div className={styles.sectionNote}>

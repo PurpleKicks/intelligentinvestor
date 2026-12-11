@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import GlobalSearch from "@/components/GlobalSearch";
+
 import { loadSectors, type Sector } from "@/lib/api";
 import "../dashboard.css";
 
@@ -68,6 +70,7 @@ export default async function SectorsPage() {
             <span className="ii-brandMeta">eleven-sector dashboard</span>
           </div>
           <nav className="ii-nav">
+            <GlobalSearch />
             <Link href="/" className="ii-navLink">
               Home
             </Link>
@@ -95,7 +98,7 @@ export default async function SectorsPage() {
           <div className="ii-metaBlock">
             <span className="ii-statusPill">
               <span className="ii-statusDot" />
-              canonical taxonomy · v1
+              eleven-sector taxonomy
             </span>
             <div className="ii-metaRow">
               <span className="ii-metaLabel">Sectors</span>

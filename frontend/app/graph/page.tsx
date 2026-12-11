@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import GlobalSearch from "@/components/GlobalSearch";
+
 import { loadChains, shortDate, type ChainRow } from "@/lib/api";
 import GraphExplorer from "./graph-explorer";
 import "../dashboard.css";
@@ -65,6 +67,7 @@ export default async function GraphPage({
             <span className="ii-brandMeta">supply-chain graph</span>
           </div>
           <nav className="ii-nav">
+            <GlobalSearch />
             <Link href="/" className="ii-navLink">
               Home
             </Link>

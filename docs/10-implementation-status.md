@@ -584,6 +584,16 @@ uv run ii portfolio master
 - Convergence spot-check: materials oversubscription APD constrained at top; every banded
   name graph-qualified (Phase 4G invariant holds in new sectors).
 - 147 tests pass; ruff clean; Next build clean.
+- **P1 customer-experience pass (2026-12-11)**: sector pages reordered answer-first
+  (gated screen -> oversubscription -> supply chain; regime/transitions collapsed into a
+  "Market weather" <details>); glossary tooltips for coined terms (chokepoint, graph gate,
+  rNPV, PTRS, promise regime, catch score, regime); fair-range caption naming the
+  min/max methods behind low/high; DGX graph-panel copy reconciled ("connected via edges,
+  not on any BOM path"); global search (companies + graph nodes) in all topbars;
+  /portfolio de-duplicated (healthcare regime snapshot section removed — master assembly
+  supersedes it — order now ranking -> sleeve -> master -> catalysts, fits table visible
+  even at 100% cash); version stamps removed from customer chrome. Review queue and debug
+  numbers intentionally remain visible (user decision: no admin/user split).
 - **P0 customer-experience fixes (2026-12-11, commit after 4K)**: anchor sector tags backfilled
   in DB (sector-filtered chains were returning 0 on every sector page); chokepoint score
   rendering fixed (31.25 shown as 3125% -> 31%); stale copy removed (sectors index, Levels

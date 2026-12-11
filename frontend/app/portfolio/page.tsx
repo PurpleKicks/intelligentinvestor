@@ -1,9 +1,10 @@
 import Link from "next/link";
+
+import GlobalSearch from "@/components/GlobalSearch";
 import { connection } from "next/server";
 
 import {
   loadPipeline,
-  loadPortfolio,
   loadRanking,
   loadMasterPortfolio,
   loadSectorPortfolio,
@@ -14,7 +15,6 @@ import {
   signedPercent,
   title,
   type PipelineProgram,
-  type PortfolioSnapshot,
   type RankingSnapshot,
   type MasterPortfolio,
   type SectorPortfolio,
@@ -28,7 +28,13 @@ export const instant = false;
 function MasterSection({ master }: { master: MasterPortfolio }) {
   const payload = master.payload;
   const perf = master.performance;
-  const sectors = Object.entries(payload.sector_weights ?? {}).sort((a, b) => b[1] - a[1]);
+  const sectorKeys = new Set([
+    ...Object.keys(payload.sector_weights ?? {}),
+    ...Object.keys(payload.sector_fits ?? {}),
+  ]);
+  const sectors = [...sectorKeys]
+    .map((sector) => [sector, payload.sector_weights?.[sector] ?? 0] as [string, number])
+    .sort((a, b) => b[1] - a[1]);
   return (
     <section className="ii-section">
       <div className="ii-sectionHead">
@@ -133,7 +139,7 @@ function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
         <div className="ii-sectionNote">
           No market/sector risk overlay in this table (applied only at the final
           multi-sector portfolio step). Score = value ratio (promise/fair vs price),
-          oversubscription, chokepoint, and clinical signal. Registry v{payload.registry_version}.
+          oversubscription, chokepoint, and clinical signal. 
         </div>
       </div>
       <div className="ii-card ii-tableWrap">
@@ -359,198 +365,6 @@ function SubPortfolioSection({ sub }: { sub: SectorPortfolio }) {
   );
 }
 
-function SnapshotSection({ snap }: { snap: PortfolioSnapshot }) {
-  const payload = snap.payload;
-  const holdings = payload.holdings ?? [];
-  const shadow = payload.shadow_holdings ?? [];
-  return (
-    <section className="ii-section">
-      <div className="ii-sectionHead">
-        <div>
-          <div className="ii-sectionEyebrow">02 · regime-applied snapshot (master step)</div>
-          <h2 className="ii-sectionTitle">Holdings as of {snap.as_of}</h2>
-        </div>
-        <div className="ii-sectionNote">
-          Registry v{payload.registry_version} · geometric composite ranked, graph-gated,
-          capped — residual is cash or T-bill proxy.
-        </div>
-      </div>
-
-      <div className="ii-kpiGrid">
-        <div className="ii-kpi">
-          <span>cash / T-bill proxy</span>
-          <strong>{percent(payload.cash_weight, 1)}</strong>
-        </div>
-        <div className="ii-kpi">
-          <span>cash-switch weight</span>
-          <strong>{percent(payload.cash_switch_weight, 1)}</strong>
-        </div>
-        <div className="ii-kpi">
-          <span>market P(crash)</span>
-          <strong>{percent(payload.p_crash_market, 0)}</strong>
-        </div>
-        <div className="ii-kpi">
-          <span>eligible pool</span>
-          <strong>{payload.counts?.eligible ?? 0} of {payload.counts?.candidates ?? 0} gated names</strong>
-        </div>
-      </div>
-
-      <div className="ii-card ii-tableWrap">
-        <table className="ii-table">
-          <thead>
-            <tr>
-              <th>Ticker</th>
-              <th>Company</th>
-              <th className="ii-num">Weight</th>
-              <th className="ii-num">Composite</th>
-              <th className="ii-num">V / O / C / R</th>
-              <th className="ii-num">Price</th>
-              <th className="ii-num">Fair low–high</th>
-              <th className="ii-num">EV (net)</th>
-              <th>Thesis break</th>
-            </tr>
-          </thead>
-          <tbody>
-            {holdings.map((h) => {
-              const comp = h.components ?? { v: null, o: null, c: null, r: null };
-              return (
-                <tr key={h.ticker}>
-                  <td className="ii-ticker">
-                    <a
-                      className="ii-link"
-                      href={`https://finance.yahoo.com/quote/${h.ticker}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {h.ticker} ↗
-                    </a>
-                  </td>
-                  <td className="ii-companyName">
-                    <Link className="ii-linkMuted" href={`/company/${h.ticker}`}>
-                      {h.name}
-                    </Link>
-                  </td>
-                  <td className="ii-num">{percent(h.weight, 2)}</td>
-                  <td className="ii-num">{number(h.composite, 3)}</td>
-                  <td className="ii-num">
-                    {number(comp.v, 2)} / {number(comp.o, 2)} / {number(comp.c, 2)} / {number(comp.r, 2)}
-                  </td>
-                  <td className="ii-num">{price(h.price)}</td>
-                  <td className="ii-num">
-                    {money(h.fair_low, 0)}–{money(h.fair_high, 0)}
-                  </td>
-                  <td className="ii-num">{signedPercent(h.ev?.ev_return_net ?? null)}</td>
-                  <td>
-                    {h.thesis_break.length === 0 ? (
-                      <span className="ii-tag">none</span>
-                    ) : (
-                      <span className="ii-tagWarn" title={h.thesis_break.join(" · ")}>
-                        {h.thesis_break.length} active
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-            {holdings.length === 0 && (
-              <tr>
-                <td colSpan={9} className="ii-empty">
-                  No holdings: the cash switch and the entry rule currently keep the model in
-                  cash/T-bills. See excluded names below — nothing is silently dropped.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {shadow.length > 0 && (
-        <div className="ii-card ii-tableWrap" style={{ marginTop: 16 }}>
-          <div className="ii-cardHead">
-            <h3>Shadow book (blocked by cash switch)</h3>
-            <span className="ii-mono ii-faint">what full investment would hold today</span>
-          </div>
-          <table className="ii-table">
-            <thead>
-              <tr>
-                <th>Ticker</th>
-                <th>Company</th>
-                <th className="ii-num">Weight at full investment</th>
-                <th className="ii-num">Composite</th>
-                <th className="ii-num">Price</th>
-                <th className="ii-num">Fair mid</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shadow.map((h) => (
-                <tr key={h.ticker}>
-                  <td className="ii-ticker">
-                    <a
-                      className="ii-link"
-                      href={`https://finance.yahoo.com/quote/${h.ticker}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {h.ticker} ↗
-                    </a>
-                  </td>
-                  <td className="ii-companyName">
-                    <Link className="ii-linkMuted" href={`/company/${h.ticker}`}>
-                      {h.name}
-                    </Link>
-                  </td>
-                  <td className="ii-num">{percent(h.weight_at_full_investment, 2)}</td>
-                  <td className="ii-num">{number(h.composite, 3)}</td>
-                  <td className="ii-num">{price(h.price)}</td>
-                  <td className="ii-num">{money(h.fair_mid, 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {(payload.excluded ?? []).length > 0 && (
-        <div className="ii-card ii-tableWrap" style={{ marginTop: 16 }}>
-          <div className="ii-cardHead">
-            <h3>Graph-qualified but not held</h3>
-            <span className="ii-mono ii-faint">every exclusion carries its rule reason</span>
-          </div>
-          <table className="ii-table">
-            <thead>
-              <tr>
-                <th>Ticker</th>
-                <th>Why it is not held</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payload.excluded.map((entry) => (
-                <tr key={entry.ticker ?? "—"}>
-                  <td className="ii-ticker">
-                    {entry.ticker ? (
-                      <a
-                        className="ii-link"
-                        href={`https://finance.yahoo.com/quote/${entry.ticker}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {entry.ticker} ↗
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="ii-monoMuted">{entry.reasons.join(" · ")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function CatalystsSection({ programs }: { programs: PipelineProgram[] }) {
   const now = new Date();
   const windowStart = new Date(now.getTime() - 180 * 86400000);
@@ -567,7 +381,7 @@ function CatalystsSection({ programs }: { programs: PipelineProgram[] }) {
     <section className="ii-section">
       <div className="ii-sectionHead">
         <div>
-          <div className="ii-sectionEyebrow">02 · catalyst calendar</div>
+          <div className="ii-sectionEyebrow">03 · catalyst calendar</div>
           <h2 className="ii-sectionTitle">Readouts ahead — the forward-looking output</h2>
         </div>
         <div className="ii-sectionNote">
@@ -648,21 +462,19 @@ export default async function PortfolioPage() {
   // Opt into request-time rendering before CatalystsSection reads the
   // current date (Next 16 cache-components prerender guard).
   await connection();
-  let snap: PortfolioSnapshot | null = null;
   let ranking: RankingSnapshot | null = null;
   let sub: SectorPortfolio | null = null;
   let master: MasterPortfolio | null = null;
   let programs: PipelineProgram[] = [];
   let error: string | null = null;
   try {
-    [snap, ranking, sub, master, programs] = await Promise.all([
-      loadPortfolio().catch(() => null),
+    [ranking, sub, master, programs] = await Promise.all([
       loadRanking().catch(() => null),
       loadSectorPortfolio().catch(() => null),
       loadMasterPortfolio().catch(() => null),
       loadPipeline().catch(() => [] as PipelineProgram[]),
     ]);
-    if (!snap) error = "no snapshot yet";
+    if (!master && !ranking) error = "no portfolio data yet";
   } catch (cause) {
     error = cause instanceof Error ? cause.message : "unknown error";
   }
@@ -676,6 +488,7 @@ export default async function PortfolioPage() {
             <span className="ii-brandMeta">model portfolio · paper track record</span>
           </div>
           <nav className="ii-nav">
+            <GlobalSearch />
             <Link href="/" className="ii-navLink">Home</Link>
             <Link href="/sectors" className="ii-navLink">Sectors</Link>
             <Link href="/sectors/health_care" className="ii-navLink">Health care</Link>
@@ -697,14 +510,13 @@ export default async function PortfolioPage() {
           </div>
         </section>
 
-        {master && <MasterSection master={master} />}
         {ranking && <RankingSection ranking={ranking} />}
         {sub && <SubPortfolioSection sub={sub} />}
-        {snap ? (
-          <SnapshotSection snap={snap} />
-        ) : (
+        {master && <MasterSection master={master} />}
+        {!master && !ranking && (
           <div className="ii-card ii-empty" style={{ marginTop: 32 }}>
-            No portfolio snapshot yet. Run <code>ii portfolio build</code>.{" "}
+            Nothing published yet. Run <code>ii ranking build</code>,{" "}
+            <code>ii ranking subportfolio</code> and <code>ii portfolio master</code>.{" "}
             {error ? <code>{error}</code> : null}
           </div>
         )}
@@ -715,7 +527,7 @@ export default async function PortfolioPage() {
             <strong>Not investment advice.</strong> Model/paper portfolio from public data only:
             SEC EDGAR, USGS, openFDA, FRED, yfinance, ClinicalTrials.gov.
           </span>
-          <span>{percent(snap?.payload.cash_weight ?? null, 0)} cash · registry v{snap?.registry_version ?? "—"}</span>
+          <span>{percent(master?.payload.cash_weight ?? null, 0)} master cash · sleeves fully invested</span>
         </footer>
       </div>
     </main>

@@ -1,5 +1,9 @@
 import Link from "next/link";
 
+import GlossaryTerm from "@/components/GlossaryTerm";
+
+import GlobalSearch from "@/components/GlobalSearch";
+
 import {
   loadCompany,
   money,
@@ -216,6 +220,24 @@ function ValuationPanel({ data }: { data: CompanyDetail }) {
             <small>{shortDate(metrics.inputs?.price_date as string | null)}</small>
           </div>
         </div>
+
+        {(() => {
+          const entries = Object.entries(metrics.methods ?? {}).filter(
+            (entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0,
+          );
+          if (metrics.valuation_status !== "multiple_range" || entries.length < 2) return null;
+          const low = entries.reduce((a, b) => (a[1] <= b[1] ? a : b));
+          const high = entries.reduce((a, b) => (a[1] >= b[1] ? a : b));
+          const labelOf = (key: string) =>
+            (metrics.method_details?.[key]?.label as string | undefined) ?? key;
+          return (
+            <p className="ii-note">
+              Range = most pessimistic accepted method ({labelOf(low[0])}) to most optimistic (
+              {labelOf(high[0])}); mid = median method. A wide range means the methods disagree —
+              read the method table below, not just the endpoints.
+            </p>
+          );
+        })()}
 
         {clinical ? (
           <div className="ii-clinical">
@@ -540,7 +562,7 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
         <div className="ii-card">
           <div className="ii-cardHead">
             <div>
-              <h3>Promise regime (VC / acquirer lens)</h3>
+              <h3><GlossaryTerm term="promise regime">Promise regime</GlossaryTerm> (VC / acquirer lens)</h3>
               <span className="ii-mono ii-faint">
                 conditional PoS after data · global multi-indication peaks · acquisition ceiling
               </span>
@@ -586,7 +608,7 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
         <div className="ii-card">
           <div className="ii-cardHead">
             <div>
-              <h3>rNPV sum-of-the-parts (development-stage recipe)</h3>
+              <h3><GlossaryTerm term="rNPV">rNPV</GlossaryTerm> sum-of-the-parts (development-stage recipe)</h3>
               <span className="ii-mono ii-faint">
                 BIO base rates, unadjusted · conservative registry peaks (US lead indications)
               </span>
@@ -720,7 +742,9 @@ function GraphPanel({ data }: { data: CompanyDetail }) {
             <span>Chains</span>
             <p>
               {data.chains.length === 0
-                ? "No published chain includes this company yet."
+                ? data.graph_edges.length > 0
+                  ? "Connected via published edges below (full graph view), but not yet on any bill-of-materials path."
+                  : "No published chain includes this company yet."
                 : data.chains.map((chain) => (
                     <Link
                       key={chain.anchor_node}
@@ -996,6 +1020,7 @@ export default async function CompanyPage({
             <span className="ii-brandMeta">company evidence</span>
           </div>
           <nav className="ii-nav">
+            <GlobalSearch />
             <Link href="/" className="ii-navLink">
               Home
             </Link>
