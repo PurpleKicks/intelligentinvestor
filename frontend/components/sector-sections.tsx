@@ -112,7 +112,19 @@ export function RankingSection({ ranking }: { ranking: RankingSnapshot }) {
 
 function SleeveChart({ sub }: { sub: SectorPortfolio }) {
   const series = sub.performance?.series ?? [];
-  if (series.length === 0) return null;
+  if (series.length === 0) {
+    return (
+      <div className="ii-card" style={{ padding: 18, marginTop: 16 }}>
+        <h3>Sleeve performance since inception (indexed, inception = 100)</h3>
+        <p className="ii-faint">
+          No price data after inception yet (latest price:{" "}
+          {sub.performance?.latest_price_date ?? "none"}). Run{" "}
+          <code>ii ingest prices --companies</code> to backfill — performance is computed
+          live from stored daily prices, so the full daily path appears once prices land.
+        </p>
+      </div>
+    );
+  }
   const width = 960;
   const height = 220;
   const pad = 12;
@@ -133,7 +145,7 @@ function SleeveChart({ sub }: { sub: SectorPortfolio }) {
     <div className="ii-card" style={{ padding: 18, marginTop: 16 }}>
       <div className="ii-cardHead">
         <h3>Sleeve performance since inception (indexed, inception = 100)</h3>
-        <span className="ii-mono ii-faint">solid = healthcare sleeve · dashed = SPY</span>
+        <span className="ii-mono ii-faint">solid = sleeve · dashed = SPY</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="Sub-portfolio performance chart">
         {series.length > 1 && (

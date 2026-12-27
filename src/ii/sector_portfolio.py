@@ -160,7 +160,7 @@ def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
         if not start or not latest_row:
             continue
         latest = float(latest_row["adj_close"])
-        latest_date = latest_row["date"] or latest_date
+        latest_date = max(latest_date or latest_row["date"], latest_row["date"])
         growth = latest / start
         contribution = float(h["weight"]) * growth
         total += contribution
