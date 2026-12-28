@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 from psycopg.types.json import Jsonb
 
-from . import db, peers, rnpv
+from . import biotech_mc, db, peers, rnpv
 from . import promise as promise_mod
 from .fundamentals import load_config, snapshots
 
@@ -1139,6 +1139,7 @@ def compute_valuation(
     peak_registry: list[dict[str, Any]] | None = None,
     rnpv_cfg: dict[str, Any] | None = None,
     promise_cfg: dict[str, Any] | None = None,
+    mc_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pure per-company valuation (no DB writes).
 
@@ -1256,6 +1257,43 @@ def compute_valuation(
                 "in metrics.promise."
             )
 
+    # Phase 4F biotech Monte Carlo (docs/11): distribution around the rNPV
+    # base only — metrics.biotech_mc never feeds fair_low/mid/high.
+    if mc_cfg and rnpv_result:
+        _entry_by_nct = {
+            str(m_.get("nct_id") or ""): (m_.get("peak_entry") or {}) for m_ in (matched or [])
+        }
+        mc_programs = []
+        for prog in rnpv_result["programs"]:
+            entry = _entry_by_nct.get(str(prog.get("nct_id") or ""), {})
+            mc_programs.append(
+                {
+                    **prog,
+                    "area": entry.get("area") or prog.get("area"),
+                    "cure": bool(entry.get("cure")),
+                    "ex_us_multiplier": entry.get("ex_us_multiplier"),
+                }
+            )
+        _burn = None
+        if company.get("rnd") is not None and company.get("sga") is not None:
+            _burn = float(company["rnd"]) + float(company["sga"])
+        mc_result = biotech_mc.simulate_company_mc(
+            {
+                "cash": company.get("cash"),
+                "total_debt": company.get("total_debt"),
+                "shares": company.get("shares"),
+                "archetype": company.get("archetype"),
+                "price": company.get("price"),
+                "cash_runway_years": diagnostics.get("cash_runway_years"),
+                "annual_burn_usd": _burn,
+            },
+            mc_programs,
+            mc_cfg,
+            corp_pv_usd=float(rnpv_result.get("corporate_cost_pv_usd") or 0.0),
+        )
+        if mc_result:
+            diagnostics["biotech_mc"] = mc_result
+
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid
     diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
@@ -1343,6 +1381,10 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         promise_cfg = promise_mod.load_registry()
     except Exception:
         promise_cfg = None
+    try:
+        mc_cfg = biotech_mc.load_mc_config()
+    except Exception:
+        mc_cfg = None
     rows = []
     evaluated = 0
     with_values = 0
@@ -1375,6 +1417,7 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             peak_registry=peak_registry,
             rnpv_cfg=rnpv_cfg,
             promise_cfg=promise_cfg,
+            mc_cfg=mc_cfg,
         )
         fair_low = result["fair_low"]
         fair_mid = result["fair_mid"]

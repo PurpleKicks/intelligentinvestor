@@ -1,0 +1,31 @@
+# Biotech Monte Carlo distribution (Phase 4F, docs/11 addendum): a range
+# AROUND the conditional rNPV base, never a replacement for the three lenses
+# in src/ii/promise.py. Every constant here is a stated assumption.
+version: "1.0.0"
+
+paths_default: 2000
+seed: 42
+
+# Peak-sales uncertainty: lognormal draw around the registry peak, mean 1.
+peak_logsigma: 0.5
+
+# Approval correlation (Gaussian copula via a shared latent factor):
+# platform programs fail together when the platform fails; diversified
+# names are near-independent.
+correlation:
+  platform_biotech: 0.30
+  default: 0.10
+
+# One-time cures treat the prevalent pool once, then only incident cases:
+# the commercial upside portion of unrisked value is damped by this factor
+# (stated assumption; per-program `cure: true` in peak_sales.yaml).
+cure_pool_pv_factor: 0.55
+
+# Financing state: if cash cannot fund burn to the latest launch, assume a
+# dilutive raise sized to the shortfall (shares up by dilution_per_unit_
+# shortfall x shortfall fraction, capped). If runway < 1 year, a fraction of
+# paths fail to finance at all and collapse to the net-cash floor.
+financing:
+  dilution_per_unit_shortfall: 1.0
+  max_dilution_fraction: 0.50
+  failure_prob_runway_lt_1y: 0.25

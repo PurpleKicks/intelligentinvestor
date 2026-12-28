@@ -3,6 +3,12 @@
 # patients_us is the diagnosed & treated eligible US pool per year.
 # Every row carries its sources; values are explicit assumptions, not
 # forecasts. Programs not listed here get no rNPV (honest skip).
+# Optional Phase 4F per-program fields (all stated assumptions):
+#   coverage_fraction  payer-realised share of peak (default in rnpv.yaml)
+#   ex_us_multiplier   ex-US peak relative to US peak (default 1.0 = US-only;
+#                      set only with an evidence note, never silently)
+#   cure               true for one-time cures (prevalence pool burns off;
+#                      Monte Carlo applies pool-depletion damping)
 
 version: "1.0.0"
 
@@ -62,7 +68,7 @@ programs:
   - ticker: PCVX
     match: VAX-24
     modality: vaccine
-    area: overall
+    area: infectious_disease
     patients_us: 12000000
     peak_penetration: 0.22
     net_price_usd: 230
@@ -74,7 +80,7 @@ programs:
   - ticker: PRAX
     match: elsunersen
     modality: biologic
-    area: overall
+    area: neurology
     patients_us: 1200
     peak_penetration: 0.50
     net_price_usd: 350000
@@ -86,7 +92,7 @@ programs:
   - ticker: PTGX
     match: rusfertide
     modality: peptide
-    area: overall
+    area: hematology
     patients_us: 44000
     peak_penetration: 0.20
     net_price_usd: 80000
@@ -146,7 +152,7 @@ programs:
   - ticker: ARWR
     match: olpasiran
     modality: biologic
-    area: overall
+    area: metabolic
     patients_us: 300000
     peak_penetration: 0.12
     net_price_usd: 8000

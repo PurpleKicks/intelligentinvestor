@@ -94,6 +94,7 @@ def program_value(
     exclusivity_years: int | None = None,
     pos_multiplier: float = 1.0,
     pos_cap: float = 0.95,
+    coverage_fraction: float | None = None,
 ) -> dict[str, Any]:
     """Annual rNPV for one program. Pure function of registry inputs."""
     probs = _probs_for(cfg, area)
@@ -105,6 +106,14 @@ def program_value(
     excl = int(exclusivity_years or ((cfg.get("exclusivity_years_after_launch") or {}).get(modality) or cfg["exclusivity_years_after_launch"]["default"]))
     ramp = list(cfg.get("launch_ramp") or [0.15, 0.35, 0.60, 0.85, 1.0])
     horizon = int(cfg.get("horizon_years", 25))
+    # Reimbursement coverage (Phase 4F): realised share of peak after payer
+    # restrictions. Explicit per-program value wins; else the stated
+    # assumption default in config (tested configs without the block keep 1.0).
+    if coverage_fraction is None:
+        coverage_fraction = float(
+            (cfg.get("reimbursement") or {}).get("default_coverage_fraction") or 1.0
+        )
+    coverage = min(1.0, max(0.0, float(coverage_fraction)))
 
     # Build stage segments from the current stage to filing.
     stage_keys = {1: "phase1", 2: "phase2", 3: "phase3"}
@@ -163,7 +172,7 @@ def program_value(
         if mid >= launch_offset:
             sales_year = int(mid - launch_offset)
             frac = ramp[min(sales_year, len(ramp) - 1)]
-            revenue = peak_sales_usd * frac
+            revenue = peak_sales_usd * frac * coverage
             if sales_year >= excl:
                 revenue *= retained
             commercial = revenue * margin
@@ -182,6 +191,7 @@ def program_value(
         "rnpv_usd": round(rnpv, 0),
         "expected_dev_cost_pv_usd": round(dev_cost_pv_risked, 0),
         "discount_rate": rate,
+        "coverage_fraction": coverage,
     }
 
 
@@ -283,6 +293,7 @@ def sotp_value(
             primary_completion_date=pcd,
             discount_rate=rate,
             exclusivity_years=entry.get("exclusivity_years"),
+            coverage_fraction=entry.get("coverage_fraction"),
         )
         results.append({
             "nct_id": prog.get("nct_id"),

@@ -214,3 +214,51 @@ even strategic-buyer math at registry inputs, in a crashing regime. Fair range f
 names is now failure / promise-base / promise-high (metrics.promise carries the lenses).
 Known v1 limits: single-lead-program SOTP for most names (platform follow-ons only RVMD),
 registry peaks are stated assumptions, signal tiers are manual per program.
+
+## 8. Addendum: biotech Monte Carlo + coverage + indication PoS (Phase 4F, 2026-12-28)
+
+Direction agreed after review of the per-drug Markov-chain proposal: keep the
+three stated lenses (§7) as the product surface; add a Monte Carlo
+*distribution around* the rNPV base, indication-specific PoS, reimbursement
+as a coverage haircut (not a transition probability — penetration in the
+registry is pre-coverage, so it is applied exactly once), a financing state,
+and calibration helpers. Explicitly **no universe backtest is claimed**:
+validation so far is case-style fixtures (Aduhelm-like low coverage, Humira-
+like early LOE) plus synthetic calibration tests.
+
+Implemented:
+
+- **Indication PoS** (`config/rnpv.yaml` v1.1.0): BIO 2011-2020 published
+  disease-area transitions added for hematology (LOA 23.9%), metabolic
+  (15.5%), infectious disease (13.2%) and neurology (5.9%), alongside the
+  existing overall/oncology sets. BIO publishes no separate rare-disease
+  transition set (non-oncology rare LOA 17.0% only), so none is fabricated:
+  rare programs use their indication area or overall. Registry areas updated
+  (PRAX→neurology, PTGX→hematology, PCVX→infectious_disease, ARWR→metabolic).
+- **Reimbursement coverage** (`rnpv.program_value`): commercial revenue ×
+  `coverage_fraction`; per-program override in `config/peak_sales.yaml`,
+  config default 0.80 as a *stated assumption* (bands documented in
+  `rnpv.yaml`; no measured base rate is claimed).
+- **Monte Carlo** (`src/ii/biotech_mc.py`, `config/biotech_mc.yaml`): reuses
+  `program_value` outputs; deterministic rNPV decomposed into success
+  (unrisked) / implied-failure values so path means reconcile to the base.
+  Gaussian-copula approval correlation (platform ρ=0.30, default 0.10),
+  mean-1 lognormal peak draws, optional evidence-linked `ex_us_multiplier`
+  (default 1.0 = US-only, never silently invented), cure pool-depletion
+  damping (`cure: true`, factor 0.55 stated assumption), and a financing
+  state — cash shortfall vs burn-to-launch sizes dilution (shares up,
+  capped 50%); runway <1y paths fail to finance with stated probability
+  and collapse to the net-cash floor. Output `metrics.biotech_mc`
+  (p10/p50/p90, mean, P(price>value), failure rate, expected dilution)
+  **never feeds fair_low/mid/high**.
+- **Calibration helpers**: `brier_score` and `reliability_buckets` score
+  predicted PoS against realised binary outcomes (synthetic-tested; the
+  correct calibration target is realised approvals/sales, not the market
+  agreeing with the model — a point-in-time, survivorship-inclusive
+  universe backtest remains future work, per docs/01/06 warnings).
+
+Known limits: archetype is still classified per company (migration between
+archetypes is not modelled; the MC is per-program within the company
+recipe); coverage/correlation/cure/financing constants are stated
+assumptions in config, not fitted parameters; `ex_us_multiplier` is unset
+for all current registry rows.
