@@ -1,6 +1,6 @@
 from datetime import date
 
-from ii.ingest.sec import iter_facts, parse_submissions, parse_ticker_map
+from ii.ingest.sec import facts_needed, iter_facts, parse_submissions, parse_ticker_map
 
 
 def test_parse_ticker_map() -> None:
@@ -87,3 +87,32 @@ def test_iter_facts_skips_missing_filed_date() -> None:
     assert rows[0][12] == "0000320193-24-000001"
     assert rows[0][14] is False
     assert rows[1][14] is True
+
+
+def test_facts_needed_gating() -> None:
+    # Nothing stored -> fetch. Newer filing in submissions -> fetch.
+    # Same/older max filing -> skip the large companyfacts download.
+    assert facts_needed(None, date(2026, 1, 1)) is True
+    assert facts_needed(date(2026, 1, 1), date(2026, 4, 1)) is True
+    assert facts_needed(date(2026, 4, 1), date(2026, 4, 1)) is False
+    assert facts_needed(date(2026, 4, 1), date(2026, 1, 1)) is False
+    assert facts_needed(date(2026, 4, 1), date(2026, 4, 1), force=True) is True
+
+
+def test_study_unchanged_skips_rewrite() -> None:
+    from ii.ingest.trials import _study_unchanged
+
+    existing = {
+        "overall_status": "RECRUITING",
+        "source_update_date": date(2026, 11, 1),
+        "primary_completion_date": date(2028, 1, 1),
+        "completion_date": None,
+        "phases": ["PHASE2"],
+        "enrollment": 100,
+        "intervention_name": "DrugX",
+    }
+    same = dict(existing)
+    assert _study_unchanged(existing, same) is True
+    changed = dict(existing, overall_status="ACTIVE_NOT_RECRUITING")
+    assert _study_unchanged(existing, changed) is False
+    assert _study_unchanged(None, existing) is False

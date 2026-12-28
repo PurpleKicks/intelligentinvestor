@@ -27,6 +27,23 @@ def test_pipeline_due_rules() -> None:
     assert not refresh.pipeline_due(date(2026, 12, 24), date(2026, 12, 27))
 
 
+def test_signals_and_sec_due_rules() -> None:
+    # Signals: weekly cadence, missing overlay always due.
+    assert refresh.signals_due(None, date(2026, 12, 28))
+    assert not refresh.signals_due(date(2026, 12, 25), date(2026, 12, 28))
+    assert refresh.signals_due(date(2026, 12, 20), date(2026, 12, 28))
+    assert not refresh.signals_due(
+        date(2026, 12, 1), date(2026, 12, 28), attempted_today=True
+    )
+    # SEC filings: quarterly filers, >45d stale is due.
+    assert refresh.sec_filings_due(None, date(2026, 12, 28))
+    assert not refresh.sec_filings_due(date(2026, 12, 1), date(2026, 12, 28))
+    assert refresh.sec_filings_due(date(2026, 10, 1), date(2026, 12, 28))
+    assert not refresh.sec_filings_due(
+        date(2026, 10, 1), date(2026, 12, 28), attempted_today=True
+    )
+
+
 def test_pipeline_slot_is_exclusive_and_resets() -> None:
     saved = refresh._state_snapshot()
     refresh._STATE.update(running=False, step=None, error=None)

@@ -251,6 +251,16 @@ def resolve_cik(identifier: str, ticker_map: dict[str, dict[str, str]]) -> str:
     return match["cik"]
 
 
+def facts_needed(stored_max: date | None, payload_max: date | None, *, force: bool = False) -> bool:
+    """Fetch companyfacts only when submissions show a newer filing than
+    the DB holds (or nothing is stored yet). Facts payloads are large;
+    re-fetching them for unchanged filers on every refresh is the main
+    raw-zone growth vector."""
+    if force or stored_max is None or payload_max is None:
+        return True
+    return payload_max > stored_max
+
+
 def ingest_company(
     conn,
     client: HttpClient,
@@ -260,6 +270,7 @@ def ingest_company(
     handle: RunHandle | None = None,
     as_of: date | None = None,
     max_filings: int | None = None,
+    force_facts: bool = False,
 ) -> dict[str, int | str]:
     moment = as_of or date.today()
     cik = resolve_cik(identifier, ticker_map)
@@ -279,23 +290,37 @@ def ingest_company(
         etag=submissions_response.headers.get("etag"),
     )
     record_raw(conn, submissions_ref, handle.run_id if handle else None)
-
-    facts_response = client.get(facts_url, accept="application/json")
-    facts_payload = facts_response.json()
-    facts_ref = write_raw(
-        source="sec",
-        dataset="companyfacts",
-        as_of=moment,
-        content=facts_response.content,
-        url=facts_url,
-        http_status=facts_response.status_code,
-        etag=facts_response.headers.get("etag"),
-    )
-    record_raw(conn, facts_ref, handle.run_id if handle else None)
     if handle:
-        handle.add_bytes(submissions_ref.bytes + facts_ref.bytes)
+        handle.add_bytes(submissions_ref.bytes)
 
     company, filings = parse_submissions(submissions_payload)
+    # Decide facts fetch from submissions first (small payload): only
+    # re-download the large companyfacts file when filings are newer
+    # than what the DB already holds.
+    stored_row = db.fetch_one(
+        conn, "select max(filed_at) as m from filing where cik = %s", (cik,)
+    )
+    stored_max = stored_row["m"] if stored_row else None
+    if isinstance(stored_max, str):
+        stored_max = date.fromisoformat(stored_max[:10])
+    payload_max = max((f.filed_at for f in filings), default=None)
+    fetch_facts = facts_needed(stored_max, payload_max, force=force_facts)
+    facts_payload = None
+    if fetch_facts:
+        facts_response = client.get(facts_url, accept="application/json")
+        facts_payload = facts_response.json()
+        facts_ref = write_raw(
+            source="sec",
+            dataset="companyfacts",
+            as_of=moment,
+            content=facts_response.content,
+            url=facts_url,
+            http_status=facts_response.status_code,
+            etag=facts_response.headers.get("etag"),
+        )
+        record_raw(conn, facts_ref, handle.run_id if handle else None)
+        if handle:
+            handle.add_bytes(facts_ref.bytes)
     company_id = company_id_for_cik(cik)
     primary_ticker = company.tickers[0] if company.tickers else None
     primary_exchange = company.exchanges[0] if company.exchanges else None
@@ -377,7 +402,7 @@ def ingest_company(
         do nothing
     """
     with conn.cursor() as cur:
-        for row in iter_facts(facts_payload, cik):
+        for row in iter_facts(facts_payload or {}, cik):
             batch.append(row)
             if len(batch) >= 2000:
                 cur.executemany(insert_fact, batch)
@@ -398,6 +423,7 @@ def ingest_company(
         "securities": len(company.tickers),
         "filings": len(filings),
         "facts": facts_written,
+        "facts_skipped": not fetch_facts,
     }
     log.info(
         "sec %s: %d filings, %d facts, %d securities",

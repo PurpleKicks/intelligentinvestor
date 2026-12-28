@@ -55,20 +55,32 @@ def write_raw(
     etag: str | None = None,
     ext: str = "json",
 ) -> RawRef:
-    """Write an immutable payload. Re-writing identical bytes is a no-op."""
+    """Write an immutable payload. Re-writing identical bytes is a no-op —
+    globally, across as_of partitions: the same content hash is stored
+    exactly once per (source, dataset), so periodic re-ingests of
+    unchanged payloads (weekly trials/SEC refreshes) cannot duplicate
+    files or catalog rows over time."""
     settings = get_settings()
     digest = hashlib.sha256(content).hexdigest()
-    rel = (
-        Path("raw")
-        / source
-        / dataset
-        / f"as_of={as_of.isoformat()}"
-        / f"{digest}.{ext.lstrip('.')}"
-    )
-    path = settings.data_dir / rel
-    existed = path.exists()
-    if not existed:
-        _atomic_write(path, content)
+    ext_clean = ext.lstrip(".")
+    dataset_root = settings.data_dir / "raw" / source / dataset
+    existing = next(dataset_root.glob(f"as_of=*/{digest}.{ext_clean}"), None)
+    if existing is not None:
+        rel = existing.relative_to(settings.data_dir)
+        path = existing
+        existed = True
+    else:
+        rel = (
+            Path("raw")
+            / source
+            / dataset
+            / f"as_of={as_of.isoformat()}"
+            / f"{digest}.{ext_clean}"
+        )
+        path = settings.data_dir / rel
+        existed = path.exists()
+        if not existed:
+            _atomic_write(path, content)
 
     retrieved_at = datetime.now(UTC)
     meta_path = path.with_name(path.name + META_SUFFIX)

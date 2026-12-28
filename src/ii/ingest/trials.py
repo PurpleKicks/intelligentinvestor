@@ -115,6 +115,29 @@ def parse_study(study: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _study_unchanged(existing: dict[str, Any] | None, parsed: dict[str, Any]) -> bool:
+    """True when CT.gov payload fields match the stored row — caller can
+    skip the raw write + upsert entirely. Weekly re-ingest of sponsor
+    study lists otherwise rewrites every unchanged study each run."""
+
+    def _d(value: Any) -> str | None:
+        return str(value)[:10] if value else None
+
+    if not existing:
+        return False
+    return (
+        str(existing.get("overall_status") or "") == str(parsed.get("overall_status") or "")
+        and _d(existing.get("source_update_date")) == _d(parsed.get("source_update_date"))
+        and _d(existing.get("primary_completion_date"))
+        == _d(parsed.get("primary_completion_date"))
+        and _d(existing.get("completion_date")) == _d(parsed.get("completion_date"))
+        and list(existing.get("phases") or []) == list(parsed.get("phases") or [])
+        and (existing.get("enrollment") or None) == (parsed.get("enrollment") or None)
+        and str(existing.get("intervention_name") or "")
+        == str(parsed.get("intervention_name") or "")
+    )
+
+
 def fetch_sponsor_studies(client: HttpClient, sponsor_term: str, *, page_size: int = 200) -> list[dict[str, Any]]:
     """All studies for a sponsor term, following API pagination."""
     studies: list[dict[str, Any]] = []
@@ -140,7 +163,9 @@ def ingest_tickers(conn, tickers: list[str], *, client: HttpClient | None = None
     """Ingest pipeline programs for the given tickers (upsert by NCT id)."""
     own_client = client is None
     client = client or HttpClient()
-    stats: dict[str, Any] = {"tickers": {}, "studies_seen": 0, "studies_matched": 0}
+    stats: dict[str, Any] = {
+        "tickers": {}, "studies_seen": 0, "studies_matched": 0, "studies_skipped_unchanged": 0,
+    }
     try:
         for ticker in tickers:
             ticker = ticker.upper()
@@ -166,6 +191,19 @@ def ingest_tickers(conn, tickers: list[str], *, client: HttpClient | None = None
                     if not _sponsor_matches(parsed["sponsor_name"] or "", company["name"], term):
                         continue
                     matched += 1
+                    existing = db.fetch_one(
+                        conn,
+                        """
+                        select overall_status, phases, enrollment,
+                               primary_completion_date, completion_date, source_update_date,
+                               intervention_name
+                          from pipeline_program where nct_id = %s
+                        """,
+                        (parsed["nct_id"],),
+                    )
+                    if _study_unchanged(dict(existing) if existing else None, parsed):
+                        stats["studies_skipped_unchanged"] += 1
+                        continue
                     content = json.dumps(study, sort_keys=True).encode()
                     ref = write_raw(
                         source="clinicaltrials.gov", dataset=f"studies_{ticker.lower()}",

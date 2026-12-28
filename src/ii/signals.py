@@ -506,7 +506,12 @@ def refresh_overlay(
             default_flow_style=False,
             width=120,
         )
-        overlay_path().write_text(header + body)
+        # Atomic replace: a crash mid-write must never leave a truncated
+        # overlay that valuation would silently fall back from.
+        _path = overlay_path()
+        _tmp = _path.with_name(f".{_path.name}.tmp")
+        _tmp.write_text(header + body)
+        _tmp.replace(_path)
         handle.note(**{k: str(v) for k, v in summary["tickers"].items()})
     return summary
 

@@ -32,6 +32,28 @@ def test_write_raw_is_idempotent(tmp_path, monkeypatch) -> None:
     assert meta["bytes"] == len(kwargs["content"])
 
 
+def test_write_raw_dedupes_across_dates(tmp_path, monkeypatch) -> None:
+    # Periodic re-ingest on a later date must not duplicate identical
+    # content into a new as_of partition (storage-growth guard).
+    settings = Settings(data_dir=tmp_path)
+    monkeypatch.setattr(rawstore, "get_settings", lambda: settings)
+    content = b'{"study": "unchanged"}'
+    first = rawstore.write_raw(
+        source="clinicaltrials.gov", dataset="studies_rvmd",
+        as_of=date(2026, 12, 5), content=content,
+        url="https://example.test/study", http_status=200,
+    )
+    second = rawstore.write_raw(
+        source="clinicaltrials.gov", dataset="studies_rvmd",
+        as_of=date(2027, 6, 5), content=content,
+        url="https://example.test/study", http_status=200,
+    )
+    assert second.existed is True
+    assert second.relative_path == first.relative_path
+    files = [p for p in tmp_path.rglob("*") if p.is_file() and not p.name.endswith(".meta.json")]
+    assert len(files) == 1
+
+
 def test_raw_path_mirrors_s3_layout(tmp_path, monkeypatch) -> None:
     settings = Settings(data_dir=tmp_path)
     monkeypatch.setattr(rawstore, "get_settings", lambda: settings)

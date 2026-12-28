@@ -5,13 +5,21 @@ writer pipeline. On backend startup (see api.py lifespan/startup hook) it
 checks staleness and, if due, runs the full decision chain in a background
 thread so the first page the user sees is never blocked:
 
-    prices -> fundamentals/valuation -> regime -> per-sector ranking+sleeve -> master
+    prices -> trials+signals (weekly) -> SEC filings (45d) ->
+    fundamentals/valuation -> regime -> per-sector ranking+sleeve -> master
 
-Due logic (pure functions, unit-tested):
-- prices are due when the latest stored price is >=2 calendar days old on a
-  weekday (Friday prices are fine over the weekend);
-- the decision pipeline is due when the latest ranking snapshot predates the
-  latest available price.
+Freshness contract: opening the app after any gap re-runs every due link
+in the chain — no CLI babysitting required. Each external source is
+due-gated inside its step (prices 2d, signals/trials 7d, SEC filings 45d
+per-filer via submissions check) and a successful run today suppresses
+same-day retries.
+
+Storage hygiene: ingests are idempotent/upsert-based, and the raw zone
+is content-addressed — identical payloads are stored exactly once
+regardless of ingest date (rawstore.write_raw), unchanged CT.gov studies
+are skipped before any write, and SEC companyfacts are re-downloaded
+only when submissions show a newer filing. Snapshot tables grow by
+design (one dated row-set per run), bounded by run cadence.
 
 Disable with env II_AUTOREFRESH=0. Force anytime via POST /api/refresh or
 `ii refresh --force`. Every run is recorded in the `run` manifest table.
@@ -107,6 +115,34 @@ def pipeline_due(max_price_date: date | None, latest_ranking_as_of: date | None)
     return latest_ranking_as_of < max_price_date
 
 
+def signals_due(
+    overlay_checked: date | None, today: date, *, attempted_today: bool = False
+) -> bool:
+    """True when the generated signal overlay is >=7 days old (weekly cadence)."""
+    if attempted_today:
+        return False
+    if overlay_checked is None:
+        return True
+    return (today - overlay_checked).days >= 7
+
+
+def sec_filings_due(
+    latest_filed_at: date | None,
+    today: date,
+    *,
+    attempted_today: bool = False,
+    max_age_days: int = 45,
+) -> bool:
+    """True when the newest stored filing is >45 days old (quarterly
+    filers) — the SEC step then re-checks submissions for every ticker
+    and only re-downloads facts for filers with newer filings."""
+    if attempted_today:
+        return False
+    if latest_filed_at is None:
+        return True
+    return (today - latest_filed_at).days > max_age_days
+
+
 def snapshot_dates(conn) -> dict[str, Any]:
     """Latest available dates across the decision chain."""
 
@@ -115,6 +151,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
         return _as_date(row["a"]) if row else None
 
     price_row = db.fetch_one(conn, "select max(date) as d from prices_daily")
+    filing_row = db.fetch_one(conn, "select max(filed_at) as d from filing")
     attempt_row = db.fetch_one(
         conn,
         """
@@ -125,6 +162,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
     return {
         "last_refresh_at": _as_date(attempt_row["t"]) if attempt_row else None,
         "max_price_date": _as_date(price_row["d"]) if price_row else None,
+        "latest_filing_filed_at": _as_date(filing_row["d"]) if filing_row else None,
         "latest_ranking_as_of": _max("ranking_snapshot"),
         "latest_regime_as_of": _max("regime_snapshot"),
         "latest_sleeve_as_of": _max("sector_portfolio_snapshot"),
@@ -140,12 +178,22 @@ def status(conn, *, today: date | None = None) -> dict[str, Any]:
     attempted_today = dates.get("last_refresh_at") == today
     due_prices = prices_due(dates["max_price_date"], today, attempted_today=attempted_today)
     due_pipeline = pipeline_due(dates["max_price_date"], dates["latest_ranking_as_of"])
+    from .signals import overlay_checked_date
+
+    sig_checked = overlay_checked_date()
+    due_signals = signals_due(sig_checked, today, attempted_today=attempted_today)
+    due_sec = sec_filings_due(
+        dates.get("latest_filing_filed_at"), today, attempted_today=attempted_today
+    )
     state = _state_snapshot()
     return {
         **{k: (v.isoformat() if isinstance(v, date) else v) for k, v in dates.items()},
-        "needs_refresh": due_prices or due_pipeline,
+        "signal_overlay_checked": sig_checked.isoformat() if sig_checked else None,
+        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec,
         "prices_due": due_prices,
         "pipeline_due": due_pipeline,
+        "signals_due": due_signals,
+        "sec_filings_due": due_sec,
         "running": state["running"],
         "step": state["step"],
         "started_at": state["started_at"],
@@ -224,6 +272,63 @@ def _step_trials_signals(conn) -> dict[str, Any]:
     return result
 
 
+def _step_sec_filings(conn) -> dict[str, Any]:
+    """SEC submissions/facts refresh for the covered universe (45d gate).
+
+    Per-ticker submissions are always re-checked (small); the large
+    companyfacts payload is re-downloaded only for filers with a newer
+    filing than the DB holds (see ingest.sec.facts_needed), and raw
+    payloads dedupe by content hash — so the weekly/quarterly cadence
+    cannot duplicate storage for unchanged filers.
+    """
+    from datetime import date as _date
+
+    from .http import HttpClient
+    from .ingest import sec as sec_ingest
+
+    row = db.fetch_one(conn, "select max(filed_at) as d from filing")
+    latest = _as_date(row["d"]) if row else None
+    if not sec_filings_due(latest, _date.today()):
+        return {"skipped": "filings fresh (<45d)"}
+    tickers = sorted(
+        {
+            str(r["ticker"]).upper()
+            for r in db.fetch_all(
+                conn,
+                "select distinct ticker from company "
+                "where ticker is not null and cik is not null",
+            )
+            if r.get("ticker")
+        }
+    )
+    ok = 0
+    failed: list[str] = []
+    facts_fetched = 0
+    with (
+        HttpClient() as client,
+        record_run(
+            conn, source="sec", dataset="company_batch_auto_refresh",
+            params={"tickers": len(tickers)},
+        ) as handle,
+    ):
+        ticker_map = sec_ingest.fetch_ticker_map(conn, client, handle=handle)
+        for ticker in tickers:
+            try:
+                summary = sec_ingest.ingest_company(
+                    conn, client, ticker, ticker_map=ticker_map, handle=handle
+                )
+                if not summary.get("facts_skipped"):
+                    facts_fetched += 1
+                ok += 1
+            except Exception as exc:  # one filer must not abort the chain
+                conn.rollback()
+                failed.append(f"{ticker}: {exc}")
+        handle.add_rows(ok)
+        handle.note(companies=ok, failed=len(failed), facts_fetched=facts_fetched)
+    return {"companies": ok, "failed": len(failed), "facts_fetched": facts_fetched,
+            "failures": failed[:5]}
+
+
 def _step_fundamentals(conn) -> dict[str, Any]:
     normalized = fundamentals.normalize(conn)
     peers.build(conn)
@@ -275,6 +380,7 @@ def _step_rankings_sleeves_master(conn) -> dict[str, Any]:
 STEPS = (
     ("prices", _step_prices),
     ("trials_signals", _step_trials_signals),
+    ("sec_filings", _step_sec_filings),
     ("fundamentals_valuation", _step_fundamentals),
     ("regime", _step_regime),
     ("rankings_sleeves_master", _step_rankings_sleeves_master),
