@@ -1113,6 +1113,18 @@ def cmd_ingest_trials(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signals_calibrate(args: argparse.Namespace) -> int:
+    from . import calibration
+
+    conn = db.connect()
+    try:
+        result = calibration.calibrate_pipeline(conn)
+    finally:
+        conn.close()
+    print(result)
+    return 0
+
+
 def cmd_signals_refresh(args: argparse.Namespace) -> int:
     from . import signals
 
@@ -1713,6 +1725,10 @@ def build_parser() -> argparse.ArgumentParser:
         "signals", help="automated promise-signal derivation (docs/11 §9)"
     )
     signals_sub = signals_parser.add_subparsers(dest="signals_command", required=True)
+    signals_cal = signals_sub.add_parser(
+        "calibrate", help="score stage-based PoS predictions against realised trial outcomes"
+    )
+    signals_cal.set_defaults(func=cmd_signals_calibrate)
     signals_refresh = signals_sub.add_parser(
         "refresh", help="derive signals from CT.gov/openFDA/SEC evidence -> signal_overlay.yaml"
     )

@@ -76,7 +76,6 @@ archetype_hints:
     - KRYS
     - CORT
     - IBRX
-    - SMMT
     - ASND
     - HALO
     - INSM
@@ -86,6 +85,7 @@ archetype_hints:
     - BBIO
     - BNTX
   late_clinical_biotech:
+    - SMMT
     - PTGX
     - ROIV
     - CYTK

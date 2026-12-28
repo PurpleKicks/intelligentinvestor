@@ -12,3 +12,4 @@ series:
   BAA10Y:     {name: Moody's Baa corporate minus 10Y Treasury spread, frequency: daily}
   VIXCLS:     {name: VIX, frequency: daily}
   DTWEXBGS:   {name: broad dollar index, frequency: daily}
+  DEXUSEU:    {name: euro/US dollar exchange rate (USD per EUR, IFRS fact conversion), frequency: daily}

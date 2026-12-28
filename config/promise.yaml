@@ -123,6 +123,15 @@ companies:
       global_peak_usd: {low: 3000000000, base: 6000000000, high: 12000000000}
       notes: "HARMONi-2 (1L, China) beat pembrolizumab; BUT US BLA for 2L EGFR+ received FDA CRL Nov 15 2026 (HARMONi OS not significant) — US path delayed/uncertain, signal downgraded positive_pivotal -> positive_early in §9 audit. 1L HARMONi-3/7 ongoing."
     followers: []
+  INSM:
+    checked_as_of: "2026-12-28"
+    lead:
+      match: brensocatib
+      approved_us: true
+      signal: positive_pivotal
+      global_peak_usd: {low: 3700000000, base: 5000000000, high: 7000000000}
+      notes: "BRINSUPRI (brensocatib) FDA-approved Aug 2025, first NCFB drug; Q2 2026 revenue $309M run-rate; company peak guide >$7B, analyst range $3.7-7B+ (docs/23 P1). Approved + launch = PTRS 1, ramp now; global peak includes ex-US launches (Japan Oct 2026)."
+    followers: []
   ARWR:
     checked_as_of: "2026-12-28"
     lead:

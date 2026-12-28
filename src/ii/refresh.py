@@ -126,6 +126,22 @@ def signals_due(
     return (today - overlay_checked).days >= 7
 
 
+def macro_due(
+    latest_obs: date | None,
+    today: date,
+    *,
+    attempted_today: bool = False,
+    max_age_days: int = 4,
+) -> bool:
+    """True when the newest FRED observation is >4 days old (covers
+    weekends/holidays for daily series without re-pulling every open)."""
+    if attempted_today:
+        return False
+    if latest_obs is None:
+        return True
+    return (today - latest_obs).days > max_age_days
+
+
 def sec_filings_due(
     latest_filed_at: date | None,
     today: date,
@@ -152,6 +168,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
 
     price_row = db.fetch_one(conn, "select max(date) as d from prices_daily")
     filing_row = db.fetch_one(conn, "select max(filed_at) as d from filing")
+    macro_row = db.fetch_one(conn, "select max(observation_date) as d from macro_series")
     attempt_row = db.fetch_one(
         conn,
         """
@@ -163,6 +180,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
         "last_refresh_at": _as_date(attempt_row["t"]) if attempt_row else None,
         "max_price_date": _as_date(price_row["d"]) if price_row else None,
         "latest_filing_filed_at": _as_date(filing_row["d"]) if filing_row else None,
+        "latest_macro_date": _as_date(macro_row["d"]) if macro_row else None,
         "latest_ranking_as_of": _max("ranking_snapshot"),
         "latest_regime_as_of": _max("regime_snapshot"),
         "latest_sleeve_as_of": _max("sector_portfolio_snapshot"),
@@ -185,15 +203,19 @@ def status(conn, *, today: date | None = None) -> dict[str, Any]:
     due_sec = sec_filings_due(
         dates.get("latest_filing_filed_at"), today, attempted_today=attempted_today
     )
+    due_macro = macro_due(
+        dates.get("latest_macro_date"), today, attempted_today=attempted_today
+    )
     state = _state_snapshot()
     return {
         **{k: (v.isoformat() if isinstance(v, date) else v) for k, v in dates.items()},
         "signal_overlay_checked": sig_checked.isoformat() if sig_checked else None,
-        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec,
+        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec or due_macro,
         "prices_due": due_prices,
         "pipeline_due": due_pipeline,
         "signals_due": due_signals,
         "sec_filings_due": due_sec,
+        "macro_due": due_macro,
         "running": state["running"],
         "step": state["step"],
         "started_at": state["started_at"],
@@ -272,6 +294,32 @@ def _step_trials_signals(conn) -> dict[str, Any]:
     return result
 
 
+def _step_macro(conn) -> dict[str, Any]:
+    """FRED macro series refresh (regime features + DEXUSEU for IFRS
+    conversion). Small CSV payloads, content-deduped in the raw zone,
+    upserted by (series, date) — runs only when observations are stale."""
+    from datetime import date as _date
+
+    from .http import HttpClient
+    from .ingest import fred as fred_ingest
+
+    row = db.fetch_one(conn, "select max(observation_date) as d from macro_series")
+    latest = _as_date(row["d"]) if row else None
+    if not macro_due(latest, _date.today()):
+        return {"skipped": "macro fresh (<4d)"}
+    cfg = fred_ingest.load_series_config()
+    series_ids = sorted((cfg.get("series") or {}).keys())
+    with (
+        HttpClient() as client,
+        record_run(
+            conn, source="fred", dataset="macro_auto_refresh",
+            params={"series": series_ids},
+        ) as handle,
+    ):
+        results = fred_ingest.ingest_many(conn, client, series_ids, handle=handle)
+    return {"series": results}
+
+
 def _step_sec_filings(conn) -> dict[str, Any]:
     """SEC submissions/facts refresh for the covered universe (45d gate).
 
@@ -330,6 +378,9 @@ def _step_sec_filings(conn) -> dict[str, Any]:
 
 
 def _step_fundamentals(conn) -> dict[str, Any]:
+    from . import universe as universe_mod
+
+    universe_mod.reclassify_sector_archetypes(conn)
     normalized = fundamentals.normalize(conn)
     peers.build(conn)
     sectors.build(conn)
@@ -380,6 +431,7 @@ def _step_rankings_sleeves_master(conn) -> dict[str, Any]:
 STEPS = (
     ("prices", _step_prices),
     ("trials_signals", _step_trials_signals),
+    ("macro", _step_macro),
     ("sec_filings", _step_sec_filings),
     ("fundamentals_valuation", _step_fundamentals),
     ("regime", _step_regime),

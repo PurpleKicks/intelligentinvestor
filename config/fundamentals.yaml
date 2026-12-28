@@ -13,27 +13,33 @@ metrics:
       - {taxonomy: us-gaap, tag: Revenues}
       - {taxonomy: us-gaap, tag: RevenueFromContractWithCustomerIncludingAssessedTax}
       - {taxonomy: us-gaap, tag: SalesRevenueNet}
+      - {taxonomy: ifrs-full, tag: RevenueFromContractsWithCustomers}
+      - {taxonomy: ifrs-full, tag: Revenue}
   gross_profit:
     kind: duration
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: GrossProfit}
+      - {taxonomy: ifrs-full, tag: GrossProfit}
   operating_income:
     kind: duration
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: OperatingIncomeLoss}
+      - {taxonomy: ifrs-full, tag: ProfitLossFromOperatingActivities}
   net_income:
     kind: duration
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: NetIncomeLoss}
       - {taxonomy: us-gaap, tag: ProfitLoss}
+      - {taxonomy: ifrs-full, tag: ProfitLoss}
   rnd:
     kind: duration
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: ResearchAndDevelopmentExpense}
+      - {taxonomy: ifrs-full, tag: ResearchAndDevelopmentExpense}
   sga:
     kind: duration
     unit: USD
@@ -69,6 +75,7 @@ metrics:
     tags:
       - {taxonomy: us-gaap, tag: CashAndCashEquivalentsAtCarryingValue}
       - {taxonomy: us-gaap, tag: CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents}
+      - {taxonomy: ifrs-full, tag: CashAndCashEquivalents}
   inventory:
     kind: instant
     unit: USD
@@ -80,11 +87,13 @@ metrics:
     tags:
       - {taxonomy: us-gaap, tag: StockholdersEquity}
       - {taxonomy: us-gaap, tag: StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest}
+      - {taxonomy: ifrs-full, tag: Equity}
   assets:
     kind: instant
     unit: USD
     tags:
       - {taxonomy: us-gaap, tag: Assets}
+      - {taxonomy: ifrs-full, tag: Assets}
   debt_current:
     kind: instant
     unit: USD
@@ -176,6 +185,19 @@ valuation:
   # Simple, auditable methods. DCF, earnings power and residual income are
   # cross-checks, not a replacement for the peer table.
   methods: [ev_sales, pe, fcf_yield, dcf, epv, residual_income]
+  # Primary recipe (docs/23 P0): fair_mid anchors to the first available
+  # primary method for these archetypes instead of the median of all
+  # methods. EPV/residual-income are no-growth anchors — cross-checks only,
+  # never primary for growth archetypes.
+  primary_methods:
+    commercial_pharma: [pe, dcf, ev_sales]
+    medical_devices: [dcf, pe, fcf_yield]
+    life_science_tools: [pe, fcf_yield, dcf]
+    diagnostics: [fcf_yield, pe, dcf]
+    cro: [pe, dcf]
+    healthcare_services: [pe, dcf]
+    cdmo: [dcf, pe]
+    distributor: [fcf_yield, pe]
   archetype_methods:
     commercial_pharma: [pe, ev_sales, fcf_yield, dcf, epv, residual_income]
     life_science_tools: [ev_sales, pe, fcf_yield, dcf, epv]

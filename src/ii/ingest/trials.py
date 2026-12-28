@@ -38,6 +38,7 @@ SPONSOR_TERMS: dict[str, str] = {
     "SYRE": "Spyre Therapeutics",
     "SMMT": "Summit Therapeutics",
     "ARWR": "Arrowhead Pharmaceuticals",
+    "INSM": "Insmed",
 }
 
 

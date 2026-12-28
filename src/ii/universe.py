@@ -571,23 +571,32 @@ def expand_sector_universe(conn, *, per_sector: int = 20) -> dict[str, Any]:
 
 
 def reclassify_sector_archetypes(conn) -> dict[str, Any]:
-    """Re-run archetype classification with SEC SIC descriptions now available."""
+    """Re-run archetype classification with SEC SIC descriptions now available.
+
+    Healthcare rows use the curated archetype_hints (config/universe.yaml);
+    other sectors use SIC/name rules (config/sector_archetypes.yaml).
+    Idempotent — safe to run on every refresh so hint edits self-heal.
+    """
     from . import db
 
     arch_cfg = load_sector_archetype_config()
+    hints = _flatten_hints(load_universe_config().get("archetype_hints") or {})
     rows = db.fetch_all(
         conn,
         """
         select company_id, ticker, name, sector_key, sic_description, archetype
           from company
-         where sector_key is not null and sector_key <> 'health_care' and ticker is not null
+         where sector_key is not null and ticker is not null
         """,
     )
     changed = 0
     for row in rows:
-        new_archetype = classify_sector_archetype(
-            row["ticker"], row["sector_key"], row.get("sic_description"), row.get("name"), arch_cfg
-        )
+        if row.get("sector_key") == "health_care":
+            new_archetype = hints.get(str(row["ticker"]).upper()) or row.get("archetype")
+        else:
+            new_archetype = classify_sector_archetype(
+                row["ticker"], row["sector_key"], row.get("sic_description"), row.get("name"), arch_cfg
+            )
         if new_archetype != row.get("archetype"):
             conn.execute(
                 "update company set archetype = %s, updated_at = now() where company_id = %s",

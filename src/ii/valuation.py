@@ -88,6 +88,53 @@ def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
+def _primary_mid(
+    methods: dict[str, Any], archetype: str, config: dict[str, Any]
+) -> tuple[float | None, str]:
+    """(primary method value, method name) for configured archetypes."""
+    order = (
+        ((config.get("valuation") or {}).get("primary_methods") or {}).get(archetype) or []
+    )
+    for name in order:
+        value = methods.get(str(name))
+        if value is not None and value > 0:
+            return float(value), str(name)
+    return None, "median"
+
+
+def _confidence(
+    n_methods: int,
+    fair_low: float | None,
+    fair_mid: float | None,
+    fair_high: float | None,
+    *,
+    weak_peers: bool = False,
+) -> float:
+    """Decision confidence (docs/23 P0 repair).
+
+    The previous formula paid a full agreement bonus to single-method
+    names (agreement is trivially 1.0 when low=high=mid) and let method
+    count dominate a 3-5x value range — single-method outputs printed
+    0.65 and wide-range compounders 0.72. Now: agreement only counts
+    with >=2 independent methods, single-method outputs cap at 0.35,
+    and any range wider than 2.5x caps at 0.55 regardless of count.
+    """
+    if not n_methods or not fair_mid or fair_mid <= 0:
+        return 0.0
+    agreement = 0.0
+    if n_methods >= 2 and fair_low is not None and fair_high is not None:
+        agreement = max(0.0, 1.0 - (fair_high - fair_low) / fair_mid)
+    conf = 0.20 + 0.08 * min(n_methods, 6) + 0.35 * agreement
+    if weak_peers:
+        conf *= 0.7
+    ratio = (fair_high / fair_low) if (fair_low and fair_high and fair_low > 0) else 1.0
+    if n_methods < 2:
+        conf = min(conf, 0.35)
+    if ratio > 2.5:
+        conf = min(conf, 0.55)
+    return _clamp(conf, 0.0, 0.90)
+
+
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
     if numerator is None or denominator is None or denominator == 0:
         return None
@@ -1164,6 +1211,16 @@ def compute_valuation(
     fair_low = min(values) if values else None
     fair_high = max(values) if values else None
     fair_mid = _median(values)
+    # Primary-recipe anchor (docs/23 P0): for configured archetypes the
+    # midpoint is the first available primary method, not the median of
+    # incompatible methods (EPV/residual-income are no-growth anchors and
+    # drag growth compounders' medians far below any earnings-based value).
+    _primary_value, _primary_name = _primary_mid(
+        methods, str(company.get("archetype") or ""), config
+    )
+    if _primary_value is not None:
+        fair_mid = _primary_value
+    diagnostics["primary_method"] = _primary_name
 
     # Phase 4D healthcare recipe: development-stage archetypes are valued by
     # rNPV sum-of-the-parts (docs/11), not by earnings methods (which return
@@ -1220,11 +1277,14 @@ def compute_valuation(
         # becomes the promise base and fair_high the promise ceiling; the
         # conservative SOTP above remains metrics.rnpv (the floor).
     promise_result: dict[str, Any] | None = None
+    # Registry membership is a manual opt-in for the clinical/launch recipe
+    # (docs/23 P1): do not gate it on revenue — a launch-stage name like
+    # INSM with >$1B revenue still needs the peak/launch lens, not trailing
+    # EV/Sales.
     if (
         promise_cfg
         and company.get("ticker")
         and str(company["ticker"]).upper() in (promise_cfg.get("companies") or {})
-        and (not company.get("revenue") or float(company.get("revenue") or 0) < 1_000_000_000)
         and rnpv_cfg
     ):
         _price_date = company.get("price_date")
@@ -1251,7 +1311,14 @@ def compute_valuation(
         methods["promise_value"] = promise_result["promise_base_per_share"]
         values = [value for value in methods.values() if value is not None and value > 0]
         _pre_revenue = not company.get("revenue") or float(company.get("revenue") or 0) < 100_000_000
-        if _archetype in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"} or _pre_revenue:
+        _approved_lead = any(
+            bool((p or {}).get("approved")) for p in (promise_result.get("programs") or [])
+        )
+        if (
+            _archetype in {"late_clinical_biotech", "platform_biotech", "early_clinical_biotech"}
+            or _pre_revenue
+            or _approved_lead
+        ):
             # Clinical/pre-revenue names: promise base becomes the fair midpoint.
             fair_mid = promise_result["promise_base_per_share"]
             fair_high = max(float(promise_result["promise_high_per_share"]), float(fair_mid))
@@ -1360,19 +1427,16 @@ def compute_valuation(
     price = company.get("price")
     confidence = 0.0
     if price and values:
-        agreement = 1.0 - (fair_high - fair_low) / fair_mid if fair_mid else 0.0
-        confidence = _clamp(
-            0.25 + 0.10 * len(values) + 0.30 * max(0.0, agreement), 0.0, 0.90
+        confidence = _confidence(
+            len(values), fair_low, fair_mid, fair_high,
+            weak_peers=bool(diagnostics.get("peer_set_weak")),
         )
-        if diagnostics.get("peer_set_weak"):
-            confidence *= 0.7
-        if fair_mid and (fair_high / fair_low if fair_low else 1) > 2.0:
-            confidence *= 0.85
     diagnostics["confidence_detail"] = {
         "value": round(confidence, 3),
         "formula": (
-            "min(0.9, 0.25 + 0.10 x accepted methods + 0.30 x method agreement); "
-            "x0.7 for a weak peer set; x0.85 when high/low > 2"
+            "0.20 + 0.08 x accepted methods (max 6) + 0.35 x agreement "
+            "(agreement counts only with >=2 methods); x0.7 weak peer set; "
+            "caps: <2 methods => <=0.35, high/low > 2.5 => <=0.55 (docs/23 P0)"
         ),
         "accepted_methods": len(values),
         "method_agreement": round(

@@ -297,8 +297,11 @@ def ingest_company(
     # Decide facts fetch from submissions first (small payload): only
     # re-download the large companyfacts file when filings are newer
     # than what the DB already holds.
+    # Gate on stored *facts* freshness, not filings: a filer whose facts
+    # were never fetched (e.g. IFRS filers before facts gating existed)
+    # must still pull companyfacts even though its filings are stored.
     stored_row = db.fetch_one(
-        conn, "select max(filed_at) as m from filing where cik = %s", (cik,)
+        conn, "select max(filed_at) as m from fact where cik = %s", (cik,)
     )
     stored_max = stored_row["m"] if stored_row else None
     if isinstance(stored_max, str):

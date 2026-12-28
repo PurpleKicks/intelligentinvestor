@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ii.valuation import _company_methods, _composite, _risk_flags
+from ii.valuation import _company_methods, _composite, _confidence, _primary_mid, _risk_flags
 
 CONFIG = {
     "valuation": {
@@ -60,6 +60,28 @@ def _peer(**overrides):
     }
     peer.update(overrides)
     return peer
+
+
+def test_confidence_caps_single_method_and_wide_ranges() -> None:
+    # Single method: no agreement bonus, hard cap 0.35 (was 0.65).
+    assert _confidence(1, 29.0, 29.0, 29.0) <= 0.35
+    # Wide range (VRTX-like 127-372 around 211): capped at 0.55 despite 6 methods.
+    assert _confidence(6, 127.0, 211.0, 372.0) <= 0.55
+    # Tight multi-method agreement can still score high.
+    assert _confidence(5, 95.0, 100.0, 105.0) > 0.75
+    # No methods / no mid -> zero.
+    assert _confidence(0, None, None, None) == 0.0
+    assert _confidence(3, 10.0, None, 20.0) == 0.0
+
+
+def test_primary_mid_anchors_to_recipe_not_median() -> None:
+    config = {"valuation": {"primary_methods": {"commercial_pharma": ["pe", "dcf"]}}}
+    methods = {"pe": 1130.0, "ev_sales": 614.0, "residual_income": 247.0}
+    assert _primary_mid(methods, "commercial_pharma", config) == (1130.0, "pe")
+    # Falls through the preference order when the primary is unavailable.
+    assert _primary_mid({"dcf": 300.0}, "commercial_pharma", config) == (300.0, "dcf")
+    # Unconfigured archetypes keep the median path.
+    assert _primary_mid(methods, "bank", config) == (None, "median")
 
 
 def test_distributor_never_uses_ev_sales_even_when_a_pharma_peer_is_present() -> None:

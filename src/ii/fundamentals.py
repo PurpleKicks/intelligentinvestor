@@ -12,9 +12,11 @@ the snapshot reports the latest quarter alongside the TTM/annual figure.
 
 from __future__ import annotations
 
+import bisect
 import logging
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 from itertools import pairwise
 from typing import Any
 
@@ -122,6 +124,21 @@ def normalize(
         tuple(params),
     )
 
+    # EUR->USD conversion for IFRS filers (20-F): FRED DEXUSEU (USD per EUR)
+    # at period end, latest observation on/before that date. Without FX
+    # coverage EUR facts are skipped (previous behaviour), never mixed raw.
+    fx_rows = db.fetch_all(
+        conn,
+        "select observation_date, value from macro_series "
+        "where series_id = 'DEXUSEU' and value is not null order by observation_date",
+    )
+    fx_dates = [r["observation_date"] for r in fx_rows]
+    fx_values = [Decimal(str(r["value"])) for r in fx_rows]
+
+    def _fx_on(day: date) -> Decimal | None:
+        idx = bisect.bisect_right(fx_dates, day) - 1
+        return fx_values[idx] if idx >= 0 else None
+
     # One row per (cik, metric, period, filed_at): the highest-priority tag wins.
     # Different filed_at values are preserved as restatement history.
     chosen: dict[tuple[str, str, date, date, date], dict[str, Any]] = {}
@@ -133,7 +150,14 @@ def normalize(
         if unit and row["unit"] != unit and not (
             metric in {"eps_diluted", "shares_diluted"} and row["unit"] == "shares"
         ):
-            continue
+            if row["unit"] == "EUR" and unit == "USD":
+                fx_day = row["period_end"] if row["period_end"] != SENTINEL else row["filed_at"]
+                fx = _fx_on(fx_day)
+                if fx is None:
+                    continue
+                row = {**row, "value": Decimal(str(row["value"])) * fx, "unit": "USD"}
+            else:
+                continue
         if metric in SHARE_METRICS and not 0 < float(row["value"]) <= MAX_PLAUSIBLE_SHARES:
             continue
         end = row["period_end"] if row["period_end"] != SENTINEL else row["filed_at"]

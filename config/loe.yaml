@@ -61,3 +61,15 @@ products:
       cliff_year: 2023
       retained_share: 0.30
       source: "AbbVie 10-K; adalimumab biosimilars from 2023 (erosion largely realized)"
+  VRTX:
+    - product: Trikafta/Kaftrio
+      revenue_share: 0.86
+      cliff_year: 2037
+      retained_share: 0.35
+      source: "Vertex 2025 annual report: Trikafta $10.3B ~86% of revenue, patent expiry 2037; retained raised to 0.35 for Alyftrek successor migration (stated assumption, docs/23)"
+  INCY:
+    - product: Jakafi (ruxolitinib)
+      revenue_share: 0.60
+      cliff_year: 2028
+      retained_share: 0.15
+      source: "Incyte FY2025 10-K: Jakafi $3.09B of $5.14B total (60%); patent exclusivity expires 2028"

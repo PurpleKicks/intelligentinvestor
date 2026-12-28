@@ -117,6 +117,39 @@ with varying honesty flags, not evidence.
    signal tier instead of static scores; evaluate sleeve forward paper
    track vs sector benchmark quarterly.
 
+## Build status after P0/P1 pass (2026-12-28)
+
+Shipped in this pass:
+- **Confidence repair** (`valuation._confidence`): agreement bonus only with
+  ≥2 methods, single-method cap 0.35, >2.5x range cap 0.55. Live: INSM/MRNA/
+  ASND 0.65 → 0.28; VRTX 0.72 → 0.55; tight multi-method names still >0.75.
+- **Primary-recipe fair_mid** (`primary_methods` in fundamentals.yaml +
+  `_primary_mid`): commercial_pharma anchors to P/E → DCF → EV/Sales instead
+  of median-of-all. Live: VRTX $211 → $371 (P/E, 1.4x of price rather than
+  0.4x), LLY $614 → $1130, INCY $47 (cliff-aware), ISRG DCF $379.
+- **Archetype**: SMMT → late_clinical_biotech (hint list corrected);
+  `reclassify_sector_archetypes` extended to healthcare + runs every refresh.
+- **IFRS filers unblocked**: IFRS tag aliases (revenue/net income/equity/
+  cash/assets) + FRED DEXUSEU EUR→USD at period end + companyfacts gate on
+  stored facts. ASND/BNTX now have fair values (previously none).
+- **Launch lens**: INSM registered (approved Aug-2025 BRINSUPRI, peaks
+  $3.7–7B); promise gate no longer excludes registry names on revenue and
+  approved leads anchor fair value. Live: INSM promise base $30.4, PTRS 1.0,
+  launch now, regime overvalued vs $170 (the model says even a $5-7B peak
+  doesn't justify the price — contestable, but now a real calculation).
+- **LOE registry**: VRTX Trikafta (2037, 86% of revenue), INCY Jakafi
+  (2028, 60%) — flagged=False now for names that were pipeline-blind.
+- **Calibration harness** (`src/ii/calibration.py`, `ii signals calibrate`):
+  first live run n=1562 final-status programs, Brier 0.095 vs naive 0.179;
+  realised approval rate 1.6% vs mean predicted 23% — the base rates are
+  optimistic for this population. Caveats: current-state CT.gov statuses
+  (not point-in-time), approvals scored via sibling-trial phases.
+
+Still open: graph coverage gate (14/100 qualified), master portfolio cash
+switch, MRNA/BNTX platform archetype (no platform peak registry → honest
+flag + low confidence for now), device recipe, promise-regime forward
+return validation.
+
 ## Bottom line for the investor persona
 
 Use it today for: avoiding hype-priced clinical names, timing binary events,

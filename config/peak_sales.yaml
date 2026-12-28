@@ -151,6 +151,20 @@ programs:
     sources:
       - "Spyre Therapeutics SPY001 (anti-alpha4beta7) SKYLINE Phase 2 program"
       - "US ulcerative colitis prevalence (CDC/GBD)"
+  - ticker: INSM
+    match: brensocatib
+    modality: small_molecule
+    area: infectious_disease
+    patients_us: 200000
+    peak_penetration: 0.35
+    net_price_usd: 45000
+    exclusivity_years: 10
+    approved_us: true
+    approval_date: "2025-08"
+    notes: "US NCFB (non-cystic fibrosis bronchiectasis) diagnosed/treated pool x initial-brand share; BRINSUPRI FDA-approved Aug 2025 (first NCFB therapy), Q2 2026 revenue $309M. US-only conservative peak; global company guide >$7B in promise.yaml."
+    sources:
+      - "Insmed Q2 2026 results: BRINSUPRI global revenue $309M, company peak guide >$7B"
+      - "FDA approval August 2025 (non-cystic fibrosis bronchiectasis)"
   - ticker: SMMT
     match: ivonescimab
     modality: biologic
