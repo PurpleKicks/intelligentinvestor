@@ -128,6 +128,35 @@ def simulate_company_mc(
     z = np.sqrt(rho) * platform_z[:, None] + np.sqrt(1.0 - rho) * eps
     approved = z < thresholds[None, :]
     peak_draw = np.exp(sigma * rng.standard_normal((n, m)) - 0.5 * sigma**2) * ex_us[None, :]
+    # Peak-range sampling (docs/11 §9): when the registry states low/base/
+    # high peaks, draw from that triangular range (normalised to mean 1 so
+    # the anchored base mean is preserved) instead of a generic lognormal —
+    # the stated range, not an invented sigma, drives the tails.
+    has_range = np.array(
+        [
+            bool(p.get("peak_low_usd") and p.get("peak_high_usd") and p.get("peak_global_usd"))
+            for p in programs
+        ]
+    )
+    if has_range.any():
+        lo = np.array([float(p.get("peak_low_usd") or 0.0) for p in programs])
+        base = np.array([float(p.get("peak_global_usd") or 0.0) for p in programs])
+        hi = np.array([float(p.get("peak_high_usd") or 0.0) for p in programs])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a = np.where(base > 0, lo / np.where(base == 0, 1.0, base), 1.0)
+            b = np.where(base > 0, hi / np.where(base == 0, 1.0, base), 1.0)
+        a = np.minimum(a, 1.0)
+        b = np.maximum(b, 1.0)
+        u = rng.random((n, m))
+        fc = np.where(b > a, (1.0 - a) / np.where(b == a, 1.0, b - a), 0.5)
+        tri = np.where(
+            u < fc[None, :],
+            a[None, :] + np.sqrt(u * (b - a)[None, :] * (1.0 - a)[None, :]),
+            b[None, :] - np.sqrt((1.0 - u) * (b - a)[None, :] * (b - 1.0)[None, :]),
+        )
+        tri_mean = (a + b + 1.0) / 3.0
+        tri = tri / np.where(tri_mean == 0, 1.0, tri_mean)[None, :]
+        peak_draw = np.where(has_range[None, :], tri * ex_us[None, :], peak_draw)
     success = unrisked[None, :] * peak_draw
     if cures.any():
         damped = failures[None, :] + (success - failures[None, :]) * cure_factor
@@ -166,6 +195,7 @@ def simulate_company_mc(
                 "area": p.get("area"),
                 "ptrs_input": round(float(probs[i]), 4),
                 "approval_rate_sim": round(float(approved[:, i].mean()), 4),
+                "approved": bool(p.get("approved")),
                 "cure": bool(cures[i]),
             }
             for i, p in enumerate(programs)

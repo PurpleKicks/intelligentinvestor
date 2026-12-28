@@ -36,12 +36,14 @@ financing_haircut_runway_lt_1y: 0.15
 
 companies:
   RVMD:
+    checked_as_of: "2026-12-28"
     lead:
       match: daraxonrasib
       nct: NCT06625320
+      approved_us: true
       signal: positive_pivotal
       global_peak_usd: {low: 3000000000, base: 5000000000, high: 12000000000}
-      notes: "RASolute-302 (2L PDAC) positive survival data 2026; global multi-indication peak across PDAC/NSCLC/CRC/combos. Bull external claims to $10B+."
+      notes: "FDA-approved 2026-08-26 as RASONQUE (2L PDAC, RASolute-302, ~doubled median OS); EMA CHMP phased review started, orphan + Cancer Medicines Pathfinder priority. Global multi-indication peak across PDAC/NSCLC/CRC/combos; bull external claims to $10B+. Audit docs/11 §9."
     followers:
       - match: elironrasib
         stage: 2
@@ -52,63 +54,77 @@ companies:
         signal: positive_early
         global_peak_usd: {low: 1000000000, base: 2000000000, high: 4000000000}
   CYTK:
+    checked_as_of: "2026-12-28"
     lead:
       match: aficamten
+      approved_us: true
       signal: positive_pivotal
       global_peak_usd: {low: 1500000000, base: 2500000000, high: 4000000000}
-      notes: "SEQUOIA-HCM Phase 3 positive (2024); global incl ex-US partner economics approximated in peak."
+      notes: "FDA-approved Dec 2025 as MYQORZO; EC approved Feb 2026; MAPLE-HCM sNDA approved 2026 (label expanded). Global incl ex-US approximated in peak. Audit docs/11 §9."
     followers: []
   PCVX:
+    checked_as_of: "2026-12-28"
     lead:
       match: VAX-24
       signal: positive_early
       global_peak_usd: {low: 1500000000, base: 3000000000, high: 5000000000}
-      notes: "Global pneumococcal conjugate peak vs incumbent franchise (~$7B global PCV sales)."
+      notes: "VAX-31 pivotal adult Phase 3 met endpoints Oct 2026, BLA planned H1 2028; VAX-24 Phase 3 program retained as lead here. Global PCV peak vs incumbent franchise (~$7B). Audit docs/11 §9."
     followers: []
   PRAX:
+    checked_as_of: "2026-12-28"
     lead:
       match: elsunersen
       signal: positive_early
       global_peak_usd: {low: 400000000, base: 800000000, high: 1500000000}
+      notes: "EMBRAVE Part A positive Apr 6 2026 (77% placebo-adjusted seizure reduction, n=9); FDA Breakthrough Therapy Jun 2026; EMBRAVE3 registrational aligned with FDA Dec 2025. Other Praxis NDAs (ulixacaltamide, relutrigine accepted 2026) not valued here. Audit docs/11 §9."
     followers: []
   PTGX:
+    checked_as_of: "2026-12-28"
     lead:
       match: rusfertide
+      approved_us: true
+      value_share: 0.21
       signal: positive_pivotal
       global_peak_usd: {low: 1000000000, base: 1800000000, high: 3000000000}
-      notes: "Phase 3 VERIFY positive readout (2025)."
+      notes: "FDA-approved 2026-08-28 as MIMRYLO (VERIFY). Takeda opt-out Apr 2026: PTGX earns tiered royalties 14-29% (~21% weighted avg at $1.5B sales) + milestones (excluded here, conservative); value_share 0.21 scales gross peaks to PTGX royalty-equivalent. Audit docs/11 §9."
     followers: []
   KYMR:
+    checked_as_of: "2026-12-28"
     lead:
       match: KT-621
       signal: positive_early
       global_peak_usd: {low: 1000000000, base: 3000000000, high: 8000000000}
-      notes: "Oral STAT6 degrader in atopic dermatitis vs dupilumab-class peak economics; Phase 1b."
+      notes: "Oral STAT6 degrader in AD vs dupilumab-class peak economics. BROADEN2 Phase 2b positive Nov 23 2026 (EASI-75 62% vs 22% placebo); Phase 3 start planned mid-2027. Audit docs/11 §9."
     followers: []
   ROIV:
+    checked_as_of: "2026-12-28"
     lead:
       match: IMVT-1402
       signal: positive_early
       global_peak_usd: {low: 1000000000, base: 2000000000, high: 4000000000}
+      notes: "IMVT-1402 (FcRn) D2T RA proof-of-concept positive 2026, FDA interaction complete, Phase 3 start expected H1 2027; Graves' enrollment complete. Batoclimab (different molecule) Phase 3 TED miss Apr 2026 not counted here. Audit docs/11 §9."
     followers: []
   SYRE:
+    checked_as_of: "2026-12-28"
     lead:
       match: SPY001
-      signal: none
+      signal: positive_early
       global_peak_usd: {low: 1500000000, base: 3000000000, high: 6000000000}
-      notes: "TL1A in UC/Crohn's; no pivotal data yet - signal none, base rates only."
+      notes: "SPY001 is anti-alpha4beta7 (SPY002 is TL1A — corrected §9). SKYLINE Phase 2 Part A induction positive Apr 2026 (potential best-in-class); platform adds SPY002/SPY003 not valued here. Audit docs/11 §9."
     followers: []
   SMMT:
+    checked_as_of: "2026-12-28"
     lead:
       match: ivonescimab
       stage: 3
       modality: biologic
       area: oncology
-      signal: positive_pivotal
+      signal: positive_early
       global_peak_usd: {low: 3000000000, base: 6000000000, high: 12000000000}
-      notes: "HARMONi-2 Phase 3 beat pembrolizumab (2024-25); global 1L NSCLC + indications. Already re-rated: regime output tests whether promise still exceeds price."
+      notes: "HARMONi-2 (1L, China) beat pembrolizumab; BUT US BLA for 2L EGFR+ received FDA CRL Nov 15 2026 (HARMONi OS not significant) — US path delayed/uncertain, signal downgraded positive_pivotal -> positive_early in §9 audit. 1L HARMONi-3/7 ongoing."
     followers: []
   ARWR:
+    checked_as_of: "2026-12-28"
     lead:
       match: olpasiran
       stage: 3
@@ -116,5 +132,5 @@ companies:
       area: overall
       signal: positive_early
       global_peak_usd: {low: 1000000000, base: 2500000000, high: 6000000000}
-      notes: "siRNA Lp(a) silencer; large chronic-prevention pool at low annual net price. Phase 3 outcomes ongoing."
+      notes: "siRNA Lp(a) silencer (Amgen-led OCEAN(a) outcomes Phase 3); large chronic-prevention pool at low annual net price. No outcomes readout as of Dec 2026 audit; Amgen-partner economics approximated in peak."
     followers: []

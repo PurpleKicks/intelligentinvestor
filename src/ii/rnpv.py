@@ -95,6 +95,7 @@ def program_value(
     pos_multiplier: float = 1.0,
     pos_cap: float = 0.95,
     coverage_fraction: float | None = None,
+    approved: bool = False,
 ) -> dict[str, Any]:
     """Annual rNPV for one program. Pure function of registry inputs."""
     probs = _probs_for(cfg, area)
@@ -115,33 +116,45 @@ def program_value(
         )
     coverage = min(1.0, max(0.0, float(coverage_fraction)))
 
-    # Build stage segments from the current stage to filing.
+    # Approved (Phase 4F tightening, docs/11 §9): a realised regulatory
+    # approval is not a probability — PTRS = 1.0 for that indication, no
+    # development segments remain, commercial ramp starts now. Execution
+    # risk lives in peak/penetration, not in approval weighting. With no
+    # segments and an empty filing window the annual loop below runs pure
+    # commercial from year 0.
     stage_keys = {1: "phase1", 2: "phase2", 3: "phase3"}
-    if primary_completion_date is not None and primary_completion_date > as_of:
-        remaining_current = max(0.25, (primary_completion_date - as_of).days / 365.25)
-    elif primary_completion_date is not None:
-        remaining_current = 0.25  # readout due/past: filing path is imminent
-    else:
-        remaining_current = float(durations.get(stage_keys.get(stage, "phase3"), 3.0)) / 2.0
     segments: list[tuple[int, float, float, float]] = []  # (stage, start, end, reach_prob)
-    cursor = 0.0
-    for st in range(stage, 4):
-        dur = remaining_current if st == stage else float(durations.get(stage_keys[st], 3.0))
-        segments.append((st, cursor, cursor + dur, _reach_probability(stage, st, probs)))
-        cursor += dur
-    filing_start = cursor
-    filing_end = cursor + float(durations.get("filing_review", 1.0))
-    launch_offset = filing_end
-    p_reach_filing = _reach_probability(stage, 3, probs) * probs["phase3_to_filing"]
-    p_trs_base = ptrs(stage, probs)
-    # Conditional PoS (Phase 4E promise lens): positive data multiplies the
-    # remaining-stage probabilities, capped. Current-stage spend stays at 1.0.
+    if approved:
+        filing_start = filing_end = launch_offset = 0.0
+        p_reach_filing = 1.0
+        p_trs_base = 1.0
+        p_trs = 1.0
+    else:
+        # Build stage segments from the current stage to filing.
+        if primary_completion_date is not None and primary_completion_date > as_of:
+            remaining_current = max(0.25, (primary_completion_date - as_of).days / 365.25)
+        elif primary_completion_date is not None:
+            remaining_current = 0.25  # readout due/past: filing path is imminent
+        else:
+            remaining_current = float(durations.get(stage_keys.get(stage, "phase3"), 3.0)) / 2.0
+        cursor = 0.0
+        for st in range(stage, 4):
+            dur = remaining_current if st == stage else float(durations.get(stage_keys[st], 3.0))
+            segments.append((st, cursor, cursor + dur, _reach_probability(stage, st, probs)))
+            cursor += dur
+        filing_start = cursor
+        filing_end = cursor + float(durations.get("filing_review", 1.0))
+        launch_offset = filing_end
+        p_reach_filing = _reach_probability(stage, 3, probs) * probs["phase3_to_filing"]
+        p_trs_base = ptrs(stage, probs)
+        # Conditional PoS (Phase 4E promise lens): positive data multiplies the
+        # remaining-stage probabilities, capped. Current-stage spend stays at 1.0.
+        p_trs = min(pos_cap, p_trs_base * pos_multiplier)
+
     def _adj_reach(reach: float, current: bool = False) -> float:
         if current:
             return 1.0
         return min(1.0, reach * pos_multiplier)
-
-    p_trs = min(pos_cap, p_trs_base * pos_multiplier)
 
     def stage_at(mid: float) -> int | None:
         for st, start, end, _rp in segments:
@@ -192,6 +205,7 @@ def program_value(
         "expected_dev_cost_pv_usd": round(dev_cost_pv_risked, 0),
         "discount_rate": rate,
         "coverage_fraction": coverage,
+        "approved": approved,
     }
 
 
@@ -283,8 +297,11 @@ def sotp_value(
         pcd = prog.get("primary_completion_date")
         if isinstance(pcd, str):
             pcd = date.fromisoformat(pcd[:10])
+        # value_share: partner/royalty economics only (e.g. PTGX/Takeda
+        # opt-out royalties) — peak is scaled to the company's share.
+        value_share = float(entry.get("value_share") or 1.0)
         val = program_value(
-            peak_sales_usd=float(prog["peak_sales_usd"]) * peak_scale,
+            peak_sales_usd=float(prog["peak_sales_usd"]) * peak_scale * value_share,
             stage=stage,
             area=str(entry.get("area") or "overall"),
             modality=str(entry.get("modality") or "default"),
@@ -294,6 +311,7 @@ def sotp_value(
             discount_rate=rate,
             exclusivity_years=entry.get("exclusivity_years"),
             coverage_fraction=entry.get("coverage_fraction"),
+            approved=bool(entry.get("approved_us")),
         )
         results.append({
             "nct_id": prog.get("nct_id"),

@@ -122,10 +122,24 @@ def compute_promise(
     archetype = str(company.get("archetype") or "late_clinical_biotech")
     base_rate = float(((rnpv_cfg.get("discount_rate") or {}).get(archetype)) or rnpv_cfg["discount_rate"].get("default", 0.12))
 
+    def _value_share(cfg_entry: dict[str, Any]) -> float:
+        # Partner/royalty-only economics (e.g. PTGX post Takeda opt-out):
+        # scale gross peaks to the company's share before valuing.
+        return float(cfg_entry.get("value_share") or 1.0)
+
+    def _peak_ranges(cfg_entry: dict[str, Any], share: float) -> dict[str, float]:
+        peaks = cfg_entry.get("global_peak_usd") or {}
+        return {
+            "low": float(peaks.get("low") or 0.0) * share,
+            "base": float(peaks.get("base") or 0.0) * share,
+            "high": float(peaks.get("high") or 0.0) * share,
+        }
+
     def conditional_rnpv(peak_case: str, peak_scale: float = 1.0) -> tuple[float, list[dict[str, Any]]]:
         total = 0.0
         details: list[dict[str, Any]] = []
-        lead_peak = float((lead_cfg.get("global_peak_usd") or {}).get(peak_case) or 0.0) * peak_scale
+        lead_share = _value_share(lead_cfg)
+        lead_peak = float((lead_cfg.get("global_peak_usd") or {}).get(peak_case) or 0.0) * peak_scale * lead_share
         lead_val = rnpv_mod.program_value(
             peak_sales_usd=lead_peak, stage=lead_stage, area=area, modality=modality,
             cfg=rnpv_cfg, as_of=as_of, primary_completion_date=lead_pcd,
@@ -133,24 +147,31 @@ def compute_promise(
             # Global peaks here are realised-sales estimates; a registry
             # coverage override must not haircut them a second time.
             coverage_fraction=1.0,
+            approved=bool(lead_cfg.get("approved_us")),
         )
         total += lead_val["rnpv_usd"]
+        _lr = _peak_ranges(lead_cfg, lead_share)
         details.append({
             "intervention": (lead_row or v1_lead or {}).get("intervention_name") or lead_cfg.get("match"),
             "role": "lead",
             "stage": lead_stage,
             "signal": lead_signal,
+            "approved": bool(lead_cfg.get("approved_us")),
+            "value_share": lead_share,
             "area": area,
             "modality": modality,
             "launch_offset_years": lead_val["launch_offset_years"],
             "ptrs_base": lead_val["ptrs_base"],
             "ptrs_conditional": lead_val["ptrs"],
             "peak_global_usd": lead_peak,
+            "peak_low_usd": _lr["low"],
+            "peak_high_usd": _lr["high"],
             "rnpv_usd": lead_val["rnpv_usd"],
             "unrisked_npv_usd": lead_val["unrisked_npv_usd"],
         })
         for f_cfg, f_row, f_stage in follower_rows:
-            f_peak = float((f_cfg.get("global_peak_usd") or {}).get(peak_case) or 0.0) * peak_scale
+            f_share = _value_share(f_cfg)
+            f_peak = float((f_cfg.get("global_peak_usd") or {}).get(peak_case) or 0.0) * peak_scale * f_share
             f_mult = _signal_multiplier(promise_cfg, str(f_cfg.get("signal") or "none"))
             if lead_signal != "none":
                 f_mult *= platform_uplift
@@ -162,19 +183,25 @@ def compute_promise(
                 cfg=rnpv_cfg, as_of=as_of, primary_completion_date=f_pcd if isinstance(f_pcd, date) else None,
                 discount_rate=base_rate, pos_multiplier=f_mult, pos_cap=pos_cap,
                 coverage_fraction=1.0,
+                approved=bool(f_cfg.get("approved_us")),
             )
             total += f_val["rnpv_usd"]
+            _fr = _peak_ranges(f_cfg, f_share)
             details.append({
                 "intervention": (f_row or {}).get("intervention_name") or f_cfg.get("match"),
                 "role": "follower",
                 "stage": f_stage,
                 "signal": f_cfg.get("signal"),
+                "approved": bool(f_cfg.get("approved_us")),
+                "value_share": f_share,
                 "area": area,
                 "modality": modality,
                 "launch_offset_years": f_val["launch_offset_years"],
                 "ptrs_base": f_val["ptrs_base"],
                 "ptrs_conditional": f_val["ptrs"],
                 "peak_global_usd": f_peak,
+                "peak_low_usd": _fr["low"],
+                "peak_high_usd": _fr["high"],
                 "rnpv_usd": f_val["rnpv_usd"],
                 "unrisked_npv_usd": f_val["unrisked_npv_usd"],
             })
@@ -194,10 +221,10 @@ def compute_promise(
 
     # Acquisition lens at high-case global peaks with stage deal multiples.
     acq_ev = 0.0
-    lead_high_peak = float((lead_cfg.get("global_peak_usd") or {}).get("high") or 0.0)
+    lead_high_peak = float((lead_cfg.get("global_peak_usd") or {}).get("high") or 0.0) * _value_share(lead_cfg)
     acq_ev += lead_high_peak * float(deal_multiples.get(lead_stage, 2.5))
     for f_cfg, _row, f_stage in follower_rows:
-        acq_ev += float((f_cfg.get("global_peak_usd") or {}).get("high") or 0.0) * float(deal_multiples.get(f_stage, 1.5))
+        acq_ev += float((f_cfg.get("global_peak_usd") or {}).get("high") or 0.0) * _value_share(f_cfg) * float(deal_multiples.get(f_stage, 1.5))
     acq_equity = (acq_ev - corp_pv + net_cash) * (1.0 - haircut)
     cond_high_ps = per_share(equity_at("high"))
     promise_high_ps = max(per_share(acq_equity), cond_high_ps)
@@ -220,7 +247,22 @@ def compute_promise(
             implied_scale = round(1.0 + (target_equity - e1) / (e2 - e1), 3)
 
     lead_detail = base_details[0] if base_details else {}
+    # Signal staleness guard (docs/11 §9): signals are hand-maintained
+    # evidence judgements; an undated or >180d-old judgement is marked
+    # stale in metrics so it cannot silently drift out of date again.
+    _checked_raw = entry_cfg.get("checked_as_of")
+    _checked: date | None = None
+    if isinstance(_checked_raw, date):
+        _checked = _checked_raw
+    elif _checked_raw:
+        try:
+            _checked = date.fromisoformat(str(_checked_raw)[:10])
+        except ValueError:
+            _checked = None
+    signal_stale = _checked is None or (as_of - _checked).days > 180
     return {
+        "signal_checked_as_of": _checked.isoformat() if _checked else None,
+        "signal_stale": signal_stale,
         "regime": regime,
         "promise_low_per_share": round(promise_low_ps, 4),
         "promise_base_per_share": promise_base_ps,

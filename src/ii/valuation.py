@@ -43,8 +43,8 @@ METHOD_LABELS = {
 }
 
 
-def _loe_cliffs(company: dict[str, Any]) -> list[tuple[int, float]]:
-    """(offset_years_from_price_date, drop_fraction) per registered product."""
+def _loe_entries(company: dict[str, Any]) -> list[dict[str, Any]]:
+    """Registered LOE products for a ticker (any cliff year, past or future)."""
     try:
         import yaml as _yaml
 
@@ -54,7 +54,12 @@ def _loe_cliffs(company: dict[str, Any]) -> list[tuple[int, float]]:
     except Exception:
         return []
     ticker = str(company.get("ticker") or "").upper()
-    entries = ((doc or {}).get("products") or {}).get(ticker) or []
+    return ((doc or {}).get("products") or {}).get(ticker) or []
+
+
+def _loe_cliffs(company: dict[str, Any]) -> list[tuple[int, float]]:
+    """(offset_years_from_price_date, drop_fraction) per registered product."""
+    entries = _loe_entries(company)
     price_date = company.get("price_date")
     base_year = price_date.year if isinstance(price_date, date) else date.today().year
     cliffs: list[tuple[int, float]] = []
@@ -1273,6 +1278,10 @@ def compute_valuation(
                     "rnpv_usd": det.get("rnpv_usd"),
                     "unrisked_npv_usd": det.get("unrisked_npv_usd"),
                     "launch_offset_years": det.get("launch_offset_years"),
+                    "peak_global_usd": det.get("peak_global_usd"),
+                    "peak_low_usd": det.get("peak_low_usd"),
+                    "peak_high_usd": det.get("peak_high_usd"),
+                    "approved": bool(det.get("approved")),
                     "cure": False,
                     "ex_us_multiplier": None,
                 }
@@ -1315,6 +1324,32 @@ def compute_valuation(
         )
         if mc_result:
             diagnostics["biotech_mc"] = mc_result
+
+    # Coverage audit (docs/11 §9): a commercial-pharma name with Phase-3
+    # pipeline but no clinical recipe (rNPV/promise/MC) and no LOE cliff is
+    # being valued as a pure earnings company while binary pipeline risk is
+    # invisible in the outputs — surface that instead of hiding it.
+    if (
+        _archetype == "commercial_pharma"
+        and pipeline_programs
+        and not rnpv_result
+        and not promise_result
+        and not _loe_entries(company)
+    ):
+        _n_p3 = sum(
+            1 for p in pipeline_programs if "PHASE3" in str(p.get("phases") or "")
+        )
+        if _n_p3:
+            diagnostics["pipeline_not_in_value"] = {
+                "phase3_program_count": _n_p3,
+                "note": (
+                    "No product/pipeline-level recipe (rNPV/promise/LOE) is "
+                    "registered for this name: Phase-3 pipeline and patent-"
+                    "cliff risk sit outside the generic fair value. Add "
+                    "peak_sales/promise/loe registry entries with evidence "
+                    "to model them."
+                ),
+            }
 
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid

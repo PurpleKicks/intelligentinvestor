@@ -507,6 +507,8 @@ function OversubscriptionPanel({ data }: { data: CompanyDetail }) {
 
 
 type PromiseSummary = {
+  signal_stale?: boolean;
+  signal_checked_as_of?: string | null;
   regime: string;
   promise_low_per_share: number;
   promise_base_per_share: number;
@@ -548,6 +550,7 @@ type BiotechMcProgram = {
   area: string | null;
   ptrs_input: number;
   approval_rate_sim: number;
+  approved?: boolean;
   cure: boolean;
 };
 
@@ -631,6 +634,16 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
               ? "—"
               : `${promise.implied_global_peak_scale.toFixed(1)}x registry base peaks`}
             . Financing haircut {percent(promise.financing_haircut, 0)} (runway &lt; 1y).
+            {promise.signal_stale && (
+              <>
+                {" "}
+                <strong>Signal evidence is stale</strong>
+                {promise.signal_checked_as_of
+                  ? ` (checked ${promise.signal_checked_as_of}; >6 months old or undated)`
+                  : " (undated)"}
+                {" — refresh before acting."}
+              </>
+            )}
           </p>
         </div>
       )}
@@ -686,7 +699,7 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
                     <th>Therapeutic area</th>
                     <th className="ii-num">PTRS in</th>
                     <th className="ii-num">Sim approval</th>
-                    <th className="ii-num">Cure</th>
+                    <th className="ii-num">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -696,7 +709,7 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
                       <td className="ii-mono ii-faint">{prog.area ?? "—"}</td>
                       <td className="ii-num">{percent(prog.ptrs_input, 0)}</td>
                       <td className="ii-num">{percent(prog.approval_rate_sim, 0)}</td>
-                      <td className="ii-num">{prog.cure ? "yes" : "—"}</td>
+                      <td className="ii-num">{prog.approved ? "approved" : prog.cure ? "cure" : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

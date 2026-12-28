@@ -272,3 +272,58 @@ archetypes is not modelled; the MC is per-program within the company
 recipe); coverage/correlation/cure/financing constants are stated
 assumptions in config, not fitted parameters; `ex_us_multiplier` is unset
 for all current registry rows.
+
+## 9. Addendum: full-book audit + approved/partner/staleness tightening (2026-12-28)
+
+Trigger: RVMD review showed its FDA approval (2026-08-26, RASONQUE) and EMA
+phased-review start were not in any registry — the model still probability-
+weighted a realised approval. Audit of the whole healthcare book (89 names:
+34 commercial_pharma, 20 devices, 17 life-science tools, 8 late-clinical,
+6 diagnostics, 3 CRO, 1 services) found the same class of flaw — stale or
+mismatched conditioning — in both directions. All 8 late-clinical names have
+rNPV+promise+MC; the gaps were in evidence currency and economics:
+
+| Ticker | Evidence by Dec 2026 (audited) | Prior assumption error |
+|---|---|---|
+| RVMD | FDA-approved 2026-08-26 (RASONQUE, 2L PDAC); EMA CHMP phased review | Understated: Phase-3 PoS 84% for an approved drug |
+| CYTK | FDA-approved Dec 2025 (MYQORZO), EC Feb 2026, sNDA 2026 | Understated: same |
+| PTGX | FDA-approved 2026-08-28 (MIMRYLO); Takeda opt-out: ~21% royalties | Overstated: valued 100% of gross peaks for a royalty-only share |
+| PRAX | EMBRAVE Part A positive Apr 2026 (77% seizure reduction); BTD Jun 2026 | Stale note (signal tier unchanged) |
+| KYMR | BROADEN2 Phase 2b positive Nov 23 2026 (EASI-75 62% vs 22%) | Stale note; stage updates on rebuild |
+| ROIV | IMVT-1402 PoC positive; FDA interaction done; Ph3 start H1 2027 | Signal `none` understated |
+| SYRE | SPY001 (anti-α4β7, **not** TL1A — registry error corrected) Part A positive Apr 2026 | Signal `none` understated + wrong mechanism label |
+| SMMT | US BLA CRL Nov 15 2026 (HARMONi OS ns, 2L EGFR+) | Overstated: `positive_pivotal` ignored CRL |
+| PCVX | VAX-31 pivotal met endpoints Oct 2026; BLA planned H1 2028 | Stale note |
+| ARWR | Amgen OCEAN(a) outcomes ongoing, no readout | Unchanged; promise-only (Amgen-sponsored, no SOTP match) |
+
+Systemic fixes shipped (mechanisms, not per-ticker patches):
+
+- **Approved conditioning** (`approved_us` in both registries): `program_value`
+  treats approval as realised — PTRS 1.0, no dev segments, ramp from year 0,
+  for that indication only. Applied where FDA approval is sourced (RVMD 2L,
+  CYTK, PTGX).
+- **Partner value-share** (`value_share`): peaks scaled to the company's
+  economics share in both SOTP and promise, *including* the acquisition lens
+  (previously unscaled). PTGX 0.21 = royalty-equivalent at $1.5B sales;
+  milestones excluded (conservative, stated).
+- **Signal dating + staleness guard**: every promise entry carries
+  `checked_as_of`; metrics expose `signal_checked_as_of` / `signal_stale`
+  (>180 days or undated) and the UI warns. Signals/peaks re-evidenced per
+  the table above (ROIV/SYRE none→positive_early, SMMT pivotal→early).
+- **MC peak-range draws**: programs with registry low/base/high now draw
+  triangularly from that stated range (mean-normalised to preserve anchor),
+  replacing a generic lognormal where a range exists.
+- **Coverage flag**: commercial-pharma names with Phase-3 pipeline but no
+  rNPV/promise/LOE recipe now emit `pipeline_not_in_value` in metrics
+  instead of silently presenting as pure earnings companies.
+
+Remaining known gaps (explicit, not hidden): PTGX's JNJ royalty stream on
+approved ICOTYDE (Q1 2026) is not in any registry; ROIV's promise base stays
+negative on corporate-cost PV allocation (subsidiary economics need review);
+signals are still manual —
+the guard makes staleness visible but nothing auto-ingests press releases;
+ARWR olpasiran partner economics remain approximated and promise-only;
+LOE registry covers 9 mega-cap tickers (2028 Keytruda/Eliquis/Opdiv cliffs
+etc.) with the new flag surfacing the rest; ASND/BNTX still produce no fair
+value under the generic stack (`insufficient_inputs`, pre-existing);
+archetype migration between archetypes is still not modelled.

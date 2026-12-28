@@ -9,6 +9,10 @@
 #                      set only with an evidence note, never silently)
 #   cure               true for one-time cures (prevalence pool burns off;
 #                      Monte Carlo applies pool-depletion damping)
+#   approved_us        true once FDA-approved for this indication: PTRS = 1,
+#                      launch now (docs/11 §9). Set only with approval source.
+#   value_share        company share of peak economics (partner/royalty-only
+#                      deals); peak is scaled by it before valuing.
 
 version: "1.0.0"
 
@@ -22,11 +26,14 @@ programs:
     peak_penetration: 0.40
     net_price_usd: 150000
     exclusivity_years: 11
-    notes: "RASolute-302: 2L+ metastatic PDAC post-chemotherapy only. 11k = US PDAC incidence ~66k (ACS) funneled to metastatic, KRAS-mutant, post-first-line eligible; 40% penetration and $150k/yr net price reproduce the published $476-903M bottom-up range."
+    approved_us: true
+    approval_date: "2026-08-26"
+    notes: "RASolute-302: 2L+ metastatic PDAC post-chemotherapy only. 11k = US PDAC incidence ~66k (ACS) funneled to metastatic, KRAS-mutant, post-first-line eligible; 40% penetration and $150k/yr net price reproduce the published $476-903M bottom-up range. FDA-approved 2026-08-26 as RASONQUE (docs/11 §9 audit); EMA CHMP phased review started."
     sources:
       - "American Cancer Society, Cancer Statistics 2024 (pancreatic cancer incidence)"
       - "Bottom-up 2L PDAC peak build $476-903M at 37-70% penetration of ~10,746 addressable (Substack, 2025)"
       - "NCT06625320 RASolute-302 (previously treated metastatic PDAC)"
+      - "FDA cancer approvals: daraxonrasib (RASONQUE) approved 2026-08-26 for metastatic PDAC after prior systemic therapy"
   - ticker: RVMD
     nct: NCT07491445
     match: daraxonrasib
@@ -61,10 +68,13 @@ programs:
     peak_penetration: 0.25
     net_price_usd: 95000
     exclusivity_years: 10
-    notes: "Symptomatic obstructive HCM diagnosed/treated US pool; net price anchored to mavacamten (Camzyos) list-to-net."
+    approved_us: true
+    approval_date: "2025-12"
+    notes: "Symptomatic obstructive HCM diagnosed/treated US pool; net price anchored to mavacamten (Camzyos) list-to-net. FDA-approved Dec 2025 as MYQORZO; EC approved Feb 2026 (docs/11 §9 audit)."
     sources:
       - "Cytokinetics aficamten program (SEQUOIA-HCM Phase 3)"
       - "Camzyos US list price ~$89.5k/yr analogue"
+      - "Cytokinetics FY2025 10-K: MYQORZO FDA-approved December 2025; EC approved February 2026"
   - ticker: PCVX
     match: VAX-24
     modality: vaccine
@@ -97,10 +107,14 @@ programs:
     peak_penetration: 0.20
     net_price_usd: 80000
     exclusivity_years: 10
-    notes: "Polycythemia vera diagnosed/treated US pool (PTG-300 hepcidin mimetic, Phase 3)."
+    approved_us: true
+    approval_date: "2026-08-28"
+    value_share: 0.21
+    notes: "Polycythemia vera diagnosed/treated US pool. FDA-approved 2026-08-28 as MIMRYLO (docs/11 §9 audit). Takeda exercised opt-out Apr 2026 and holds exclusive rights; Protagonist economics are royalties 14-29% (weighted avg ~21% at $1.5B sales) plus milestones — value_share 0.21 scales gross peak to royalty-equivalent; approval/sales milestones excluded (conservative)."
     sources:
-      - "Protagonist Therapeutics rusurtide (PTG-300) program"
+      - "Protagonist Therapeutics rusfertide (PTG-300) program"
       - "PV prevalence estimates (~50-100k US) funneled to treated pool"
+      - "Protagonist Q2 2026 release/10-K: Takeda opt-out executed, tiered royalties 14-29%, ~21% weighted avg at $1.5B sales"
   - ticker: KYMR
     match: KT-621
     modality: small_molecule
@@ -109,7 +123,7 @@ programs:
     peak_penetration: 0.03
     net_price_usd: 30000
     exclusivity_years: 10
-    notes: "Moderate-to-severe atopic dermatitis treated pool x small oral-degrader share; Phase 1b asset, rNPV dominated by low PoS."
+    notes: "Moderate-to-severe atopic dermatitis treated pool x small oral-degrader share; Phase 2b BROADEN2 positive Nov 2026 (docs/11 §9 audit), rNPV still PoS-dominated (Phase 3 ahead)."
     sources:
       - "Kymera KT-621 (STAT6 degrader) program"
       - "US atopic dermatitis prevalence (CDC/NHANES)"
@@ -133,9 +147,9 @@ programs:
     peak_penetration: 0.06
     net_price_usd: 45000
     exclusivity_years: 12
-    notes: "Moderate-to-severe ulcerative colitis treated pool x TL1A-class share; Phase 2 asset."
+    notes: "Moderate-to-severe ulcerative colitis treated pool x integrin (anti-alpha4beta7) class share; Phase 2 asset. Correction (docs/11 §9 audit): SPY001 is anti-alpha4beta7; SPY002 is the TL1A agent. SKYLINE Part A induction positive Apr 2026."
     sources:
-      - "Spyre Therapeutics SPY001 (TL1A) program"
+      - "Spyre Therapeutics SPY001 (anti-alpha4beta7) SKYLINE Phase 2 program"
       - "US ulcerative colitis prevalence (CDC/GBD)"
   - ticker: SMMT
     match: ivonescimab

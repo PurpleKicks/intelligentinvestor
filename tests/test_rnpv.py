@@ -166,7 +166,7 @@ def test_conditional_pos_multiplier_and_cap() -> None:
     assert boosted["ptrs"] == pytest.approx(0.95)  # capped, not >1
 
 
-def _promise_fixture(price: float):
+def _promise_fixture(price: float, lead_extra: dict | None = None, checked: bool = True):
     from ii.promise import compute_promise
 
     promise_cfg = {
@@ -177,9 +177,11 @@ def _promise_fixture(price: float):
         "financing_haircut_runway_lt_1y": 0.15,
         "companies": {
             "AAA": {
+                **({"checked_as_of": "2026-12-10"} if checked else {}),
                 "lead": {
                     "match": "drugx", "signal": "positive_pivotal",
                     "global_peak_usd": {"low": 1_000_000_000, "base": 2_000_000_000, "high": 4_000_000_000},
+                    **(lead_extra or {}),
                 },
                 "followers": [],
             }
@@ -217,6 +219,27 @@ def test_promise_regime_classification() -> None:
     high = _promise_fixture(price=low["promise_high_per_share"] * 3)
     assert high is not None and high["regime"] == "overvalued"
     assert high["implied_global_peak_scale"] is not None and high["implied_global_peak_scale"] > 3
+
+
+def test_promise_approved_lead_and_signal_staleness() -> None:
+    # Approved lead: approval is realised, not probabilistic (docs/11 §9).
+    approved = _promise_fixture(price=2.0, lead_extra={"approved_us": True})
+    assert approved["lead_ptrs_conditional"] == 1.0
+    assert approved["programs"][0]["approved"] is True
+    assert approved["programs"][0]["launch_offset_years"] == 0.0
+    assert approved["signal_stale"] is False  # checked on as_of date
+    undated = _promise_fixture(price=2.0, checked=False)
+    assert undated["signal_stale"] is True
+    assert undated["signal_checked_as_of"] is None
+
+
+def test_promise_value_share_scales_peaks() -> None:
+    full = _promise_fixture(price=2.0)
+    shared = _promise_fixture(price=2.0, lead_extra={"value_share": 0.21})
+    assert shared["programs"][0]["peak_global_usd"] == pytest.approx(
+        full["programs"][0]["peak_global_usd"] * 0.21
+    )
+    assert shared["promise_base_per_share"] < full["promise_base_per_share"]
 
 
 def test_promise_unregistered_ticker_returns_none() -> None:

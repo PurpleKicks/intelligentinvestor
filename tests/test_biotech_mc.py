@@ -301,6 +301,50 @@ def _valuation_kwargs():
     }
 
 
+def test_approved_program_is_certain_and_launching_now() -> None:
+    base = program_value(
+        peak_sales_usd=1_000_000_000,
+        stage=3,
+        area="oncology",
+        modality="small_molecule",
+        cfg=CFG,
+        as_of=date(2026, 12, 10),
+        primary_completion_date=date(2028, 6, 1),
+    )
+    approved = program_value(
+        peak_sales_usd=1_000_000_000,
+        stage=3,
+        area="oncology",
+        modality="small_molecule",
+        cfg=CFG,
+        as_of=date(2026, 12, 10),
+        primary_completion_date=date(2028, 6, 1),
+        approved=True,
+    )
+    assert approved["ptrs"] == 1.0
+    assert approved["approved"] is True
+    assert approved["launch_offset_years"] == 0.0
+    assert approved["expected_dev_cost_pv_usd"] == 0
+    # No approval weighting and no development drag remains.
+    assert approved["rnpv_usd"] == approved["unrisked_npv_usd"]
+    assert approved["rnpv_usd"] > base["rnpv_usd"] * 2
+
+
+def test_mc_peak_range_draw_widens_upside() -> None:
+    ranged = _prog(
+        ptrs=0.9,
+        peak_global_usd=1_000_000_000,
+        peak_low_usd=600_000_000,
+        peak_high_usd=2_400_000_000,
+    )
+    plain = _prog(ptrs=0.9)
+    cfg = {**MC_CFG, "peak_logsigma": 0.05}  # near-fixed peaks: range must drive spread
+    no_cash = _company(cash=0.0, annual_burn_usd=0.0)
+    a = simulate_company_mc(no_cash, [plain], cfg, n_paths=4000, seed=21)
+    b = simulate_company_mc(no_cash, [ranged], cfg, n_paths=4000, seed=21)
+    assert b["per_share_p90"] > a["per_share_p90"] * 1.25
+
+
 def test_mc_wired_as_metrics_without_changing_fair_value() -> None:
     config = {
         "valuation": {
@@ -352,7 +396,11 @@ def test_mc_reanchors_to_promise_base_when_registered() -> None:
                 "lead": {
                     "match": "drugx",
                     "signal": "positive_pivotal",
-                    "global_peak_usd": {"low": 1_000_000_000, "base": 2_000_000_000, "high": 4_000_000_000},
+                    "global_peak_usd": {
+                        "low": 1_000_000_000,
+                        "base": 2_000_000_000,
+                        "high": 4_000_000_000,
+                    },
                 },
                 "followers": [],
             }
@@ -361,9 +409,7 @@ def test_mc_reanchors_to_promise_base_when_registered() -> None:
     kwargs = _valuation_kwargs()
     kwargs["promise_cfg"] = promise_cfg
     mc_cfg = {**MC_CFG, "paths_default": 8000}
-    result = compute_valuation(
-        _valuation_company(), [], None, config, mc_cfg=mc_cfg, **kwargs
-    )
+    result = compute_valuation(_valuation_company(), [], None, config, mc_cfg=mc_cfg, **kwargs)
     mc = result["diagnostics"]["biotech_mc"]
     assert mc["anchor"] == "promise_base_conditional"
     # Stage-3 oncology base 0.4416 x positive-pivotal 1.9 = 0.839 conditional.
@@ -372,3 +418,41 @@ def test_mc_reanchors_to_promise_base_when_registered() -> None:
     # below the promise base, which carries no financing-dilution state).
     promise_base = result["diagnostics"]["promise"]["promise_base_per_share"]
     assert 0.4 * promise_base <= mc["per_share_mean"] <= 1.15 * promise_base
+
+
+def test_commercial_pharma_phase3_without_recipe_is_flagged() -> None:
+    # Coverage audit (docs/11 §9): binary pipeline risk must not be silent
+    # when a commercial-pharma name has Phase-3 programs but no recipe.
+    config = {
+        "valuation": {
+            "peer_min": 5,
+            "methods": ["ev_sales", "pe", "fcf_yield"],
+            "archetype_methods": {"commercial_pharma": ["pe"]},
+            "max_pe": 100,
+            "min_fcf_yield": 0.01,
+            "max_multiple_of_price": 10.0,
+            "discount": {
+                "years": 10,
+                "risk_free": 0.04,
+                "equity_risk_premium": 0.05,
+                "tax_rate": 0.21,
+                "beta": {"default": 1.0},
+            },
+        }
+    }
+    company = _valuation_company()
+    company["archetype"] = "commercial_pharma"
+    company["ticker"] = "ZZZ"
+    result = compute_valuation(
+        company,
+        [],
+        None,
+        config,
+        pipeline_programs=[{"nct_id": "NCT9", "intervention_name": "DrugZ", "phases": ["PHASE3"]}],
+        peak_registry=[],
+        rnpv_cfg=CFG,
+        promise_cfg=None,
+    )
+    flag = result["diagnostics"].get("pipeline_not_in_value")
+    assert flag is not None
+    assert flag["phase3_program_count"] == 1
