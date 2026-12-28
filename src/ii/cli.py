@@ -1536,6 +1536,35 @@ def cmd_graph_reject(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_refresh(args: argparse.Namespace) -> int:
+    """Autonomous decision refresh: prices -> valuations -> regime -> rankings/sleeves -> master."""
+    from . import refresh
+
+    conn = db.connect()
+    try:
+        st = refresh.status(conn)
+    finally:
+        conn.close()
+    print(
+        f"prices to {st['max_price_date']} · ranking {st['latest_ranking_as_of']} · "
+        f"regime {st['latest_regime_as_of']} · master {st['latest_master_as_of']} · "
+        f"needs_refresh={st['needs_refresh']} (prices_due={st['prices_due']}, "
+        f"pipeline_due={st['pipeline_due']})"
+    )
+    if args.status:
+        return 0
+    if not args.force and not st["needs_refresh"]:
+        print("nothing due; use --force to run anyway")
+        return 0
+    result = refresh.run_pipeline(force=args.force)
+    for step in ("prices", "fundamentals_valuation", "regime", "rankings_sleeves_master"):
+        print(f"  {step}: {result.get(step)}")
+    if result.get("error"):
+        print(f"  ERROR: {result['error']}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     settings = get_settings()
     ok = True
@@ -1856,6 +1885,14 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help="check local setup")
     doctor.add_argument("--network", action="store_true", help="also test SEC and FRED")
     doctor.set_defaults(func=cmd_doctor)
+
+    refresh_cmd = sub.add_parser(
+        "refresh",
+        help="autonomous decision refresh (prices -> valuations -> regime -> rankings/sleeves -> master)",
+    )
+    refresh_cmd.add_argument("--force", action="store_true", help="run even if nothing is due")
+    refresh_cmd.add_argument("--status", action="store_true", help="print staleness status only")
+    refresh_cmd.set_defaults(func=cmd_refresh)
 
     return parser
 

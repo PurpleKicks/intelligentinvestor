@@ -620,6 +620,22 @@ uv run ii portfolio master
   single-crystal casting, saponified SX extractant circuits, NdFeB strip casting/hydrogen
   decrepitation, dock levelers/seals/restraints, fusion-splice/OTDR plant, DRM packaging.
   All 20 anchors recomputed at depth 12; 148 tests pass, ruff clean.
+- **Autonomous refresh on open (2026-12-28)**: `src/ii/refresh.py` + startup hook in
+  `ii/api.py` — when the backend starts it checks staleness and, if due, runs the full
+  decision chain in a background thread (`prices -> fundamentals/valuation -> regime ->
+  per-sector ranking+sleeve -> master`). Read endpoints stay read-only; every run is a
+  `run` manifest row. Due rules are pure & tested: prices stale >=2 calendar days on a
+  weekday (weekends free; successful same-day refresh suppresses holiday retries),
+  decisions stale when latest ranking predates latest price. Per-symbol price failures
+  are tolerated (rollback + report; a dead ticker cannot abort the chain). CLI:
+  `ii refresh [--status|--force]`; API: `GET /api/refresh/status`, `POST /api/refresh`
+  (force). Frontend `RefreshPill` in SiteNav shows decision date / refresh-due / running
+  step and triggers a refresh on click. Critical fix: `sector_portfolio.performance`
+  now anchors inception to the sector's *earliest* snapshot — rebuilds persist current
+  holdings with a new `as_of` and must not reset the track record to 100 (test-enforced).
+  Verified end-to-end: 299 symbols priced, 273/285 valued, 13 regime entities, 11 sector
+  rankings + sleeves rebuilt, inception 2026-12-11 retained. 152 tests pass, ruff clean,
+  Next build clean.
 
 ## Phase 5 — oversubscription scorecard (first cut, 2026-12-10)
 

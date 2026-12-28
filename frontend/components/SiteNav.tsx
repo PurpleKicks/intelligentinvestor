@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import GlobalSearch from "./GlobalSearch";
+import RefreshPill from "./RefreshPill";
 import "../app/dashboard.css";
 
 /**
@@ -31,6 +32,7 @@ export default function SiteNav() {
         <Link href="/portfolio" className={`ii-navLink${isMaster ? " ii-navLinkActive" : ""}`}>
           Master Portfolio
         </Link>
+        <RefreshPill />
       </nav>
     </header>
   );

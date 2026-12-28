@@ -142,9 +142,25 @@ def _adj_close_on(conn, ticker: str, on_or_before: date) -> float | None:
 
 
 def performance(conn, snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Forward paper performance since inception from adj_close ratios."""
+    """Forward paper performance since inception from adj_close ratios.
+
+    Inception anchors to the sector's *earliest* sleeve snapshot, not the
+    snapshot passed in: decision refreshes persist newer snapshots with
+    current holdings, and those must not reset the track record to 100.
+    (Holdings are the latest snapshot's — a paper-rebalance approximation:
+    past positions are not chain-linked.)
+    """
     payload = snapshot["payload"]
     inception = date.fromisoformat(str(snapshot["as_of"])[:10])
+    anchor = db.fetch_one(
+        conn,
+        "select min(as_of) as a from sector_portfolio_snapshot where sector_key = %s",
+        (snapshot.get("sector_key"),),
+    )
+    if anchor and anchor.get("a"):
+        earliest = anchor["a"]
+        earliest = date.fromisoformat(str(earliest)[:10]) if not isinstance(earliest, date) else earliest
+        inception = min(inception, earliest)
     holdings = payload.get("holdings") or []
     total = 0.0
     latest_date: date | None = None

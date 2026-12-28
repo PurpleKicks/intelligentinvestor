@@ -85,6 +85,54 @@ def test_live_sleeve_performance_series() -> None:
     assert perf["days_held"] >= 0
 
 
+@pytest.mark.db
+def test_performance_inception_anchors_to_earliest_snapshot() -> None:
+    """A decision-refresh snapshot (newer as_of) must not reset the track record to 100."""
+    from psycopg.types.json import Jsonb
+
+    from ii.sector_portfolio import performance
+
+    sector = "__test_inception_anchor__"
+    payload = {
+        "holdings": [{"ticker": "SPY", "weight": 1.0, "price_at_inception": 1.0}],
+        "fully_invested": 1.0,
+        "cash_weight": 0.0,
+    }
+    try:
+        conn = db.connect()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"postgres unavailable: {exc}")
+    try:
+        conn.execute("delete from sector_portfolio_snapshot where sector_key = %s", (sector,))
+        for as_of in ("2026-12-11", "2026-12-27"):
+            conn.execute(
+                """
+                insert into sector_portfolio_snapshot (as_of, registry_version, sector_key, payload)
+                values (%s, 'test', %s, %s)
+                """,
+                (as_of, sector, Jsonb(payload)),
+            )
+        conn.commit()
+        snap = db.fetch_one(
+            conn,
+            """
+            select snapshot_id, as_of, registry_version, sector_key, payload, created_at
+              from sector_portfolio_snapshot
+             where sector_key = %s
+             order by as_of desc, created_at desc limit 1
+            """,
+            (sector,),
+        )
+        perf = performance(conn, dict(snap))
+        assert str(snap["as_of"])[:10] == "2026-12-27"
+        assert perf["inception_date"] == "2026-12-11"
+        assert perf["series"][0]["date"] == "2026-12-11"
+    finally:
+        conn.execute("delete from sector_portfolio_snapshot where sector_key = %s", (sector,))
+        conn.commit()
+        conn.close()
+
+
 # ---------------------------------------------------------------- master assembly (Phase 4K)
 
 

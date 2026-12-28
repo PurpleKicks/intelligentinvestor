@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import __version__, db, fundamentals, peers, sectors, valuation
+from . import __version__, db, fundamentals, peers, refresh, sectors, valuation
 from .graph import deep as graph_deep
 from .graph import discover as graph_discover
 from .graph import landscape as graph_landscape
@@ -46,6 +46,31 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+def _autonomous_refresh_on_open() -> None:
+    # Opening the app checks staleness and refreshes decisions in the
+    # background (src/ii/refresh.py). Read endpoints stay read-only.
+    try:
+        refresh.maybe_start_auto_refresh()
+    except Exception:
+        log.exception("auto-refresh startup check failed")
+
+
+@app.get("/api/refresh/status")
+def refresh_status() -> dict[str, Any]:
+    with _connection() as conn:
+        return refresh.status(conn)
+
+
+@app.post("/api/refresh")
+def refresh_now() -> dict[str, Any]:
+    started = refresh.maybe_start_auto_refresh(force=True)
+    with _connection() as conn:
+        payload = refresh.status(conn)
+    payload["started"] = started
+    return payload
 
 
 @contextmanager

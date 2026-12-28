@@ -92,6 +92,63 @@
   border-color: #c7d2fe;
 }
 
+.ii-refreshPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: 120ms ease;
+  white-space: nowrap;
+}
+
+.ii-refreshPill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ii-refreshPill[data-state="stale"] {
+  color: var(--warn);
+  border-color: #e9d5a2;
+  background: var(--warn-bg);
+}
+
+.ii-refreshPill[data-state="running"] {
+  color: var(--accent);
+  border-color: #c7d2fe;
+  background: var(--accent-soft);
+}
+
+.ii-refreshPill[data-state="error"] {
+  color: var(--neg);
+  border-color: #f5c2bd;
+  background: var(--neg-bg);
+}
+
+.ii-refreshDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ii-refreshPill[data-state="running"] .ii-refreshDot {
+  animation: iiRefreshPulse 1s ease-in-out infinite;
+}
+
+@keyframes iiRefreshPulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .ii-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.8fr);
