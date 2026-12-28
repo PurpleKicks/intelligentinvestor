@@ -1,0 +1,127 @@
+# 23 — Healthcare Consultant Review: Decision-Usefulness Audit
+
+Date: 2026-12-28. Perspective: a healthcare investor deciding whether this app's
+healthcare output can be acted on today — per archetype, from live stored
+outputs (post Phase 4F rebuild), not from design intent. Companion:
+docs/11 (recipes), docs/06 (portfolio/backtest), §9 audit addenda there.
+
+## Verdict up front
+
+**Framework: strong. Decision-grade today: weak outside 10 clinical names.**
+The app is an excellent microscope on 8 late-clinical biotechs and a generic
+multiples screen on the other ~81 healthcare names. An investor who trusted
+its headline fair values uniformly would avoid essentially every quality
+healthcare compounder in the book (LLY, VRTX, ISRG all screen 50–60%
+downside), trust single-method outputs at 0.65 confidence, and receive a
+master-portfolio instruction of "100% cash" regardless of sector work.
+
+| Archetype (n) | Decision-grade? | One-line reason |
+|---|---|---|
+| late_clinical_biotech (8) | **Yes, with caveats** | Promise + MC + auto signals + catalysts; but everything screens overvalued (avg fair/price 0.14) |
+| commercial_pharma (34) | **No** | Median-of-methods on compounders; 20/34 flagged pipeline/cliff-blind; launch names broken |
+| medical_devices (20) | **No** | Generic multiples only; promised installed-base recipe not built |
+| life_science_tools (17) | **Screen only** | Earnings businesses — generic stack adequate, ranges still incoherent |
+| diagnostics (6) / CRO (3) / services (1) | **Screen only** | Same; sane outputs (ILMN $209 vs $233) but no moat |
+
+## What a healthcare decision needs — and what the app gives
+
+1. **Is it mispriced?** Clinical names: yes, structurally (rNPV/promise/MC). Commercial/devices: no — median of incompatible methods (docs/11 §1 diagnosed this for LIN/APD in Phase 4D; it is still the live construction).
+2. **Binary event risk and timing?** Clinical: yes (catalyst calendar from CT.gov PCDs, automated signals with conflict flags). Commercial: flagged when absent (`pipeline_not_in_value`, 20 names) but not modelled.
+3. **Patent-cliff timing?** Only for 9 registered mega-caps (MRK/BMY/PFE 2028, GILD 2033…). VRTX/USK/LLY-class cliff+pipeline economics invisible.
+4. **Relative ranking today?** Healthcare sleeve exists (12 holdings) but mixes supply-chain names (ALB/APD/LIN) with pharma; master portfolio is 100% cash (regime P(crash)=99.9%), so sleeve output has no live decision consequence.
+5. **Actionable conviction?** Confidence scores do not measure it (see below).
+
+## Brutal findings (live evidence)
+
+**Confidence is not decision-usable.** MRNA and INSM each have exactly one
+method (EV/Sales on trailing sales): MRNA fair $29 vs price $251, INSM $30
+vs $170 — both at confidence 0.65, because single-method agreement is 1.0 by
+construction. VRTX prints confidence 0.72 across a $127–372 range (residual
+income says $127 for Vertex). Method count dominates; range width barely
+penalises. No investor should size anything off these numbers.
+
+**The generic stack systematically hates compounders.** LLY mid $614 vs
+$1,350 price (all methods below price), VRTX $211 vs $525, ISRG $168 vs
+$438. Fade-DCF + multiples-median cannot represent durable growth/pricing
+power (the H5 rare-disease-premium question from the biotech plan is live
+here: either the market structurally overpays for quality healthcare, or the
+recipes are wrong — the app asserts the former with high confidence and no
+calibration evidence).
+
+**Launch-phase and platform names are broken, not just flagged.** INSM
+(Brensocatib launch) valued on trailing EV/Sales; MRNA (platform archetype
+misclassified as commercial_pharma; `platform_biotech` and
+`early_clinical_biotech` archetypes have **zero members** — the classifier
+never assigns them); BNTX and ASND produce *no fair value at all*
+(`insufficient_inputs`, confidence 0).
+
+**Clinical coverage is deep but narrow, and one-sided.** 10 names carry the
+full promise/MC/stack; signals are now automated with staleness/conflict
+flags (genuinely good). But all 8 late-clinical names screen overvalued vs
+promise base (SYRE 27×, KYMR 14.7×, RVMD 4.6×) — useful as an avoid/discipline
+lens and for relative ranking, useless as a buy list. Peak/signal inputs
+remain manual registries (12 programs); ROIV's promise base is negative on
+corporate-cost allocation and nobody would act on it.
+
+**Eligibility bottleneck is the graph, not valuation.** Only 14 of ~100
+healthcare names pass the graph gate. Portfolio consequences are therefore
+driven by graph-extraction coverage. Healthcare sleeve #2 is MDGL (flagged
+"not in value") — ranking and valuation-disclosure are telling different
+stories about the same names.
+
+**Zero predictive validation.** Backtest was retired (docs/06 amendment);
+no calibration of PoS tiers, promise regimes, or sleeve returns against
+realised outcomes exists. Every healthcare number is currently an assertion
+with varying honesty flags, not evidence.
+
+## What is genuinely good
+
+- Late-clinical stack end-to-end: SOTP rNPV → conditional promise → MC
+  distribution → dated auto signals → catalyst calendar → UI panels.
+  This is the correct healthcare-native object.
+- Honesty infrastructure: `signal_stale`/`signal_conflict`,
+  `pipeline_not_in_value`, approved/partner-economics conditioning,
+  LOE cliffs on mega-cap pharma, hands-free freshness with deduped storage.
+- The framework (archetype recipes, per-drug states, falsifiable H1–H5 in
+  docs/11) is the right design — it is execution/coverage/validation that lags.
+
+## Prioritised build plan (from this review)
+
+**P0 — stop the misleading outputs (small, high-value):**
+1. Fix confidence: single-method cap (~0.35), range-width penalty that
+   actually binds (e.g. ×(1 − (high−low)/mid) clamped), and never print
+   >0.6 confidence with <2 methods or a >2.5× range.
+2. Replace median-of-methods fair_mid with the archetype's primary recipe
+   (multiples/reverse-DCF for compounders; product-level DCF where LOE
+   registered); keep other methods as cross-checks, not voters.
+3. Repair archetype classification: revenue/pipeline-based detection for
+   platform/pre-revenue/launch-phase (MRNA, BNTX, INSM, ASND, SMMT) so the
+   right recipe (or an honest "launch curve needed" status) is selected;
+   eliminate zero-fair-value black holes via a launch-revenue recipe.
+
+**P1 — extend the clinical microscope to where the money is:**
+4. Registry expansion by weight: VRTX (cliff + pipeline), LLY (pipeline
+   rNPV adjunct), MRNA (platform option), INSM (launch curve), BMRN/REGN
+   (single-product cliffs) — evidence-backed peak/LOE entries, signals
+   automation already handles the rest.
+5. Calibration study (the missing proof): predicted PoS buckets vs realised
+   approvals; promise-regime buckets vs forward 6–12m returns; report Brier
+   vs naive. Until this exists, market all healthcare outputs as unvalidated.
+6. Graph coverage for healthcare qualification (14% pass rate is a data
+   problem masquerading as an investment conclusion).
+
+**P2 — depth:**
+7. Device razor/razorblade recipe (installed base × consumables DCF) per
+   docs/11 §3; diagnostics payer-erosion term.
+8. Catalyst-aware sizing: tie position rationale to next catalyst/PCD and
+   signal tier instead of static scores; evaluate sleeve forward paper
+   track vs sector benchmark quarterly.
+
+## Bottom line for the investor persona
+
+Use it today for: avoiding hype-priced clinical names, timing binary events,
+cliff awareness on mega-pharma, and forcing honest questions (flags/conflicts).
+Do **not** use it today for: buy decisions or sizing in commercial pharma or
+devices, any single-method output, or confidence-weighted ranking. The gap
+between the two lists is exactly the P0/P1 plan above — build that, then the
+healthcare section earns the right to be called decision-grade.
