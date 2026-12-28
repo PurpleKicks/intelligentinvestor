@@ -1113,6 +1113,20 @@ def cmd_ingest_trials(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signals_refresh(args: argparse.Namespace) -> int:
+    from . import signals
+
+    conn = db.connect()
+    try:
+        result = signals.refresh_overlay(conn, tickers=args.tickers or None)
+    finally:
+        conn.close()
+    print(f"\nsignal overlay refreshed as of {result['as_of']} -> {signals.overlay_path()}")
+    for ticker, info in sorted(result["tickers"].items()):
+        print(f"  {ticker}: {info}")
+    return 0
+
+
 def cmd_portfolio_build(args: argparse.Namespace) -> int:
     from datetime import date as _date
 
@@ -1694,6 +1708,16 @@ def build_parser() -> argparse.ArgumentParser:
     trials_parser.add_argument("tickers", nargs="*", help="tickers (default: late-clinical archetype)")
     trials_parser.add_argument("--all", action="store_true", help="ingest all 98 companies")
     trials_parser.set_defaults(func=cmd_ingest_trials)
+
+    signals_parser = sub.add_parser(
+        "signals", help="automated promise-signal derivation (docs/11 §9)"
+    )
+    signals_sub = signals_parser.add_subparsers(dest="signals_command", required=True)
+    signals_refresh = signals_sub.add_parser(
+        "refresh", help="derive signals from CT.gov/openFDA/SEC evidence -> signal_overlay.yaml"
+    )
+    signals_refresh.add_argument("tickers", nargs="*", help="subset of tickers (default: all promise-registered)")
+    signals_refresh.set_defaults(func=cmd_signals_refresh)
 
     fundamentals_parser = sub.add_parser("fundamentals", help="Phase 2 fundamentals and peers")
     fundamentals_sub = fundamentals_parser.add_subparsers(

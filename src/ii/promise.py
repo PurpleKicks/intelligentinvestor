@@ -26,7 +26,12 @@ from .config import get_settings
 
 
 def load_registry() -> dict[str, Any]:
-    return yaml.safe_load((get_settings().config_dir / "promise.yaml").read_text())
+    cfg = yaml.safe_load((get_settings().config_dir / "promise.yaml").read_text())
+    # Merge the generated signal overlay (src/ii/signals.py): auto-derived
+    # signal/approved evidence wins unless signal_override is set manually.
+    from . import signals as signals_mod
+
+    return signals_mod.merge_overlay(cfg, signals_mod.load_overlay())
 
 
 def _signal_multiplier(promise_cfg: dict[str, Any], signal: str) -> float:
@@ -263,6 +268,9 @@ def compute_promise(
     return {
         "signal_checked_as_of": _checked.isoformat() if _checked else None,
         "signal_stale": signal_stale,
+        "signal_source": lead_cfg.get("signal_source", "manual"),
+        "signal_conflict": bool(lead_cfg.get("signal_conflict")),
+        "signal_evidence": lead_cfg.get("auto_evidence") or [],
         "regime": regime,
         "promise_low_per_share": round(promise_low_ps, 4),
         "promise_base_per_share": promise_base_ps,

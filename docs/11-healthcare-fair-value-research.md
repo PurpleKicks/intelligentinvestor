@@ -317,6 +317,29 @@ Systemic fixes shipped (mechanisms, not per-ticker patches):
   rNPV/promise/LOE recipe now emit `pipeline_not_in_value` in metrics
   instead of silently presenting as pure earnings companies.
 
+**Signal automation (2026-12-28, `src/ii/signals.py`):** manual signals are
+now backed by an automated evidence overlay refreshed weekly in the
+autonomous refresh chain (`trials_signals` step: CT.gov trials ingest +
+`ii signals refresh`). Evidence sources are the ones this app already
+ingests: CT.gov `pipeline_program` rows (approved-for-marketing /
+terminated Phase-3), openFDA marketed labels (hard FDA-approval evidence),
+and SEC 8-K exhibit press releases classified by conservative phrases
+(approval / complete-response-letter / met-or-missed primary /
+positive topline) with same-sentence + ≤120-char drug attribution and
+negation guards (boilerplate approvals of *other* drugs and substring
+traps like olpasiran/plozasiran are explicit non-goals, tested). Merge
+precedence in `promise.load_registry`: `signal_override` > auto (only
+fills manual blanks or confirms the manual tier) > manual `signal`;
+`approved_us` is OR-ed; a differing auto tier sets `signal_conflict`
+(UI warning) for a human one-line override instead of silently
+overwriting setting-specific judgement (e.g. SMMT's CRL vs 1L data).
+Every overlay entry carries dated evidence snippets for audit in
+`metrics.promise.signal_evidence`. Known limits: subsidiary filings are
+not collected (ROIV/Immunovant), program-name variants can miss
+(PCVX VAX-31 vs registry VAX-24), and headline classification cannot
+judge indication-setting nuance — by design it surfaces conflicts
+rather than resolving them.
+
 Remaining known gaps (explicit, not hidden): PTGX's JNJ royalty stream on
 approved ICOTYDE (Q1 2026) is not in any registry; ROIV's promise base stays
 negative on corporate-cost PV allocation (subsidiary economics need review);

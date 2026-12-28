@@ -191,6 +191,39 @@ def _step_prices(conn) -> dict[str, Any]:
     return {"symbols": ok, "failed": len(failed), "failures": failed[:5]}
 
 
+def _step_trials_signals(conn) -> dict[str, Any]:
+    """Weekly trials ingest + automated promise signals (docs/11 §9).
+
+    Runs trials ingest for covered tickers, then refreshes the generated
+    signal overlay from CT.gov/openFDA/SEC evidence. Fail-soft: a network
+    or per-ticker failure is reported in the step result, never aborting
+    the chain. Skipped entirely when the overlay is <7 days old.
+    """
+    from datetime import date as _date
+
+    from . import signals
+    from .ingest import trials as trials_ingest
+
+    if not signals.overlay_due(signals.overlay_checked_date(), _date.today()):
+        return {"skipped": "overlay fresh (<7d)"}
+    result: dict[str, Any] = {}
+    try:
+        result["trials"] = trials_ingest.ingest_tickers(
+            conn, sorted(trials_ingest.SPONSOR_TERMS)
+        )
+        conn.commit()
+    except Exception as exc:  # network/API failure must not abort valuation
+        conn.rollback()
+        result["trials_error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        result["signals"] = signals.refresh_overlay(conn)
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        result["signals_error"] = f"{type(exc).__name__}: {exc}"
+    return result
+
+
 def _step_fundamentals(conn) -> dict[str, Any]:
     normalized = fundamentals.normalize(conn)
     peers.build(conn)
@@ -241,6 +274,7 @@ def _step_rankings_sleeves_master(conn) -> dict[str, Any]:
 
 STEPS = (
     ("prices", _step_prices),
+    ("trials_signals", _step_trials_signals),
     ("fundamentals_valuation", _step_fundamentals),
     ("regime", _step_regime),
     ("rankings_sleeves_master", _step_rankings_sleeves_master),

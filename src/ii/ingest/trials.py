@@ -36,6 +36,8 @@ SPONSOR_TERMS: dict[str, str] = {
     "PTGX": "Protagonist Therapeutics",
     "ROIV": "Immunovant",
     "SYRE": "Spyre Therapeutics",
+    "SMMT": "Summit Therapeutics",
+    "ARWR": "Arrowhead Pharmaceuticals",
 }
 
 

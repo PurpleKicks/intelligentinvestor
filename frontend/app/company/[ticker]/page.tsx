@@ -508,6 +508,7 @@ function OversubscriptionPanel({ data }: { data: CompanyDetail }) {
 
 type PromiseSummary = {
   signal_stale?: boolean;
+  signal_conflict?: boolean;
   signal_checked_as_of?: string | null;
   regime: string;
   promise_low_per_share: number;
@@ -642,6 +643,13 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
                   ? ` (checked ${promise.signal_checked_as_of}; >6 months old or undated)`
                   : " (undated)"}
                 {" — refresh before acting."}
+              </>
+            )}
+            {promise.signal_conflict && (
+              <>
+                {" "}
+                <strong>Automated evidence disagrees with the manual signal</strong>
+                {" — review run ii signals refresh output, then set signal_override if needed."}
               </>
             )}
           </p>
