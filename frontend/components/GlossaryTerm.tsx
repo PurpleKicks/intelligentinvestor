@@ -11,6 +11,8 @@ const GLOSSARY: Record<string, string> = {
     "Probability of reaching the market (approval) from the current clinical stage, using published industry base rates.",
   "promise regime":
     "How the market price compares with the company's promise: conservative floor vs conditional-PoS global-peak base vs acquisition-lens ceiling. Undervalued / Fairly valued / Overvalued.",
+  "monte carlo":
+    "Simulated distribution of per-share value around the rNPV base: correlated trial approvals, peak-sales draws, and a financing/dilution state. p10/p50/p90 are percentiles across simulated paths, not targets.",
   "catch score":
     "Pre-regime ranking score: value ratio vs price, oversubscription, chokepoint strength and clinical signal. No market/sector risk included.",
   regime:

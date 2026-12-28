@@ -87,7 +87,9 @@ def test_coverage_haircut_scales_commercial_value() -> None:
     assert restricted["rnpv_usd"] < base["rnpv_usd"]
 
 
-def test_default_coverage_applies_when_config_present() -> None:
+def test_default_coverage_is_neutral_unless_overridden() -> None:
+    # 2026-12-28 decision: no universal haircut (peaks already net/realised);
+    # coverage bites only via an explicit per-program override.
     out = program_value(
         peak_sales_usd=1_000_000_000,
         stage=3,
@@ -96,7 +98,7 @@ def test_default_coverage_applies_when_config_present() -> None:
         cfg=CFG,
         as_of=date(2026, 12, 10),
     )
-    assert out["coverage_fraction"] == pytest.approx(0.80)
+    assert out["coverage_fraction"] == pytest.approx(1.0)
 
 
 def test_aduhelm_like_low_coverage_collapses_value() -> None:
@@ -212,6 +214,18 @@ def test_mc_cure_pool_damping_lowers_value() -> None:
     assert cure["programs"][0]["cure"] is True
     assert cure["per_share_p50"] < plain["per_share_p50"]
     assert cure["per_share_mean"] < plain["per_share_mean"]
+
+
+def test_mc_per_share_floors_at_zero() -> None:
+    out = simulate_company_mc(
+        _company(cash=0.0, total_debt=0.0),
+        [_prog()],
+        MC_CFG,
+        corp_pv_usd=50_000_000_000.0,
+        n_paths=200,
+        seed=2,
+    )
+    assert out["per_share_p90"] == 0.0
 
 
 def test_mc_returns_none_without_shares_or_programs() -> None:

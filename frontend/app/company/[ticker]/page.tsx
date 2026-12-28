@@ -543,10 +543,37 @@ type RnpvSummary = {
   corporate_cost_pv_usd: number;
 };
 
+type BiotechMcProgram = {
+  intervention: string | null;
+  area: string | null;
+  ptrs_input: number;
+  approval_rate_sim: number;
+  cure: boolean;
+};
+
+type BiotechMcSummary = {
+  n_paths: number;
+  per_share_p10: number;
+  per_share_p50: number;
+  per_share_p90: number;
+  per_share_mean: number;
+  prob_price_above_value: number | null;
+  financing_failure_rate: number;
+  expected_dilution_fraction: number;
+  cash_runway_years_used: number | null;
+  correlation_rho: number;
+  programs: BiotechMcProgram[];
+};
+
 function PipelinePanel({ data }: { data: CompanyDetail }) {
-  const metrics = (data.valuation?.metrics ?? {}) as { rnpv?: RnpvSummary; promise?: PromiseSummary };
+  const metrics = (data.valuation?.metrics ?? {}) as {
+    rnpv?: RnpvSummary;
+    promise?: PromiseSummary;
+    biotech_mc?: BiotechMcSummary;
+  };
   const rnpv = metrics.rnpv ?? null;
   const promise = metrics.promise ?? null;
+  const mc = metrics.biotech_mc ?? null;
   const pipeline = data.pipeline ?? [];
   if (!rnpv && pipeline.length === 0) {
     return (
@@ -604,6 +631,74 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
               : `${promise.implied_global_peak_scale.toFixed(1)}x registry base peaks`}
             . Financing haircut {percent(promise.financing_haircut, 0)} (runway &lt; 1y).
           </p>
+        </div>
+      )}
+      {mc && (
+        <div className="ii-card">
+          <div className="ii-cardHead">
+            <div>
+              <h3><GlossaryTerm term="monte carlo">Monte Carlo</GlossaryTerm> value distribution (Phase 4F)</h3>
+              <span className="ii-mono ii-faint">
+                correlated approvals · peak-sales draws · financing/dilution state — around the rNPV base, not a replacement
+              </span>
+            </div>
+            <span className="ii-tag">{mc.n_paths.toLocaleString()} seeded paths</span>
+          </div>
+          <div className="ii-kpiGrid" style={{ padding: "0 18px" }}>
+            <div className="ii-kpi">
+              <span>p10 downside / share</span>
+              <strong>{money(mc.per_share_p10, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>p50 median / share</span>
+              <strong>{money(mc.per_share_p50, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>p90 upside / share</span>
+              <strong>{money(mc.per_share_p90, 2)}</strong>
+            </div>
+            <div className="ii-kpi">
+              <span>mean / share</span>
+              <strong>{money(mc.per_share_mean, 2)}</strong>
+            </div>
+          </div>
+          <p className="ii-note" style={{ padding: "0 18px" }}>
+            Price above simulated value in{" "}
+            {mc.prob_price_above_value === null ? "—" : percent(mc.prob_price_above_value, 0)}{" "}
+            of paths · financing-failure paths {percent(mc.financing_failure_rate, 0)} ·
+            expected dilution {percent(mc.expected_dilution_fraction, 0)} · approval
+            correlation ρ={mc.correlation_rho.toFixed(2)}
+            {mc.cash_runway_years_used !== null
+              ? ` · cash runway ${mc.cash_runway_years_used.toFixed(1)}y used`
+              : ""}
+            .
+          </p>
+          {mc.programs.length > 0 && (
+            <div className="ii-tableWrap" style={{ border: 0 }}>
+              <table className="ii-table">
+                <thead>
+                  <tr>
+                    <th>Program</th>
+                    <th>Therapeutic area</th>
+                    <th className="ii-num">PTRS in</th>
+                    <th className="ii-num">Sim approval</th>
+                    <th className="ii-num">Cure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mc.programs.map((prog) => (
+                    <tr key={prog.intervention ?? prog.area ?? "program"}>
+                      <td className="ii-companyName">{prog.intervention}</td>
+                      <td className="ii-mono ii-faint">{prog.area ?? "—"}</td>
+                      <td className="ii-num">{percent(prog.ptrs_input, 0)}</td>
+                      <td className="ii-num">{percent(prog.approval_rate_sim, 0)}</td>
+                      <td className="ii-num">{prog.cure ? "yes" : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
       {rnpv && (

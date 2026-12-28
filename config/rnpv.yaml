@@ -55,15 +55,16 @@ transition_probabilities:
 
 # Reimbursement coverage (Phase 4F): share of registry peak sales expected to
 # be realised after payer coverage restrictions (FDA approval != payment).
-# Registry `peak_penetration` is the pre-coverage treated-share assumption,
-# so applying coverage once here is not double-counting. These are STATED
-# ASSUMPTIONS, not measured base rates (no published transition base rate is
-# claimed): default 0.80; guidance bands orphan/high-price 0.85-0.95,
-# mass-market chronic 0.60-0.85, marginal-efficacy/high-price 0.30-0.60
-# (Aduhelm-like). Per-program override: coverage_fraction in
-# config/peak_sales.yaml.
+# DECISION 2026-12-28: no universal haircut — default is 1.0. Registry peaks
+# are already built from net price x treated penetration, and promise-lens
+# global peaks are realised-sales estimates, so a blanket <1 factor would
+# double-count. Set coverage_fraction per program ONLY with program-specific
+# evidence (e.g. a payer-restriction/ICER signal, Aduhelm-like); guidance
+# bands for such evidenced cases: orphan/high-price 0.85-0.95, mass-market
+# chronic 0.60-0.85, marginal-efficacy/high-price 0.30-0.60. These bands are
+# stated assumptions, not measured base rates.
 reimbursement:
-  default_coverage_fraction: 0.80
+  default_coverage_fraction: 1.0
 
 # Remaining duration of each stage in years (registry priors, v1 ballpark).
 phase_duration_years:

@@ -133,7 +133,10 @@ def simulate_company_mc(
     financing_failed = rng.random(n) < fail_prob
     if financing_failed.any():
         equity[financing_failed] = np.minimum(equity[financing_failed], max(net_cash, 0.0))
-    per_share = equity / shares_path
+    # Limited liability: equity value per share floors at 0 (as the SOTP
+    # failure value does); corporate-cost-heavy failure paths cannot print
+    # negative per-share values.
+    per_share = np.maximum(equity, 0.0) / shares_path
 
     price = company.get("price")
     p10, p50, p90 = (float(v) for v in np.percentile(per_share, [10, 50, 90]))

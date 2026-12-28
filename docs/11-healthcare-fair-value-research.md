@@ -236,9 +236,13 @@ Implemented:
   rare programs use their indication area or overall. Registry areas updated
   (PRAX→neurology, PTGX→hematology, PCVX→infectious_disease, ARWR→metabolic).
 - **Reimbursement coverage** (`rnpv.program_value`): commercial revenue ×
-  `coverage_fraction`; per-program override in `config/peak_sales.yaml`,
-  config default 0.80 as a *stated assumption* (bands documented in
-  `rnpv.yaml`; no measured base rate is claimed).
+  `coverage_fraction`; per-program override in `config/peak_sales.yaml`.
+  Revised 2026-12-28: **no universal haircut — config default 1.0**. Registry
+  peaks are already net-price × treated-penetration and promise-lens global
+  peaks are realised-sales estimates, so a blanket <1 factor (v1 default was
+  0.80) double-counts and was removed; `promise.py` also passes coverage 1.0
+  explicitly. Coverage <1 applies only with program-specific evidence
+  (bands documented in `rnpv.yaml`; no measured base rate is claimed).
 - **Monte Carlo** (`src/ii/biotech_mc.py`, `config/biotech_mc.yaml`): reuses
   `program_value` outputs; deterministic rNPV decomposed into success
   (unrisked) / implied-failure values so path means reconcile to the base.

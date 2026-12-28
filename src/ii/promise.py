@@ -130,6 +130,9 @@ def compute_promise(
             peak_sales_usd=lead_peak, stage=lead_stage, area=area, modality=modality,
             cfg=rnpv_cfg, as_of=as_of, primary_completion_date=lead_pcd,
             discount_rate=base_rate, pos_multiplier=lead_mult, pos_cap=pos_cap,
+            # Global peaks here are realised-sales estimates; a registry
+            # coverage override must not haircut them a second time.
+            coverage_fraction=1.0,
         )
         total += lead_val["rnpv_usd"]
         details.append({
@@ -155,6 +158,7 @@ def compute_promise(
                 peak_sales_usd=f_peak, stage=f_stage, area=area, modality=modality,
                 cfg=rnpv_cfg, as_of=as_of, primary_completion_date=f_pcd if isinstance(f_pcd, date) else None,
                 discount_rate=base_rate, pos_multiplier=f_mult, pos_cap=pos_cap,
+                coverage_fraction=1.0,
             )
             total += f_val["rnpv_usd"]
             details.append({
