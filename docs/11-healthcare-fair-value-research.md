@@ -244,8 +244,14 @@ Implemented:
   explicitly. Coverage <1 applies only with program-specific evidence
   (bands documented in `rnpv.yaml`; no measured base rate is claimed).
 - **Monte Carlo** (`src/ii/biotech_mc.py`, `config/biotech_mc.yaml`): reuses
-  `program_value` outputs; deterministic rNPV decomposed into success
+  `program_value` outputs; deterministic base decomposed into success
   (unrisked) / implied-failure values so path means reconcile to the base.
+  Follow-up 2026-12-28 (RVMD review): for promise-registered names the MC is
+  anchored to the **conditional promise base** (conditional PoS, global
+  peaks) rather than the conservative US SOTP floor — percentiles are then
+  comparable to the promise panel instead of sitting under even its base.
+  The anchor is labelled (`anchor` field, shown in the UI); unregistered
+  names stay on `rnpv_sotp_conservative`.
   Gaussian-copula approval correlation (platform ρ=0.30, default 0.10),
   mean-1 lognormal peak draws, optional evidence-linked `ex_us_multiplier`
   (default 1.0 = US-only, never silently invented), cure pool-depletion

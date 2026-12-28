@@ -1,7 +1,11 @@
 """Biotech Monte Carlo distribution (Phase 4F, docs/11 addendum).
 
-A distribution AROUND the deterministic rNPV base, built on top of
-``ii.rnpv.program_value`` outputs — no second DCF:
+A distribution AROUND a deterministic base, built on top of
+``ii.rnpv.program_value`` outputs — no second DCF. The base is the
+conservative SOTP rNPV by default, or the conditional promise base
+(conditional PoS, global peaks) for promise-registered names; the
+``anchor`` field in the output states which, so percentiles are never
+misread against the wrong comparator:
 
 * Per program, the deterministic rNPV is decomposed into a success value
   (unrisked NPV) and an implied failure value
@@ -55,6 +59,7 @@ def simulate_company_mc(
     corp_pv_usd: float = 0.0,
     n_paths: int | None = None,
     seed: int | None = None,
+    anchor: str = "rnpv_sotp_conservative",
 ) -> dict[str, Any] | None:
     """Per-share value distribution for one development-stage company.
 
@@ -141,6 +146,7 @@ def simulate_company_mc(
     price = company.get("price")
     p10, p50, p90 = (float(v) for v in np.percentile(per_share, [10, 50, 90]))
     return {
+        "anchor": anchor,
         "n_paths": n,
         "seed": int(cfg.get("seed", 42) if seed is None else seed),
         "per_share_p10": round(p10, 4),
@@ -165,10 +171,11 @@ def simulate_company_mc(
             for i, p in enumerate(programs)
         ],
         "note": (
-            "Phase 4F Monte Carlo around the rNPV base (docs/11): correlated "
-            "approvals, peak-sales draws, cure pool damping, financing/dilution "
-            "state. Assumptions in config/biotech_mc.yaml; does not replace "
-            "metrics.rnpv / metrics.promise."
+            "Phase 4F Monte Carlo around the anchored base (anchor field; "
+            "docs/11): correlated approvals, peak-sales draws, cure pool "
+            "damping, financing/dilution state. Assumptions in "
+            "config/biotech_mc.yaml; does not replace metrics.rnpv / "
+            "metrics.promise."
         ),
     }
 

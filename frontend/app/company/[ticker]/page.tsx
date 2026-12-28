@@ -552,6 +552,7 @@ type BiotechMcProgram = {
 };
 
 type BiotechMcSummary = {
+  anchor: string | null;
   n_paths: number;
   per_share_p10: number;
   per_share_p50: number;
@@ -639,7 +640,10 @@ function PipelinePanel({ data }: { data: CompanyDetail }) {
             <div>
               <h3><GlossaryTerm term="monte carlo">Monte Carlo</GlossaryTerm> value distribution (Phase 4F)</h3>
               <span className="ii-mono ii-faint">
-                correlated approvals · peak-sales draws · financing/dilution state — around the rNPV base, not a replacement
+                {mc.anchor === "promise_base_conditional"
+                  ? "anchored to promise base · conditional PoS · global peaks"
+                  : "anchored to conservative SOTP floor · US registry peaks"}
+                {" · correlated approvals · peak-sales draws · financing/dilution state"}
               </span>
             </div>
             <span className="ii-tag">{mc.n_paths.toLocaleString()} seeded paths</span>

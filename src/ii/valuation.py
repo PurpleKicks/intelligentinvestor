@@ -1257,23 +1257,44 @@ def compute_valuation(
                 "in metrics.promise."
             )
 
-    # Phase 4F biotech Monte Carlo (docs/11): distribution around the rNPV
-    # base only — metrics.biotech_mc never feeds fair_low/mid/high.
+    # Phase 4F biotech Monte Carlo (docs/11): distribution around an anchored
+    # base — the conditional promise base for promise-registered names
+    # (2026-12-28 re-anchor: conditional PoS + global peaks, so percentiles
+    # are comparable to the promise panel above), else the conservative
+    # SOTP floor. metrics.biotech_mc never feeds fair_low/mid/high.
     if mc_cfg and rnpv_result:
-        _entry_by_nct = {
-            str(m_.get("nct_id") or ""): (m_.get("peak_entry") or {}) for m_ in (matched or [])
-        }
-        mc_programs = []
-        for prog in rnpv_result["programs"]:
-            entry = _entry_by_nct.get(str(prog.get("nct_id") or ""), {})
-            mc_programs.append(
+        if promise_result:
+            mc_programs = [
                 {
-                    **prog,
-                    "area": entry.get("area") or prog.get("area"),
-                    "cure": bool(entry.get("cure")),
-                    "ex_us_multiplier": entry.get("ex_us_multiplier"),
+                    "intervention": det.get("intervention"),
+                    "area": det.get("area"),
+                    "ptrs": det.get("ptrs_conditional"),
+                    "ptrs_sim": det.get("ptrs_conditional"),
+                    "rnpv_usd": det.get("rnpv_usd"),
+                    "unrisked_npv_usd": det.get("unrisked_npv_usd"),
+                    "launch_offset_years": det.get("launch_offset_years"),
+                    "cure": False,
+                    "ex_us_multiplier": None,
                 }
-            )
+                for det in (promise_result.get("programs") or [])
+            ]
+            mc_anchor = "promise_base_conditional"
+        else:
+            _entry_by_nct = {
+                str(m_.get("nct_id") or ""): (m_.get("peak_entry") or {}) for m_ in (matched or [])
+            }
+            mc_programs = []
+            for prog in rnpv_result["programs"]:
+                entry = _entry_by_nct.get(str(prog.get("nct_id") or ""), {})
+                mc_programs.append(
+                    {
+                        **prog,
+                        "area": entry.get("area") or prog.get("area"),
+                        "cure": bool(entry.get("cure")),
+                        "ex_us_multiplier": entry.get("ex_us_multiplier"),
+                    }
+                )
+            mc_anchor = "rnpv_sotp_conservative"
         _burn = None
         if company.get("rnd") is not None and company.get("sga") is not None:
             _burn = float(company["rnd"]) + float(company["sga"])
@@ -1290,6 +1311,7 @@ def compute_valuation(
             mc_programs,
             mc_cfg,
             corp_pv_usd=float(rnpv_result.get("corporate_cost_pv_usd") or 0.0),
+            anchor=mc_anchor,
         )
         if mc_result:
             diagnostics["biotech_mc"] = mc_result

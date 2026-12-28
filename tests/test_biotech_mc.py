@@ -319,8 +319,56 @@ def test_mc_wired_as_metrics_without_changing_fair_value() -> None:
     assert "biotech_mc" in with_mc["diagnostics"]
     assert "biotech_mc" not in plain["diagnostics"]
     mc = with_mc["diagnostics"]["biotech_mc"]
+    assert mc["anchor"] == "rnpv_sotp_conservative"
     assert mc["per_share_p10"] <= mc["per_share_p50"] <= mc["per_share_p90"]
     # The MC is a distribution around rNPV: headline fair values unchanged.
     assert with_mc["fair_mid"] == plain["fair_mid"]
     assert with_mc["fair_low"] == plain["fair_low"]
     assert with_mc["fair_high"] == plain["fair_high"]
+
+
+def test_mc_reanchors_to_promise_base_when_registered() -> None:
+    # 2026-12-28 decision: promise-registered names simulate around the
+    # conditional promise base (conditional PoS, global peaks), so MC
+    # percentiles are comparable to the promise panel — not the US floor.
+    config = {
+        "valuation": {
+            "peer_min": 5,
+            "methods": ["ev_sales", "pe", "fcf_yield"],
+            "archetype_methods": {"late_clinical_biotech": []},
+            "max_pe": 100,
+            "min_fcf_yield": 0.01,
+            "max_multiple_of_price": 10.0,
+        }
+    }
+    promise_cfg = {
+        "signal_multipliers": {"none": 1.0, "positive_pivotal": 1.9},
+        "pos_cap": 0.95,
+        "platform_uplift": 1.25,
+        "deal_multiple_ev_to_peak": {"1": 0.5, "2": 1.5, "3": 2.5, "4": 4.5},
+        "financing_haircut_runway_lt_1y": 0.15,
+        "companies": {
+            "AAA": {
+                "lead": {
+                    "match": "drugx",
+                    "signal": "positive_pivotal",
+                    "global_peak_usd": {"low": 1_000_000_000, "base": 2_000_000_000, "high": 4_000_000_000},
+                },
+                "followers": [],
+            }
+        },
+    }
+    kwargs = _valuation_kwargs()
+    kwargs["promise_cfg"] = promise_cfg
+    mc_cfg = {**MC_CFG, "paths_default": 8000}
+    result = compute_valuation(
+        _valuation_company(), [], None, config, mc_cfg=mc_cfg, **kwargs
+    )
+    mc = result["diagnostics"]["biotech_mc"]
+    assert mc["anchor"] == "promise_base_conditional"
+    # Stage-3 oncology base 0.4416 x positive-pivotal 1.9 = 0.839 conditional.
+    assert mc["programs"][0]["ptrs_input"] == pytest.approx(0.839, abs=0.01)
+    # Mean sits in the promise neighbourhood (dilution/floor may pull it
+    # below the promise base, which carries no financing-dilution state).
+    promise_base = result["diagnostics"]["promise"]["promise_base_per_share"]
+    assert 0.4 * promise_base <= mc["per_share_mean"] <= 1.15 * promise_base

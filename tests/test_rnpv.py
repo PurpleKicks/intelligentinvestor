@@ -211,6 +211,8 @@ def test_promise_regime_classification() -> None:
     mid = _promise_fixture(price=mid_price)
     assert mid is not None and mid["regime"] == "fairly valued"
     assert mid["lead_ptrs_conditional"] > mid["lead_ptrs_base"]
+    assert mid["programs"][0]["launch_offset_years"] > 0
+    assert mid["programs"][0]["area"] == "oncology"
 
     high = _promise_fixture(price=low["promise_high_per_share"] * 3)
     assert high is not None and high["regime"] == "overvalued"
