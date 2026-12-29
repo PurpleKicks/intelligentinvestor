@@ -65,7 +65,8 @@ _NEGATIVE_RE = re.compile(
     re.I,
 )
 _POSITIVE_RE = re.compile(
-    r"positive (topl[i1]ne|results?)"
+    r"positive (topl[i1]ne|results?|data)"
+    r"|\bpositive phase\s*[123]\b"
     r"|\b(met|achieved|hit)\b[^.]{0,60}\bprimary (endpoint|outcome)\b",
     re.I,
 )
@@ -139,14 +140,49 @@ def classify_text(
     missed-primary > positive. Returns tier + snippet or None."""
     clean = strip_text(text)
     low = clean.lower()
-    m = _find_near(_APPROVAL_RE, low, drug_names, approval=True)
-    if m:
-        return {
-            "tier": "positive_pivotal",
-            "approved_us": True,
-            "phrase": m.group(0),
-            "snippet": _snippet(clean, m.start()),
-        }
+    if drug_names:
+        # Directional approval attribution: the drug must be the object of
+        # the approval ("FDA approval of <drug>", "<drug> is FDA-approved"),
+        # not merely in the same sentence as another product's approval
+        # ("positive data for intismeran and FDA approval of mFLUSIVA").
+        for _name in drug_names:
+            if not _name:
+                continue
+            _esc = re.escape(_name.lower())
+            for _pat in (
+                rf"(fda|european commission|ema|mhra)[^.]{{0,40}}approv\w+[^.]{{0,60}}\b{_esc}\b",
+                rf"\b{_esc}\b[^.]{{0,60}}(fda-approved|approved by (the )?(fda|ema|european commission))",
+            ):
+                _m = re.search(_pat, low)
+                _negated = bool(
+                    _m
+                    and (
+                        re.search(
+                            r"\b(not|never)\b[^.]{0,40}approv",
+                            low[_m.start() : _m.end()],
+                        )
+                        or re.search(
+                            r"\b(not|no|never)\s+(been\s+)?$",
+                            low[max(0, _m.start() - 30) : _m.start()],
+                        )
+                    )
+                )
+                if _m and not _negated:
+                    return {
+                        "tier": "positive_pivotal",
+                        "approved_us": True,
+                        "phrase": _m.group(0),
+                        "snippet": _snippet(clean, _m.start()),
+                    }
+    else:
+        m = _find_near(_APPROVAL_RE, low, drug_names, approval=True)
+        if m:
+            return {
+                "tier": "positive_pivotal",
+                "approved_us": True,
+                "phrase": m.group(0),
+                "snippet": _snippet(clean, m.start()),
+            }
     m = _find_near(_CRL_RE, low, drug_names)
     if m:
         return {
@@ -379,7 +415,8 @@ def _exhibit_texts(client: HttpClient, cik: str, as_of: date) -> list[tuple[date
     out: list[tuple[date, str]] = []
     picked = 0
     for form, filed, accession, primary in zip(forms, dates, accessions, primaries, strict=False):
-        if form != "8-K" or picked >= MAX_8K_PER_TICKER:
+        # Foreign private issuers (BNTX, ASND) furnish releases on 6-K.
+        if form not in ("8-K", "6-K") or picked >= MAX_8K_PER_TICKER:
             continue
         try:
             filed_date = date.fromisoformat(str(filed)[:10])
@@ -446,7 +483,11 @@ def refresh_overlay(
         for ticker in wanted:
             entry_cfg = companies.get(ticker) or {}
             lead_cfg = entry_cfg.get("lead") or {}
-            names = [str(lead_cfg.get("match") or "")]
+            # signal_names: extra aliases for headline attribution when
+            # press releases use the brand/generic name instead of the
+            # pipeline code name (e.g. intismeran vs mRNA-4157).
+            names = [str(x) for x in (lead_cfg.get("signal_names") or [])]
+            names.append(str(lead_cfg.get("match") or ""))
             names += [str(f.get("match") or "") for f in (entry_cfg.get("followers") or [])]
             try:
                 rows = [

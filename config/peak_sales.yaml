@@ -151,6 +151,19 @@ programs:
     sources:
       - "Spyre Therapeutics SPY001 (anti-alpha4beta7) SKYLINE Phase 2 program"
       - "US ulcerative colitis prevalence (CDC/GBD)"
+  - ticker: MRNA
+    match: "4157"
+    modality: vaccine
+    area: oncology
+    patients_us: 22000
+    peak_penetration: 0.5
+    net_price_usd: 225000
+    exclusivity_years: 12
+    value_share: 0.5
+    notes: "Intismeran melanoma adjuvant US eligible ~22k/yr x 50% peak share x $225k/course (K2 Capital base case Dec 2026); 50/50 Merck profit split via value_share. Phase 3 INTerpath-001 positive Aug 2026, not yet filed."
+    sources:
+      - "K2 Capital initiation Dec 2026: melanoma 22,000 US patients, 50% peak share, $225k price"
+      - "Morningstar Aug 2026: INTerpath-001 met primary endpoint; global forecast $16.8B by 2035"
   - ticker: INSM
     match: brensocatib
     modality: small_molecule

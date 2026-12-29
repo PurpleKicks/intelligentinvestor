@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ii.calibration import approval_calibration, outcome_for_status
+from ii.calibration import approval_calibration, outcome_for_status, quintile_buckets
 from ii.rnpv import load_config
 
 
@@ -32,3 +32,13 @@ def test_approval_calibration_scores_against_naive() -> None:
 def test_approval_calibration_empty() -> None:
     cfg = load_config()
     assert approval_calibration([], cfg)["n"] == 0
+
+
+def test_quintile_buckets_order_by_gap() -> None:
+    pairs = [(i / 10, (i - 5) / 10) for i in range(1, 11)]
+    buckets = quintile_buckets(pairs)
+    assert len(buckets) == 5
+    assert all(b["n"] == 2 for b in buckets)
+    # Cheapest-gap bucket (lowest fair/price) has the lowest forward return here.
+    assert buckets[0]["fwd_mean"] < buckets[-1]["fwd_mean"]
+    assert quintile_buckets([]) == []

@@ -70,6 +70,97 @@ def approval_calibration(rows: list[dict[str, Any]], rnpv_cfg: dict[str, Any]) -
     }
 
 
+def quintile_buckets(pairs: list[tuple[float, float]], n_buckets: int = 5) -> list[dict[str, Any]]:
+    """Bucket (gap, forward_return) pairs by gap quintile. Pure."""
+    if not pairs:
+        return []
+    ordered = sorted(pairs, key=lambda p: p[0])
+    size = max(1, len(ordered) // n_buckets)
+    buckets = []
+    for i in range(n_buckets):
+        chunk = ordered[i * size : (i + 1) * size] if i < n_buckets - 1 else ordered[i * size :]
+        if not chunk:
+            continue
+        buckets.append(
+            {
+                "bucket": i,
+                "n": len(chunk),
+                "gap_mean": round(sum(p[0] for p in chunk) / len(chunk), 3),
+                "fwd_mean": round(sum(p[1] for p in chunk) / len(chunk), 4),
+                "hit_rate": round(sum(1 for p in chunk if p[1] > 0) / len(chunk), 3),
+            }
+        )
+    return buckets
+
+
+def gap_forward_study(conn, dates: list) -> dict[str, Any]:
+    """Does the generic fair-value gap predict forward returns?
+
+    For each past date T: recompute generic valuations point-in-time
+    (fundamentals as filed by T), record fair_mid/price, pair with the
+    realised return to the latest stored price. Caveats: peer sets are
+    current-state (composition drift is mild over 1-2 years); pipeline/
+    promise lenses are excluded because CT.gov history is current-state
+    only — this validates the generic stack for commercial/devices/tools.
+    """
+    from . import db, fundamentals, peers, valuation
+
+    config = fundamentals.load_config()
+    hc = {
+        str(r["ticker"]).upper()
+        for r in db.fetch_all(
+            conn,
+            "select ticker from company where sector_key = 'health_care' and ticker is not null",
+        )
+    }
+    latest_price: dict[str, float] = {}
+    for r in db.fetch_all(
+        conn,
+        """
+        select symbol, close from prices_daily p
+         where date = (select max(date) from prices_daily where symbol = p.symbol)
+        """,
+    ):
+        if r.get("close"):
+            latest_price[str(r["symbol"]).upper()] = float(r["close"])
+    pairs: list[tuple[float, float]] = []
+    for as_of in dates:
+        snaps = fundamentals.snapshots(conn, as_of=as_of)
+        by_id = {row["company_id"]: row for row in snaps}
+        for snap in snaps:
+            ticker = str(snap.get("ticker") or "").upper()
+            if ticker not in hc or ticker not in latest_price:
+                continue
+            price_t = snap.get("price")
+            if not price_t:
+                continue
+            peer_set = peers.for_company(conn, snap["company_id"])
+            peer_rows = [
+                by_id[m["company_id"]]
+                for m in (peer_set or {}).get("members", [])
+                if m["company_id"] in by_id
+            ]
+            try:
+                result = valuation.compute_valuation(dict(snap), peer_rows, peer_set, config)
+            except Exception:
+                continue
+            mid = result.get("fair_mid")
+            if not mid or mid <= 0:
+                continue
+            fwd = latest_price[ticker] / float(price_t) - 1.0
+            pairs.append((float(mid) / float(price_t), float(fwd)))
+    return {
+        "dates": [d.isoformat() for d in dates],
+        "n_pairs": len(pairs),
+        "buckets": quintile_buckets(pairs),
+        "note": (
+            "Generic stack only (no promise/pipeline lens — CT.gov history "
+            "is current-state); peer sets current-state; forward = to latest "
+            "stored price. Bucket 0 = cheapest gap (low fair/price)."
+        ),
+    }
+
+
 def calibrate_pipeline(conn, rnpv_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """Run approval calibration over the stored pipeline_program table.
 

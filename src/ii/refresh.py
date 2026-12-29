@@ -445,6 +445,47 @@ def _step_graph(conn) -> dict[str, Any]:
         conn.rollback()
         result["suppliers_error"] = f"{type(exc).__name__}: {exc}"
 
+    # Automated extraction for unmapped healthcare companies (weekly,
+    # rotating batches of 12 by week-seeded order): the same deterministic
+    # extractors that built the graph initially (SEC filing text, openFDA
+    # labels, USGS commodities) — deliberately NO LLM in the unattended
+    # path (local-model extraction was tested and rejected: empty/invalid
+    # output on real filing text; see docs/23). Hypothesis edges produced
+    # here flow into promotion below. Expansion state persists, so
+    # processed nodes are not redone.
+    try:
+        from datetime import date as _d2
+
+        from .extract import engine as extract_engine
+
+        week_key = _d2.today().strftime("%Y-W%V")
+        roots = [
+            f"company:{r['ticker']}"
+            for r in db.fetch_all(
+                conn,
+                """
+                select c.ticker
+                  from company c
+                  join graph_company_exposure e using(company_id)
+                 where c.sector_key = 'health_care' and not e.qualified
+                 order by md5(c.ticker || %s)
+                 limit 12
+                """,
+                (week_key,),
+            )
+        ]
+        if roots:
+            result["extract"] = extract_engine.run(
+                conn,
+                roots,
+                extractors=["sec", "openfda", "usgs"],
+                max_depth=2,
+                max_nodes=80,
+            )
+    except Exception as exc:
+        conn.rollback()
+        result["extract_error"] = f"{type(exc).__name__}: {exc}"
+
     # Promote shared, attachable SEC hypothesis edges to published edges
     # (evidence-fed graph growth; weekly idempotent). New-chain candidates
     # stay human-selected by design (discover.py).

@@ -45,8 +45,17 @@ def select_provider(
     client: HttpClient | None = None,
     probe_ollama: bool = True,
 ) -> Provider | None:
-    """Return the first configured provider in policy order, or None."""
+    """Return the first configured provider in policy order, or None.
+
+    II_LLM_PROVIDER env var forces one provider (used by the unattended
+    refresh chain to pin local Ollama: no API keys, no per-run cost).
+    """
     settings = settings or get_settings()
+    forced = (__import__("os").environ.get("II_LLM_PROVIDER") or "").strip().lower()
+    if forced == "ollama" and settings.ollama_host:
+        if not probe_ollama or client is None or _ollama_available(client, settings.ollama_host):
+            return Provider("ollama", settings.ollama_model, host=settings.ollama_host)
+        return None
     for name in settings.llm_providers:
         if name == "gemini" and settings.gemini_api_key:
             return Provider("gemini", settings.gemini_model, settings.gemini_api_key)
@@ -184,6 +193,11 @@ def parse_candidates(
     """
     payload = _load_json(raw)
     items = payload.get("edges") if isinstance(payload, dict) else payload
+    if isinstance(payload, dict) and "src" in payload and "dst" in payload:
+        # Small local models (Ollama format=json) return one edge object
+        # instead of an array; wrap it — per-item validation below still
+        # applies (verbatim quote, relation, node touch).
+        items = [payload]
     if not isinstance(items, list):
         raise ValueError("LLM response must be a JSON array or an object with an 'edges' array")
 

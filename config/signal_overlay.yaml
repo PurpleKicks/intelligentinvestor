@@ -4,21 +4,26 @@
 companies:
   ARWR:
     approved_us: false
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
+    evidence: []
+    signal: null
+  BNTX:
+    approved_us: false
+    checked_as_of: '2026-12-29'
     evidence: []
     signal: null
   CYTK:
     approved_us: true
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - date: null
       detail: marketed US drug label found for generic name
       source: openfda_label
     - approved_us: false
       date: '2026-11-04'
-      phrase: positive results
-      snippet: c obstructive hypertrophic cardiomyopathy (oHCM). Following positive results in ACACIA-HCM, a Phase 3 clinical
-        trial of aficamten in patients with non-obstructive HCM (nHCM), the c
+      phrase: positive phase 3
+      snippet: nd published the primary results from ACACIA-HCM, the first positive Phase 3 clinical trial in nHCM, we believe
+        aficamten has the potential to become the first and only cardiac myo
       source: sec_8k
       tier: positive_pivotal
     - approved_us: false
@@ -44,22 +49,47 @@ companies:
       tier: positive_pivotal
     - approved_us: true
       date: '2026-02-17'
-      phrase: european commission has approved
+      phrase: "european commission has approved myqorzo\xAE (aficamten"
       snippet: "Events. Cytokinetics, Incorporated today announced that the European Commission has approved MYQORZO\xAE (aficamten),\
         \ 5 mg, 10 mg, 15 mg and 20 mg tablets for the treatment of symptom"
       source: sec_8k
       tier: positive_pivotal
     - approved_us: true
       date: '2025-12-19'
-      phrase: fda") has approved
+      phrase: "fda\") has approved myqorzo\u2122 (aficamten"
       snippet: "ated announced that the U.S. Food and Drug Administration (\"FDA\") has approved MYQORZO\u2122 (aficamten),\
         \ 5 mg, 10 mg, 15 mg, 20 mg tablets, for the treatment of adults with symptomatic"
       source: sec_8k
       tier: positive_pivotal
     signal: positive_pivotal
+  INSM:
+    approved_us: true
+    checked_as_of: '2026-12-29'
+    evidence:
+    - date: null
+      detail: marketed US drug label found for generic name
+      source: openfda_label
+    - date: null
+      detail: NCT05344508 status APPROVED_FOR_MARKETING
+      source: ctgov
+    - approved_us: true
+      date: '2026-02-19'
+      phrase: european commission approved brinsupri (brensocatib
+      snippet: "RI revenues of at least $1 billion. \u2022 In November 2025, the European Commission approved BRINSUPRI (brensocatib\
+        \ 25 mg tablets) for the treatment of non-cystic fibrosis bronchiectas"
+      source: sec_8k
+      tier: positive_pivotal
+    - approved_us: true
+      date: '2026-01-09'
+      phrase: european commission approved brinsupri (brensocatib
+      snippet: "apeutic Area: Respiratory BRINSUPRI \u2022 In November 2025, the European Commission approved BRINSUPRI (brensocatib\
+        \ 25 mg tablets) for the treatment of non-cystic fibrosis bronchiectas"
+      source: sec_8k
+      tier: positive_pivotal
+    signal: positive_pivotal
   KYMR:
     approved_us: false
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - approved_us: false
       date: '2026-11-23'
@@ -104,14 +134,47 @@ companies:
       source: sec_8k
       tier: positive_early
     signal: positive_early
+  MRNA:
+    approved_us: false
+    checked_as_of: '2026-12-29'
+    evidence:
+    - approved_us: false
+      date: '2026-11-06'
+      phrase: positive phase 3
+      snippet: "xpected ending cash balance to $8.1\u2013$8.3 billion Highlights positive Phase 3 data for intismeran and\
+        \ U.S. FDA approval of mFLUSIVA, the Company's fifth approved product globally CA"
+      source: sec_8k
+      tier: positive_pivotal
+    - approved_us: false
+      date: '2026-09-30'
+      phrase: positive phase 3
+      snippet: ential launch and scale-up of intismeran autogene following positive Phase 3 results and continues to advance
+        a broader oncology portfolio. The Company has also expanded the infect
+      source: sec_8k
+      tier: positive_pivotal
+    signal: positive_pivotal
   PCVX:
     approved_us: false
-    checked_as_of: '2026-12-28'
-    evidence: []
-    signal: null
+    checked_as_of: '2026-12-29'
+    evidence:
+    - approved_us: false
+      date: '2026-12-01'
+      phrase: positive phase 2
+      snippet: on of IPD. VAX-24, a 24-valent PCV candidate, has generated positive Phase 2 clinical results in both adults
+        and infants and is designed to cover more serotypes than any infant PCV
+      source: sec_8k
+      tier: positive_early
+    - approved_us: false
+      date: '2026-10-05'
+      phrase: positive phase 2
+      snippet: nic today. VAX-24, a 24-valent PCV candidate, has generated positive Phase 2 clinical results in both adults
+        and infants and is designed to cover more serotypes than any PCV on-mar
+      source: sec_8k
+      tier: positive_early
+    signal: positive_early
   PRAX:
     approved_us: false
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - approved_us: false
       date: '2026-06-22'
@@ -130,42 +193,35 @@ companies:
     signal: positive_early
   PTGX:
     approved_us: true
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - date: null
       detail: marketed US drug label found for generic name
       source: openfda_label
     - approved_us: true
       date: '2026-11-05'
-      phrase: approved by fda
-      snippet: "Results and Provides Corporate Update MIMRYLO\u2122 (rusfertide) Approved by FDA for the Treatment of Erythrocytosis\
-        \ in Adults with Polycythemia Vera; Approval Triggered $275 Million in"
+      phrase: rusfertide) approved by fda
+      snippet: "6 Financial Results and Provides Corporate Update MIMRYLO\u2122 (rusfertide) Approved by FDA for the Treatment\
+        \ of Erythrocytosis in Adults with Polycythemia Vera; Approval Triggered $27"
       source: sec_8k
       tier: positive_pivotal
     - approved_us: true
       date: '2026-08-05'
-      phrase: fda approval
+      phrase: fda approval of rusfertide
       snippet: n opt-out fee and a separate $75 million milestone due upon FDA approval of rusfertide. The opt-out election
         also increased downstream economics payable to Protagonist, including u
       source: sec_8k
       tier: positive_pivotal
     - approved_us: true
       date: '2026-05-05'
-      phrase: fda approval
+      phrase: fda approval of rusfertide
       snippet: l $200 opt-out fee and a separate $75 million milestone for FDA approval of rusfertide. The opt-out election
         also increases downstream economics payable to Protagonist, including u
       source: sec_8k
       tier: positive_pivotal
     - approved_us: true
-      date: '2026-02-25'
-      phrase: fda), with potential approval
-      snippet: usfertide submitted to the US Food and Drug Administration (FDA), with potential approval and launch this year
-        Company expects to opt-out of the 50:50 profit and loss sharing arran
-      source: sec_8k
-      tier: positive_pivotal
-    - approved_us: true
       date: '2026-01-12'
-      phrase: fda approval
+      phrase: fda approval of ndas for icotrokinra and rusfertide
       snippet: latory agencies, including expectations regarding timing of FDA approval of NDAs for icotrokinra and rusfertide;
         expectat ion s regarding timing and announcements related to pre -
       source: sec_8k
@@ -173,12 +229,19 @@ companies:
     signal: positive_pivotal
   ROIV:
     approved_us: false
-    checked_as_of: '2026-12-28'
-    evidence: []
-    signal: null
+    checked_as_of: '2026-12-29'
+    evidence:
+    - approved_us: false
+      date: '2026-12-09'
+      phrase: positive data
+      snippet: "Provides Key Updates at 2026 Investor Day, Including Early Positive Data from PHactor Study, Completed Enrollment\
+        \ of Graves\u2019 Disease Program for IMVT-1402, and Path to 6+ New Laun"
+      source: sec_8k
+      tier: positive_pivotal
+    signal: positive_pivotal
   RVMD:
     approved_us: true
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - date: null
       detail: marketed US drug label found for generic name
@@ -188,14 +251,14 @@ companies:
       source: ctgov
     - approved_us: true
       date: '2026-11-04'
-      phrase: fda approval
+      phrase: "fda approval and launched rasonque\xAE (daraxonrasib"
       snippet: "al Results and Update on Corporate Progress \xB7 Received U.S. FDA approval and launched RASONQUE\xAE (daraxonrasib)\
         \ for adult patients with metastatic pancreatic cancer who have receive"
       source: sec_8k
       tier: positive_pivotal
     - approved_us: true
       date: '2026-10-13'
-      phrase: "fda\u201D) approval"
+      phrase: "fda\u201D) approval of rasonque\u2122 (daraxonrasib"
       snippet: "nnection with the U.S. Food and Drug Administration\u2019s (the \u201CFDA\u201D) approval of RASONQUE\u2122\
         \ (daraxonrasib) for the treatment of adult patients with metastatic pancreatic adenocarcinoma"
       source: sec_8k
@@ -210,7 +273,7 @@ companies:
     signal: positive_pivotal
   SMMT:
     approved_us: false
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - approved_us: false
       date: '2026-12-01'
@@ -234,6 +297,13 @@ companies:
       source: sec_8k
       tier: negative
     - approved_us: false
+      date: '2026-09-29'
+      phrase: positive data
+      snippet: "scimab clinical trials have read out to date, all five with positive data. Four of these five studies are\
+        \ in NSCLC, and one is in biliary tract cancer (BTC). In addition to Summit\u2019"
+      source: sec_8k
+      tier: positive_pivotal
+    - approved_us: false
       date: '2026-08-26'
       phrase: positive topline
       snippet: "e noting that its partner, Akeso, Inc., (\u201CAkeso\u201D) announced positive topline results from the randomized\
@@ -243,7 +313,7 @@ companies:
     signal: positive_pivotal
   SYRE:
     approved_us: false
-    checked_as_of: '2026-12-28'
+    checked_as_of: '2026-12-29'
     evidence:
     - approved_us: false
       date: '2026-04-13'

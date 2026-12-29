@@ -40,14 +40,53 @@ _SUPPLY_NOUN = re.compile(
 )
 
 _GENERIC_SINGLE = {
-    "factors", "factor", "development", "availability", "circumstances",
-    "advisors", "consultants", "effectiveness", "including", "such", "systems",
-    "controls", "duration", "facts", "needs", "number", "retain", "pricing",
-    "payors", "supply", "manufacturers", "manufacturer", "resources",
-    "results", "result", "operations", "business", "company", "products",
-    "services", "materials", "components", "inputs", "customers", "suppliers",
-    "vendors", "providers", "personnel", "employees", "management", "time",
-    "ability", "success", "risks", "risk", "costs", "cost",
+    "factors",
+    "factor",
+    "development",
+    "availability",
+    "circumstances",
+    "advisors",
+    "consultants",
+    "effectiveness",
+    "including",
+    "such",
+    "systems",
+    "controls",
+    "duration",
+    "facts",
+    "needs",
+    "number",
+    "retain",
+    "pricing",
+    "payors",
+    "supply",
+    "manufacturers",
+    "manufacturer",
+    "resources",
+    "results",
+    "result",
+    "operations",
+    "business",
+    "company",
+    "products",
+    "services",
+    "materials",
+    "components",
+    "inputs",
+    "customers",
+    "suppliers",
+    "vendors",
+    "providers",
+    "personnel",
+    "employees",
+    "management",
+    "time",
+    "ability",
+    "success",
+    "risks",
+    "risk",
+    "costs",
+    "cost",
 }
 
 
@@ -87,10 +126,25 @@ def _label_is_concrete(label: str) -> bool:
 
 
 _SERVICE_WORDS = {
-    "logistics", "warehousing", "packaging", "distribution", "reimbursement",
-    "rebate", "rebates", "investigators", "consultants", "contractors",
-    "authentication", "cybersecurity", "storage", "providers", "provider",
-    "sites", "shipping", "shipment", "invoicing",
+    "logistics",
+    "warehousing",
+    "packaging",
+    "distribution",
+    "reimbursement",
+    "rebate",
+    "rebates",
+    "investigators",
+    "consultants",
+    "contractors",
+    "authentication",
+    "cybersecurity",
+    "storage",
+    "providers",
+    "provider",
+    "sites",
+    "shipping",
+    "shipment",
+    "invoicing",
 }
 
 
@@ -98,7 +152,9 @@ def _is_service_candidate(label: str) -> bool:
     return bool(_token_set(label) & _SERVICE_WORDS)
 
 
-def cluster_candidates(edges: list[dict[str, Any]], *, threshold: float = 0.5) -> list[dict[str, Any]]:
+def cluster_candidates(
+    edges: list[dict[str, Any]], *, threshold: float = 0.5
+) -> list[dict[str, Any]]:
     """Greedy Jaccard clustering of candidate destination labels."""
     clusters: list[dict[str, Any]] = []
     for edge in edges:
@@ -117,16 +173,18 @@ def cluster_candidates(edges: list[dict[str, Any]], *, threshold: float = 0.5) -
     for cluster in clusters:
         companies = sorted({e["src_node_id"].replace("company:", "") for e in cluster["edges"]})
         quotes = [e.get("quote") for e in cluster["edges"] if e.get("quote")][:3]
-        out.append({
-            "candidate": cluster["label"],
-            "normalized": normalize_label(cluster["label"]),
-            "companies": companies,
-            "company_count": len(companies),
-            "edge_count": len(cluster["edges"]),
-            "sample_quotes": quotes,
-            "edges": cluster["edges"],
-            "_tokens": cluster["_tokens"],
-        })
+        out.append(
+            {
+                "candidate": cluster["label"],
+                "normalized": normalize_label(cluster["label"]),
+                "companies": companies,
+                "company_count": len(companies),
+                "edge_count": len(cluster["edges"]),
+                "sample_quotes": quotes,
+                "edges": cluster["edges"],
+                "_tokens": cluster["_tokens"],
+            }
+        )
     out.sort(key=lambda c: (-c["company_count"], -c["edge_count"], c["candidate"]))
     return out
 
@@ -146,7 +204,11 @@ def _existing_overlap(label: str, node_rows: list[dict[str, Any]]) -> dict[str, 
     node = best[1]
     return {
         "classification": "attachable" if best[0] >= 0.34 else "new_chain_candidate",
-        "best_match": {"node_id": node.get("node_id"), "label": node.get("label"), "node_type": node.get("node_type")},
+        "best_match": {
+            "node_id": node.get("node_id"),
+            "label": node.get("label"),
+            "node_type": node.get("node_type"),
+        },
         "score": round(best[0], 3),
     }
 
@@ -159,7 +221,8 @@ def promotable_clusters(
     (shared dependency cited in multiple filers' documents is materially
     stronger evidence than a single mention)."""
     return [
-        c for c in clusters
+        c
+        for c in clusters
         if c.get("classification") == "attachable"
         and int(c.get("company_count") or 0) >= min_companies
         and (c.get("best_match") or {}).get("node_id")
@@ -254,7 +317,13 @@ def discover(conn) -> dict[str, Any]:
            and e.src_node_id like 'company:%'
         """,
     )
-    kept = [e for e in edges if _label_is_concrete(e.get("dst_label") or "") and not is_boilerplate(e.get("dst_label") or "", e.get("quote")) and has_supply_signal(e.get("quote"))]
+    kept = [
+        e
+        for e in edges
+        if _label_is_concrete(e.get("dst_label") or "")
+        and not is_boilerplate(e.get("dst_label") or "", e.get("quote"))
+        and has_supply_signal(e.get("quote"))
+    ]
     clusters = cluster_candidates(kept)
 
     node_rows = db.fetch_all(
@@ -272,7 +341,9 @@ def discover(conn) -> dict[str, Any]:
         overlap = _existing_overlap(cluster["candidate"], node_rows)
         cluster.pop("_tokens", None)
         cluster.update(overlap)
-        if cluster["classification"] == "new_chain_candidate" and _is_service_candidate(cluster["candidate"]):
+        if cluster["classification"] == "new_chain_candidate" and _is_service_candidate(
+            cluster["candidate"]
+        ):
             cluster["classification"] = "service_dependency"
         clean_clusters.append(cluster)
 
@@ -300,7 +371,10 @@ def discover(conn) -> dict[str, Any]:
     pipeline_candidates = []
     for row in pipeline:
         if str(row.get("overall_status") or "").upper() not in {
-            "RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION", "NOT_YET_RECRUITING",
+            "RECRUITING",
+            "ACTIVE_NOT_RECRUITING",
+            "ENROLLING_BY_INVITATION",
+            "NOT_YET_RECRUITING",
         }:
             continue
         pcd = row.get("primary_completion_date")
@@ -317,21 +391,31 @@ def discover(conn) -> dict[str, Any]:
         _seen_pipe.add(key)
         overlap = _existing_overlap(row["intervention_name"], product_labels)
         if overlap["classification"] == "new_chain_candidate":
-            pipeline_candidates.append({
-                "ticker": row["ticker"],
-                "intervention": row["intervention_name"],
-                "phases": row["phases"],
-                "status": row["overall_status"],
-                "primary_completion_date": str(row["primary_completion_date"]) if row.get("primary_completion_date") else None,
-            })
+            pipeline_candidates.append(
+                {
+                    "ticker": row["ticker"],
+                    "intervention": row["intervention_name"],
+                    "phases": row["phases"],
+                    "status": row["overall_status"],
+                    "primary_completion_date": str(row["primary_completion_date"])
+                    if row.get("primary_completion_date")
+                    else None,
+                }
+            )
 
     return {
         "sec_hypothesis_edges": len(edges),
         "sec_edges_after_quality_filter": len(kept),
         "clusters": clean_clusters,
-        "attachable_clusters": sum(1 for c in clean_clusters if c["classification"] == "attachable"),
-        "new_chain_clusters": sum(1 for c in clean_clusters if c["classification"] == "new_chain_candidate"),
-        "service_dependency_clusters": sum(1 for c in clean_clusters if c["classification"] == "service_dependency"),
+        "attachable_clusters": sum(
+            1 for c in clean_clusters if c["classification"] == "attachable"
+        ),
+        "new_chain_clusters": sum(
+            1 for c in clean_clusters if c["classification"] == "new_chain_candidate"
+        ),
+        "service_dependency_clusters": sum(
+            1 for c in clean_clusters if c["classification"] == "service_dependency"
+        ),
         "pipeline_new_candidates": pipeline_candidates[:40],
         "pipeline_new_candidate_count": len(pipeline_candidates),
         "note": (

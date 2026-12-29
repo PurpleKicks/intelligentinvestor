@@ -58,6 +58,15 @@ def test_classify_attribution_and_negation_guards() -> None:
     genuine = "The FDA approved daraxonrasib for metastatic pancreatic cancer."
     hit = classify_text(genuine, 3, ["daraxonrasib"])
     assert hit["approved_us"] is True
+    # Directionality: approval of a *different* product in the same sentence
+    # must not attribute to our drug; the positive-data clause still counts.
+    mixed = (
+        "Highlights positive Phase 3 data for intismeran and U.S. FDA "
+        "approval of mFLUSIVA, the Company's fifth approved product."
+    )
+    mhit = classify_text(mixed, 3, ["intismeran"])
+    assert mhit["approved_us"] is False
+    assert mhit["tier"] == "positive_pivotal"
 
 
 def test_derive_approved_beats_negative_headline() -> None:

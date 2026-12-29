@@ -1125,6 +1125,30 @@ def cmd_signals_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signals_validate(args: argparse.Namespace) -> int:
+    from datetime import date as _date
+
+    from . import calibration
+
+    conn = db.connect()
+    try:
+        if getattr(args, "dates", None):
+            dates = [_date.fromisoformat(d.strip()) for d in args.dates.split(",") if d.strip()]
+        else:
+            dates = [
+                _date.fromisoformat(str(r["a"])[:10])
+                for r in db.fetch_all(
+                    conn, "select distinct as_of a from company_valuation order by as_of"
+                )
+                if r.get("a")
+            ]
+        result = calibration.gap_forward_study(conn, dates)
+    finally:
+        conn.close()
+    print(result)
+    return 0
+
+
 def cmd_signals_refresh(args: argparse.Namespace) -> int:
     from . import signals
 
@@ -1729,6 +1753,14 @@ def build_parser() -> argparse.ArgumentParser:
         "calibrate", help="score stage-based PoS predictions against realised trial outcomes"
     )
     signals_cal.set_defaults(func=cmd_signals_calibrate)
+    signals_val = signals_sub.add_parser(
+        "validate", help="forward-return study: generic fair-value gap vs realised returns (healthcare)"
+    )
+    signals_val.add_argument(
+        "--dates", default=None,
+        help="comma-separated snapshot dates (default: stored valuation dates)",
+    )
+    signals_val.set_defaults(func=cmd_signals_validate)
     signals_refresh = signals_sub.add_parser(
         "refresh", help="derive signals from CT.gov/openFDA/SEC evidence -> signal_overlay.yaml"
     )

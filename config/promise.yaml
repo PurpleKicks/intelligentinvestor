@@ -123,6 +123,41 @@ companies:
       global_peak_usd: {low: 3000000000, base: 6000000000, high: 12000000000}
       notes: "HARMONi-2 (1L, China) beat pembrolizumab; BUT US BLA for 2L EGFR+ received FDA CRL Nov 15 2026 (HARMONi OS not significant) — US path delayed/uncertain, signal downgraded positive_pivotal -> positive_early in §9 audit. 1L HARMONi-3/7 ongoing."
     followers: []
+  MRNA:
+    checked_as_of: "2026-12-28"
+    lead:
+      match: mRNA-4157
+      signal_names: [intismeran, mRNA-4157]
+      stage: 3
+      modality: vaccine
+      area: oncology
+      signal: positive_pivotal
+      value_share: 0.5
+      global_peak_usd: {low: 5600000000, base: 10100000000, high: 16800000000}
+      notes: "Intismeran (mRNA-4157 + Keytruda) Phase 3 INTerpath-001 positive Aug 19 2026 (melanoma adjuvant); Morningstar forecast $16.8B global by 2035 raised post-readout, PoA melanoma to ~100% pre-filing, lung 40%->60%; K2 base peak $10.1B all-partners. 50/50 profit split with Merck (value_share 0.5); filing expected H1 2027."
+    followers:
+      - match: mRNA-1345
+        stage: 3
+        modality: vaccine
+        area: infectious_disease
+        approved_us: true
+        signal: positive_pivotal
+        global_peak_usd: {low: 1300000000, base: 2500000000, high: 3400000000}
+        notes: "mRESVIA (RSV) FDA-approved May 2024; peak global estimates $2.5B (Morningstar long-run) to $3.4B (FactSet 2029)."
+    followers_note: "COVID franchise (declining) intentionally excluded from the clinical lens; cash covers near-term base."
+  BNTX:
+    checked_as_of: "2026-12-28"
+    lead:
+      match: BNT327
+      signal_names: [BNT327, pumitamig]
+      stage: 3
+      modality: biologic
+      area: oncology
+      signal: positive_early
+      value_share: 0.5
+      global_peak_usd: {low: 8000000000, base: 9000000000, high: 10000000000}
+      notes: "Pumitamig (BNT327 PD-L1xVEGF bispecific, 50/50 BMS partnership) Phase 2 ROSETTA data positive 2025-26, eight Phase 3 trials planned/ongoing; UBS PoS 60% SCLC/NSCLC/TNBC. Analyst all-partner peak $8-10B (Visible Alpha BNTX-share $4.5B by 2038 consistent with value_share 0.5)."
+    followers: []
   INSM:
     checked_as_of: "2026-12-28"
     lead:

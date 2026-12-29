@@ -412,6 +412,28 @@ def test_llm_parse_candidates_forces_hypothesis_and_creates_nodes() -> None:
     assert {node.node_id for node in nodes} == {"company:test", "component:high_purity_quartz"}
 
 
+def test_llm_parse_candidates_accepts_single_object_from_local_models() -> None:
+    # Ollama format=json returns one edge object, not an array.
+    raw = json.dumps(
+        {
+            "src": "company:test",
+            "dst": "component:high_purity_quartz",
+            "relation": "depends_on",
+            "criticality": 0.9,
+            "confidence": 0.7,
+            "quote": LLM_TEXT,
+            "locator": "10-K Item 1A",
+            "dst_node_type": "component",
+            "dst_label": "High-purity quartz",
+        }
+    )
+    _nodes, edges, rejected = llm.parse_candidates(
+        raw, node_id="company:test", text=LLM_TEXT, source_url="https://sec.gov/x"
+    )
+    assert rejected == []
+    assert len(edges) == 1
+
+
 def test_llm_rejects_non_verbatim_quote_and_unknown_relation() -> None:
     base = {
         "src": "company:test",

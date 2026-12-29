@@ -145,9 +145,28 @@ Shipped in this pass:
   optimistic for this population. Caveats: current-state CT.gov statuses
   (not point-in-time), approvals scored via sibling-trial phases.
 
-Still open: master portfolio cash switch, MRNA/BNTX platform archetype
-(no platform peak registry → honest flag + low confidence for now), device
-recipe, promise-regime forward return validation.
+Still open: master portfolio cash switch, device installed-base recipe
+(no consumables data in current schema; DCF-primary + flags for now),
+promise-regime forward return validation on stored snapshots.
+
+MRNA/BNTX platform pass (2026-12-29): both remain commercial_pharma (they
+have marketed revenue; platform SOTP would exclude it) but now carry the
+clinical lens additively — MRNA intismeran promise (Phase-3 positive Aug
+2026, peaks $5.6–16.8B all-partners × 0.5 Merck share; base $11.4/share
+floor vs $251 price) + mRESVIA approved follower + SOTP peak entry;
+BNTX pumitamig promise (50/50 BMS, $8–10B all-partner peaks × 0.5;
+base $46.2, fairly valued vs $83). Auto-signals confirm MRNA
+(`auto_confirmed`); BNTX auto-evidence is empty (6-K pumitamig releases
+don't trip the classifier) so the manual tier stands, checked fresh.
+
+Forward-return validation (`ii signals validate`, first run): PIT generic
+valuations at 2024-12-31/2025-06-30/2025-12-31 for healthcare names
+(n=240 pairs) vs realised returns to latest price. Gap quintiles
+(fair/price): cheapest +43.6% (hit 79%), mid +36.9%, top quintiles +85%/
++72% (hit 94%). Reading: weak-positive discrimination at the extremes,
+dominated by a rising-market beta (all buckets positive); the generic gap
+is not a clean monotonic predictor. Horizons are mixed (1–2y) and peer
+sets are current-state — caveats in `calibration.gap_forward_study`.
 
 Graph freshness closed (2026-12-29): supply-chain graph, chokepoint scores
 and qualification were previously recomputed only by interactive CLI runs
@@ -158,10 +177,13 @@ published edges (`discover.promote_attachable`, idempotent, hypothesis
 trail preserved) → `compute_chain` for all anchors → positions/exposure
 downstream in the fundamentals step on fresh scores. Live: chokepoints
 recomputed same-day, healthcare qualified 14 → 16 via promoted edges.
-Remaining graph gap is edge *discovery* (SEC extraction is still a manual
-`ii extract` run; new-chain candidates stay human-selected by design) —
-scores/exposure can no longer go stale, coverage grows only when
-extraction/seed templates grow.
+Remaining graph gap is edge *discovery* (new-chain candidates stay
+human-selected by design) — scores/exposure can no longer go stale.
+Extraction itself is now automated weekly for unmapped healthcare
+companies using the original deterministic extractors (SEC filing text,
+openFDA, USGS); an LLM/Ollama extractor was tested here and rejected
+(empty/invalid JSON on real filing text, plus local-model load cost) —
+it remains available only as an explicit manual `ii extract` choice.
 
 ## Bottom line for the investor persona
 
