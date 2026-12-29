@@ -144,6 +144,14 @@ ticker_overrides:
   META: communication_services
   NFLX: communication_services
   DIS: communication_services
+  CMCSA: communication_services
+  EPD: energy
+  WMB: energy
+  OKE: energy
+  TRGP: energy
+  AMAT: information_technology
+  LRCX: information_technology
+  GE: industrials
   APD: materials
   LIN: materials
   ALB: materials

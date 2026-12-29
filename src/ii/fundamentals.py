@@ -422,6 +422,7 @@ def _company_snapshot(
         "ticker": company.get("ticker"),
         "company": company.get("name"),
         "archetype": company.get("archetype"),
+        "sector_key": company.get("sector_key"),
         "market_cap_bucket": company.get("market_cap_bucket"),
         "as_of": as_of,
         "price": price,
@@ -454,6 +455,11 @@ def _company_snapshot(
         "fcf": fcf,
         "eps_diluted": eps,
         "inventory": instant_value("inventory"),
+        "share_based_compensation": (
+            ttm_value("share_based_compensation")
+            or annual_value("share_based_compensation")
+        ),
+        "dividends_paid": ttm_value("dividends_paid") or annual_value("dividends_paid"),
         "equity": instant_value("equity"),
         "assets": instant_value("assets"),
         "latest_quarter": _period(latest_quarter),
@@ -497,7 +503,7 @@ def snapshots(
         conn,
         f"""
         select distinct c.company_id, c.cik, c.ticker, c.name, c.archetype,
-               c.market_cap_bucket
+               c.sector_key, c.market_cap_bucket
           from company c
           join universe_mapping u on u.cik = c.cik
           {where}

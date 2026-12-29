@@ -243,6 +243,107 @@ def test_composite_is_bounded_and_penalised_by_active_flags() -> None:
     assert penalised["score"] == round(max(clean["score"] - 10.0, 0.0), 1)
 
 
+def _annual(metric, pairs):
+    from datetime import date
+
+    return [
+        {"metric": metric, "period_end": date(y, 12, 31), "value": v, "filed_at": date(y, 12, 31)}
+        for y, v in pairs
+    ]
+
+
+def test_pe_normalized_uses_median_3y_not_spot() -> None:
+    from ii.valuation import _normalized_net_income
+
+    history = {"net_income": _annual("net_income", [(2022, 100.0), (2023, 300.0), (2024, 200.0)])}
+    norm = _normalized_net_income(history)
+    assert norm["median_3y"] == 200.0
+    # One annual only: spot, cannot normalize -> absent, not guessed.
+    assert _normalized_net_income(
+        {"net_income": _annual("net_income", [(2024, 200.0)])}
+    )["median_3y"] is None
+
+
+def test_pe_normalized_method_and_cycle_flags() -> None:
+    cfg = {
+        "valuation": {
+            "peer_min": 5,
+            "methods": ["pe"],
+            "archetype_methods": {"upstream": ["pe_normalized", "pe"]},
+            "primary_methods": {"upstream": ["pe_normalized", "pe"]},
+            "max_pe": 100,
+            "min_fcf_yield": 0.01,
+            "max_multiple_of_price": 10.0,
+        }
+    }
+    # Spot NI 1000 vs median 3y NI 200 = 5x spot -> peak-cycle flag fires,
+    # and pe_normalized values on 200, not the spot 1000.
+    company = _company(
+        archetype="upstream", net_income=1000.0, price=100.0, market_cap=10_000.0
+    )
+    history = {
+        "net_income": _annual(
+            "net_income", [(2022, 100.0), (2023, 300.0), (2024, 200.0)]
+        ),
+        "revenue": _annual("revenue", [(2022, 1000.0), (2024, 1100.0)]),
+    }
+    methods, diagnostics = _company_methods(company, [_peer()], None, cfg, history=history)
+    assert methods["pe_normalized"] == pytest.approx(50.0)  # peer P/E 25 x 200 / 100 shares
+    assert methods["pe"] == pytest.approx(250.0)
+    recipe = diagnostics["sector_recipe"]
+    assert recipe["spot_vs_midcycle_ratio"] == pytest.approx(5.0)
+    assert any(f["key"] == "peak_cycle_earnings" and f["active"] for f in recipe["flags"])
+    assert "reserve_nav_not_in_value" in recipe["not_in_value"]
+
+
+def test_sector_recipe_sbc_capex_and_missing_gaps() -> None:
+    from ii.valuation import sector_recipe_diagnostics
+
+    company = {
+        "archetype": "telecom_carrier",
+        "net_income": 100.0,
+        "share_based_compensation": 40.0,
+        "capex": 300.0,
+        "revenue": 1000.0,
+        "market_cap": 10_000.0,
+        "equity": 500.0,
+        "dividends_paid": 50.0,
+        "price_date": None,
+    }
+    history = {
+        "net_income": _annual("net_income", [(2022, 100.0), (2023, 100.0), (2024, 100.0)]),
+    }
+    out = sector_recipe_diagnostics(company, history)
+    keys = {f["key"]: f["active"] for f in out["flags"]}
+    assert keys["sbc_drag"] is True
+    assert keys["heavy_capex_intensity"] is True
+    assert "backlog_not_in_value" in out["not_in_value"]
+    assert out["dividend_yield_company"] == pytest.approx(0.005)
+
+
+def test_dividend_yield_and_book_value_methods() -> None:
+    cfg = {
+        "valuation": {
+            "peer_min": 5,
+            "methods": ["pe"],
+            "archetype_methods": {"diversified_utility": ["dividend_yield"], "homebuilder": ["book_value"]},
+            "max_pe": 100,
+            "min_fcf_yield": 0.01,
+            "max_multiple_of_price": 10.0,
+        }
+    }
+    peer = _peer(dividends_paid=250.0, market_cap=5_000.0)  # 5% yield
+    company = _company(
+        archetype="diversified_utility", dividends_paid=500.0, shares=100.0, price=100.0
+    )
+    methods, _diag = _company_methods(company, [peer], None, cfg)
+    assert methods["dividend_yield"] == pytest.approx(100.0)
+
+    home = _company(archetype="homebuilder", equity=20_000.0, shares=100.0)
+    methods, _diag = _company_methods(home, [peer], None, cfg)
+    assert methods["book_value"] == pytest.approx(200.0)
+
+
 # ---------------------------------------------------------------- audit fixes (Phase 6 review)
 
 

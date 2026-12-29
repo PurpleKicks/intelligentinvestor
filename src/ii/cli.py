@@ -1142,7 +1142,13 @@ def cmd_signals_validate(args: argparse.Namespace) -> int:
                 )
                 if r.get("a")
             ]
-        result = calibration.gap_forward_study(conn, dates)
+        sector = getattr(args, "sector", None)
+        if sector == "all":
+            result = calibration.gap_forward_study_by_sector(conn, dates)
+        else:
+            result = calibration.gap_forward_study(
+                conn, dates, sector_key=sector or "health_care"
+            )
     finally:
         conn.close()
     print(result)
@@ -1759,6 +1765,10 @@ def build_parser() -> argparse.ArgumentParser:
     signals_val.add_argument(
         "--dates", default=None,
         help="comma-separated snapshot dates (default: stored valuation dates)",
+    )
+    signals_val.add_argument(
+        "--sector", default=None,
+        help="sector_key to study (default health_care); 'all' = per-sector studies",
     )
     signals_val.set_defaults(func=cmd_signals_validate)
     signals_refresh = signals_sub.add_parser(

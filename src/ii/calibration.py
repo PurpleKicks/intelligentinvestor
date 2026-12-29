@@ -93,26 +93,41 @@ def quintile_buckets(pairs: list[tuple[float, float]], n_buckets: int = 5) -> li
     return buckets
 
 
-def gap_forward_study(conn, dates: list) -> dict[str, Any]:
-    """Does the generic fair-value gap predict forward returns?
+def gap_forward_study(
+    conn, dates: list, sector_key: str | None = "health_care"
+) -> dict[str, Any]:
+    """Does the recipe fair-value gap predict forward returns?
 
-    For each past date T: recompute generic valuations point-in-time
-    (fundamentals as filed by T), record fair_mid/price, pair with the
-    realised return to the latest stored price. Caveats: peer sets are
-    current-state (composition drift is mild over 1-2 years); pipeline/
-    promise lenses are excluded because CT.gov history is current-state
-    only — this validates the generic stack for commercial/devices/tools.
+    For each past date T: recompute valuations point-in-time
+    (fundamentals as filed by T, annual history as filed by T so
+    pe_normalized/midcycle recipes are visible PIT), record
+    fair_mid/price, pair with the realised return to the latest stored
+    price. Caveats: peer sets/archetypes are current-state (composition
+    drift is mild over 1-2 years); pipeline/promise lenses are excluded
+    because CT.gov history is current-state only. ``sector_key=None``
+    studies all sectors; a key restricts to that sleeve (the
+    decision-grade pass per non-healthcare sector).
     """
     from . import db, fundamentals, peers, valuation
 
     config = fundamentals.load_config()
-    hc = {
-        str(r["ticker"]).upper()
-        for r in db.fetch_all(
-            conn,
-            "select ticker from company where sector_key = 'health_care' and ticker is not null",
-        )
-    }
+    if sector_key is None:
+        hc = {
+            str(r["ticker"]).upper()
+            for r in db.fetch_all(
+                conn,
+                "select ticker from company where ticker is not null",
+            )
+        }
+    else:
+        hc = {
+            str(r["ticker"]).upper()
+            for r in db.fetch_all(
+                conn,
+                "select ticker from company where sector_key = %s and ticker is not null",
+                (sector_key,),
+            )
+        }
     latest_price: dict[str, float] = {}
     for r in db.fetch_all(
         conn,
@@ -141,7 +156,18 @@ def gap_forward_study(conn, dates: list) -> dict[str, Any]:
                 if m["company_id"] in by_id
             ]
             try:
-                result = valuation.compute_valuation(dict(snap), peer_rows, peer_set, config)
+                history = valuation.annual_history(conn, snap["cik"], as_of=as_of)
+                peer_norm_ni = {
+                    str(r.get("ticker") or "").upper(): valuation._normalized_net_income(
+                        valuation.annual_history(conn, r["cik"], as_of=as_of)
+                    )["median_3y"]
+                    for r in peer_rows
+                    if r.get("ticker")
+                }
+                result = valuation.compute_valuation(
+                    dict(snap), peer_rows, peer_set, config,
+                    history=history, peer_norm_ni=peer_norm_ni,
+                )
             except Exception:
                 continue
             mid = result.get("fair_mid")
@@ -150,14 +176,37 @@ def gap_forward_study(conn, dates: list) -> dict[str, Any]:
             fwd = latest_price[ticker] / float(price_t) - 1.0
             pairs.append((float(mid) / float(price_t), float(fwd)))
     return {
+        "sector_key": sector_key,
         "dates": [d.isoformat() for d in dates],
         "n_pairs": len(pairs),
         "buckets": quintile_buckets(pairs),
+        "insufficient_history": len(pairs) < 25,
         "note": (
-            "Generic stack only (no promise/pipeline lens — CT.gov history "
-            "is current-state); peer sets current-state; forward = to latest "
-            "stored price. Bucket 0 = cheapest gap (low fair/price)."
+            "Generic/recipe stack only (no promise/pipeline lens — CT.gov "
+            "history is current-state); peer sets/archetypes current-state; "
+            "forward = to latest stored price. Bucket 0 = cheapest gap "
+            "(low fair/price). n<25 pairs: insufficient history for a lens."
         ),
+    }
+
+
+def gap_forward_study_by_sector(
+    conn, dates: list, sector_keys: list[str] | None = None
+) -> dict[str, Any]:
+    """Per-sector PIT gap studies (non-healthcare decision-grade pass)."""
+    if sector_keys is None:
+        from . import db as _db
+
+        sector_keys = [
+            str(r["sector_key"])
+            for r in _db.fetch_all(
+                conn,
+                "select distinct sector_key from company "
+                "where sector_key is not null order by 1",
+            )
+        ]
+    return {
+        key: gap_forward_study(conn, dates, sector_key=key) for key in sector_keys
     }
 
 

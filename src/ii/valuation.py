@@ -34,7 +34,10 @@ log = logging.getLogger(__name__)
 METHOD_LABELS = {
     "ev_sales": "EV / Sales",
     "pe": "P / E",
+    "pe_normalized": "P / E on normalized (median 3y) earnings",
     "fcf_yield": "FCF yield",
+    "dividend_yield": "Dividend yield",
+    "book_value": "Book value / share",
     "dcf": "Fade DCF",
     "epv": "Earnings power value",
     "residual_income": "Residual income",
@@ -176,6 +179,9 @@ def annual_history(
                 "capex",
                 "equity",
                 "depreciation_amortization",
+                "inventory",
+                "dividends_paid",
+                "share_based_compensation",
             ],
             as_of,
             as_of,
@@ -211,6 +217,273 @@ def _cagr(values: list[float], years: int = 3) -> float | None:
     if len(values) <= years or values[-1 - years] <= 0 or values[-1] <= 0:
         return None
     return (values[-1] / values[-1 - years]) ** (1.0 / years) - 1.0
+
+
+def _normalized_net_income(
+    history: dict[str, list[dict[str, Any]]], years: int = 3
+) -> dict[str, Any]:
+    """Median of the last ``years`` annual net incomes (period-ordered).
+
+    The cyclical recipe (mission: mid-cycle earnings, never spot): a single
+    annual value is spot, not normalized, so fewer than two annuals cannot
+    form a normalized figure and are reported as absent, not guessed.
+    """
+    by_period = _by_period(history, "net_income")
+    values = [by_period[p] for p in sorted(by_period)]
+    tail = values[-years:] if values else []
+    median = float(statistics.median(tail)) if len(tail) >= 2 else None
+    return {
+        "median_3y": median,
+        "latest_annual": values[-1] if values else None,
+        "n_years": len(tail),
+        "values": tail,
+    }
+
+
+def _coefficient_of_variation(values: list[float]) -> float | None:
+    if len(values) < 2:
+        return None
+    mean = statistics.fmean(values)
+    if mean == 0:
+        return None
+    return statistics.pstdev(values) / abs(mean)
+
+
+def _growth_between(first: float | None, last: float | None) -> float | None:
+    if first is None or last is None or first == 0:
+        return None
+    return last / first - 1.0
+
+
+# Archetypes whose primary physics is a depleting reserve / commodity spread:
+# no NAV/reserve data exists in schema, so the gap is flagged, never faked.
+_NAV_GAP_ARCHETYPES = {
+    "upstream", "integrated", "mining", "metals", "chemicals",
+    "oilfield_services", "energy_other",
+}
+# Contract/backlog economics drive value but no backlog/book-to-bill fact or
+# deterministic sec_text field exists: flagged missing, never estimated.
+_BACKLOG_GAP_ARCHETYPES = {
+    "aerospace_defense", "electrical", "machinery", "it_services",
+    "telecom_carrier", "industrial_diversified", "transport", "logistics",
+    "upstream_supplier",
+}
+# JV/royalty/MLP-like economics where parent share can differ from consolidated.
+_VALUE_SHARE_GAP_ARCHETYPES = {
+    "midstream", "integrated", "asset_manager", "diversified_financial",
+    "reit_equity", "upstream", "energy_other",
+}
+
+
+def sector_recipe_diagnostics(
+    company: dict[str, Any],
+    history: dict[str, list[dict[str, Any]]],
+    *,
+    peer_growth: float | None = None,
+) -> dict[str, Any]:
+    """Honest per-archetype recipe inputs/flags (pure; no DB).
+
+    Computes the spot-vs-midcycle gap, SBC drag, capex intensity, NI
+    volatility, inventory build, ROTCE proxy and dividend yield from facts
+    already in the snapshot/history, and lists ``*_not_in_value`` gaps for
+    economics the schema cannot hold (reserve NAV, credit reserves,
+    allowed ROE, backlog, JV value-share, REIT cap-rate NAV, rate
+    sensitivity). A missing input is stated, never estimated silently.
+    """
+    archetype = str(company.get("archetype") or "pending")
+    norm = _normalized_net_income(history)
+    current_ni = company.get("net_income")
+    median_ni = norm["median_3y"]
+    spot_ratio = (
+        float(current_ni) / median_ni
+        if current_ni is not None and median_ni and median_ni > 0
+        else None
+    )
+    ni_values = norm["values"]
+    ni_cv = _coefficient_of_variation(ni_values)
+
+    sbc = company.get("share_based_compensation")
+    sbc_to_ni = (
+        float(sbc) / float(current_ni)
+        if sbc is not None and current_ni and float(current_ni) > 0
+        else None
+    )
+    capex = company.get("capex")
+    revenue = company.get("revenue")
+    capex_to_revenue = (
+        float(capex) / float(revenue)
+        if capex is not None and revenue and float(revenue) > 0
+        else None
+    )
+    equity = company.get("equity")
+    roe_proxy = (
+        float(current_ni) / float(equity)
+        if current_ni is not None and equity and float(equity) > 0
+        else None
+    )
+    dividends = company.get("dividends_paid")
+    dividend_yield = (
+        float(dividends) / float(company["market_cap"])
+        if dividends is not None and company.get("market_cap")
+        else None
+    )
+
+    inv_by = _by_period(history, "inventory")
+    rev_by = _by_period(history, "revenue")
+    inv_periods = sorted(inv_by)
+    rev_periods = sorted(rev_by)
+    inventory_growth = (
+        _growth_between(inv_by[inv_periods[-2]], inv_by[inv_periods[-1]])
+        if len(inv_periods) >= 2
+        else None
+    )
+    revenue_growth_annual = (
+        _growth_between(rev_by[rev_periods[-2]], rev_by[rev_periods[-1]])
+        if len(rev_periods) >= 2
+        else None
+    )
+    inventory_build = (
+        inventory_growth is not None
+        and revenue_growth_annual is not None
+        and inventory_growth > revenue_growth_annual
+    )
+
+    revenue_growth_yoy = company.get("revenue_growth_yoy")
+    same_store_proxy_gap = (
+        float(revenue_growth_yoy) - peer_growth
+        if revenue_growth_yoy is not None and peer_growth is not None
+        else None
+    )
+
+    # Staleness guard (signal_stale pattern): dated recipe inputs decay.
+    latest_periods = sorted(
+        {row["period_end"] for rows in history.values() for row in rows
+         if isinstance(row.get("period_end"), date)}
+    )
+    price_date = company.get("price_date")
+    input_stale = None
+    if latest_periods and isinstance(price_date, date):
+        input_stale = (price_date - latest_periods[-1]).days > 540
+
+    flags: list[dict[str, Any]] = []
+
+    def flag(key: str, active: bool, detail: str, threshold: str) -> None:
+        flags.append(
+            {"key": key, "label": key, "active": bool(active),
+             "detail": detail, "threshold": threshold}
+        )
+
+    if spot_ratio is not None:
+        flag("peak_cycle_earnings", spot_ratio > 1.5,
+             f"spot NI is {spot_ratio:.2f}x the median 3y NI (mid-cycle)",
+             "current NI / median 3y NI > 1.5x = peak-cycle flag")
+        flag("trough_cycle_earnings", spot_ratio < 0.6,
+             f"spot NI is {spot_ratio:.2f}x the median 3y NI (mid-cycle)",
+             "current NI / median 3y NI < 0.6x = trough flag")
+    if sbc_to_ni is not None:
+        flag("sbc_drag", sbc_to_ni > 0.25,
+             f"share-based compensation is {sbc_to_ni:.0%} of net income",
+             "SBC / net income > 25%")
+    if capex_to_revenue is not None:
+        flag("heavy_capex_intensity", capex_to_revenue > 0.25,
+             f"capex is {capex_to_revenue:.0%} of revenue",
+             "capex / revenue > 25% (heavy-investment flag)")
+    if ni_cv is not None:
+        flag("ni_volatility", ni_cv > 0.5,
+             f"3y net-income coefficient of variation is {ni_cv:.2f}; "
+             "non-recurring items likely (insurance normalization warning)",
+             "3y NI coefficient of variation > 0.5")
+    if inventory_growth is not None and revenue_growth_annual is not None:
+        flag("inventory_build", inventory_build,
+             f"inventory {inventory_growth:+.0%} vs revenue "
+             f"{revenue_growth_annual:+.0%} (latest annual pair)",
+             "inventory growth > revenue growth")
+
+    not_in_value: list[str] = []
+    if archetype in _NAV_GAP_ARCHETYPES:
+        not_in_value.append("reserve_nav_not_in_value")
+    if archetype in _BACKLOG_GAP_ARCHETYPES:
+        not_in_value.append("backlog_not_in_value")
+    if archetype in _VALUE_SHARE_GAP_ARCHETYPES:
+        not_in_value.append("partner_value_share_not_in_value")
+    if archetype == "bank":
+        not_in_value.append("credit_reserve_not_in_value")
+    if "utility" in archetype:
+        not_in_value.append("allowed_roe_not_in_value")
+    if archetype == "reit_equity":
+        not_in_value += ["reit_nav_not_in_value", "cash_rate_sensitivity_not_modelled"]
+    if archetype in {"internet_platform", "media_broadcast"}:
+        not_in_value.append("ad_cycle_not_in_value")
+
+    notes: dict[str, str] = {}
+    if "reserve_nav_not_in_value" in not_in_value:
+        notes["reserve_nav_not_in_value"] = (
+            "No reserve/NAV data in schema (no proved-reserve or price-deck "
+            "fact): normalized-earnings multiple only, NAV not faked."
+        )
+    if "backlog_not_in_value" in not_in_value:
+        notes["backlog_not_in_value"] = (
+            "No backlog/book-to-bill fact in schema and deterministic "
+            "sec_text extraction surfaces dependency sentences, not backlog "
+            "dollars: backlog is missing, not estimated."
+        )
+    if "partner_value_share_not_in_value" in not_in_value:
+        notes["partner_value_share_not_in_value"] = (
+            "JV/royalty/partner value share is not separately scaled "
+            "(no value_share registry outside healthcare): consolidated "
+            "net income is used unscaled; flag, don't assume 100% economics."
+        )
+    if "credit_reserve_not_in_value" in not_in_value:
+        notes["credit_reserve_not_in_value"] = (
+            "ROTCE proxy is NI/equity only; credit-reserve/ACL data is not "
+            "in schema, so credit quality is not modelled."
+        )
+    if "allowed_roe_not_in_value" in not_in_value:
+        notes["allowed_roe_not_in_value"] = (
+            "Allowed-ROE / rate-case data is not in schema: regulatory "
+            "risk is not_in_value; P/E + dividend cross-check only."
+        )
+    if "reit_nav_not_in_value" in not_in_value:
+        notes["reit_nav_not_in_value"] = (
+            "Property NOI/cap-rate NAV is not in schema: FFO-proxy multiple "
+            "only, premium/discount to NAV not modelled."
+        )
+    if "cash_rate_sensitivity_not_modelled" in not_in_value:
+        notes["cash_rate_sensitivity_not_modelled"] = (
+            "Cash-rate sensitivity (FFO-multiple compression when rates "
+            "rise) is stated, not modelled."
+        )
+    if "ad_cycle_not_in_value" in not_in_value:
+        notes["ad_cycle_not_in_value"] = (
+            "Ad-cycle position is proxied only by revenue-growth trend vs "
+            "peers; ad-spend cycle data is not in schema."
+        )
+    if archetype == "payments":
+        notes["volume_growth_proxy"] = (
+            "Volume growth proxied by revenue growth vs peers (trend); "
+            "transaction-volume facts are not in schema."
+        )
+
+    return {
+        "archetype": archetype,
+        "normalized_net_income_3y_median": median_ni,
+        "normalized_net_income_n_years": norm["n_years"],
+        "latest_annual_net_income": norm["latest_annual"],
+        "spot_vs_midcycle_ratio": spot_ratio,
+        "net_income_cv_3y": ni_cv,
+        "sbc_to_net_income": sbc_to_ni,
+        "capex_to_revenue": capex_to_revenue,
+        "roe_proxy_ni_over_equity": roe_proxy,
+        "dividend_yield_company": dividend_yield,
+        "inventory_growth": inventory_growth,
+        "revenue_growth_annual": revenue_growth_annual,
+        "same_store_proxy_gap_vs_peers": same_store_proxy_gap,
+        "latest_fact_period_end": latest_periods[-1].isoformat() if latest_periods else None,
+        "recipe_inputs_stale": input_stale,
+        "flags": flags,
+        "not_in_value": not_in_value,
+        "not_in_value_notes": notes,
+    }
 
 
 def trend_metrics(
@@ -600,6 +873,7 @@ def _company_methods(
     *,
     history: dict[str, list[dict[str, Any]]] | None = None,
     peer_growth: float | None = None,
+    peer_norm_ni: dict[str, float | None] | None = None,
 ) -> tuple[dict[str, float], dict[str, Any]]:
     history = history or {}
     valuation_config = config.get("valuation", {})
@@ -648,9 +922,24 @@ def _company_methods(
     peer_fcf_yield = [
         value for value in peer_fcf_yield if value is not None and value > min_yield
     ]
+    # Normalized peer P/E: each peer's market cap over ITS median-3y NI.
+    # A spot peer P/E at a cyclical peak is compressed exactly when the
+    # subject's normalized earnings need a through-cycle multiple; using
+    # spot peer P/E was the structural reason pe_normalized screened
+    # majors/semis at 0.2-0.4x price (live RVMD test, 2026-12-29).
+    # Falls back to spot peer P/E when peer histories were not supplied
+    # (pure-function callers/tests), labelled in the method detail.
+    peer_pe_normalized: list[float] = []
+    if peer_norm_ni:
+        for row in peer_rows:
+            norm_ni = peer_norm_ni.get(str(row.get("ticker") or "").upper())
+            mult = _safe_div(row.get("market_cap"), norm_ni) if norm_ni else None
+            if mult is not None and 0 < mult < max_pe:
+                peer_pe_normalized.append(mult)
     peer_medians = {
         "ev_sales": _median(peer_ev_sales),
         "pe": _median(peer_pe),
+        "pe_normalized": _median(peer_pe_normalized) if peer_pe_normalized else _median(peer_pe),
         "fcf_yield": _median(peer_fcf_yield),
     }
     peer_counts = {
@@ -821,6 +1110,114 @@ def _company_methods(
             },
         )
 
+    if "pe_normalized" in allowed_methods:
+        # Mid-cycle earnings (mission/core lesson): peer-median P/E x median
+        # of last 3 annual net incomes. Requires >=2 annuals; a single year
+        # is spot earnings, not normalized, and is skipped, never guessed.
+        median = peer_medians["pe_normalized"]
+        norm_ni = _normalized_net_income(history)
+        median_ni = norm_ni["median_3y"]
+        equity_value = (
+            median * median_ni
+            if median and median_ni and median_ni > 0
+            else None
+        )
+        value = (
+            equity_value / shares
+            if equity_value is not None and shares and equity_value > 0
+            else None
+        )
+        accept(
+            "pe_normalized",
+            value if multiple_enabled else None,
+            {
+                "median": median,
+                "peer_count": peer_counts["pe"],
+                "peer_multiple_basis": (
+                    "peer market cap / peer median-3y NI"
+                    if peer_pe_normalized
+                    else "peer spot P/E (peer histories not supplied)"
+                ),
+                "company_input": median_ni,
+                "input_label": "median of last 3 annual net incomes",
+                "n_years": norm_ni["n_years"],
+                "shares": shares,
+                "equity_value": equity_value,
+                "formula": (
+                    "peer median P/E x median(last 3 annual net income) / shares"
+                ),
+                "reason": None
+                if multiple_enabled
+                else "peer set is not comparable enough",
+                "calculation": (
+                    f"{median:.3f}x applied to normalized net income "
+                    f"{median_ni:,.0f} (median of {norm_ni['values']}) "
+                    f"= {equity_value:,.0f} equity; / {shares:,.0f} shares "
+                    f"= ${value:,.2f}/share"
+                    if median and median_ni and median_ni > 0
+                    and equity_value is not None and shares and value is not None
+                    else None
+                ),
+            },
+        )
+
+    if "dividend_yield" in allowed_methods:
+        peer_yields = [
+            _safe_div(row.get("dividends_paid"), row.get("market_cap"))
+            for row in peer_rows
+            if row.get("dividends_paid") and row.get("market_cap")
+        ]
+        peer_yields = [
+            y for y in peer_yields if y is not None and 0 < y < 0.15
+        ]
+        median_yield = _median(peer_yields)
+        dividends = company.get("dividends_paid")
+        implied_equity = (
+            float(dividends) / median_yield
+            if median_yield and dividends and float(dividends) > 0
+            else None
+        )
+        value = (
+            implied_equity / shares
+            if implied_equity is not None and shares and implied_equity > 0
+            else None
+        )
+        accept(
+            "dividend_yield",
+            value if multiple_enabled else None,
+            {
+                "median": median_yield,
+                "peer_count": len(peer_yields),
+                "company_input": dividends,
+                "input_label": "TTM dividends paid",
+                "shares": shares,
+                "implied_equity": implied_equity,
+                "formula": "(dividends paid / peer median dividend yield) / shares",
+                "reason": None
+                if multiple_enabled
+                else "peer set is not comparable enough",
+            },
+        )
+
+    if "book_value" in allowed_methods:
+        equity_book = company.get("equity")
+        value = (
+            float(equity_book) / shares
+            if equity_book and float(equity_book) > 0 and shares
+            else None
+        )
+        accept(
+            "book_value",
+            value,
+            {
+                "company_input": equity_book,
+                "input_label": "book equity",
+                "shares": shares,
+                "formula": "book equity / shares (cross-check only)",
+                "reason": None,
+            },
+        )
+
     if "dcf" in allowed_methods:
         value, detail = dcf_value(company, config, history)
         accept("dcf", value, detail)
@@ -985,7 +1382,10 @@ def _company_methods(
             "Rejected methods and reasons are listed below."
         )
 
+    recipe_diag = sector_recipe_diagnostics(company, history, peer_growth=peer_growth)
+
     return methods, {
+        "sector_recipe": recipe_diag,
         "valuation_status": status,
         "valuation_note": note,
         "allowed_methods": allowed_methods,
@@ -1026,6 +1426,11 @@ def _company_methods(
             "gross_margin": company.get("gross_margin"),
             "operating_margin": company.get("operating_margin"),
             "revenue_growth_yoy": company.get("revenue_growth_yoy"),
+            "share_based_compensation": company.get("share_based_compensation"),
+            "dividends_paid": company.get("dividends_paid"),
+            "capex": company.get("capex"),
+            "inventory": company.get("inventory"),
+            "equity": company.get("equity"),
         },
         "clinical": clinical,
         "cash": cash,
@@ -1186,6 +1591,7 @@ def compute_valuation(
     *,
     history: dict[str, list[dict[str, Any]]] | None = None,
     peer_growth: float | None = None,
+    peer_norm_ni: dict[str, float | None] | None = None,
     exposure: dict[str, Any] | None = None,
     pipeline_programs: list[dict[str, Any]] | None = None,
     peak_registry: list[dict[str, Any]] | None = None,
@@ -1206,6 +1612,7 @@ def compute_valuation(
         config,
         history=history or {},
         peer_growth=peer_growth,
+        peer_norm_ni=peer_norm_ni,
     )
     values = [value for value in methods.values() if value is not None and value > 0]
     fair_low = min(values) if values else None
@@ -1421,6 +1828,13 @@ def compute_valuation(
     diagnostics["methods"] = methods
     diagnostics["fair_mid"] = fair_mid
     diagnostics["risk_flags"] = _risk_flags(diagnostics, company, config)
+    # Recipe-specific risk flags (peak/trough cycle, SBC drag, capex
+    # intensity, NI volatility, inventory build) join the penalised set;
+    # *_not_in_value gaps stay informational in sector_recipe, not risk flags.
+    _recipe_flags = (diagnostics.get("sector_recipe") or {}).get("flags") or []
+    diagnostics["risk_flags"] = diagnostics["risk_flags"] + [
+        f for f in _recipe_flags if f.get("active")
+    ]
     diagnostics["graph"] = exposure
     diagnostics["composite"] = _composite(diagnostics, graph=exposure, config=config)
 
@@ -1506,6 +1920,14 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         mc_cfg = biotech_mc.load_mc_config()
     except Exception:
         mc_cfg = None
+    norm_ni_by_cik: dict[str, float | None] = {}
+
+    def _norm_ni_for(cik: str, ticker: Any) -> float | None:
+        if cik not in norm_ni_by_cik:
+            hist = annual_history(conn, cik, as_of=as_of)
+            norm_ni_by_cik[cik] = _normalized_net_income(hist)["median_3y"]
+        return norm_ni_by_cik[cik]
+
     rows = []
     evaluated = 0
     with_values = 0
@@ -1523,6 +1945,11 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             if row.get("revenue_growth_yoy") is not None
         ]
         peer_growth = _median([float(value) for value in growths])
+        peer_norm_ni = {
+            str(r.get("ticker") or "").upper(): _norm_ni_for(r["cik"], r.get("ticker"))
+            for r in peer_rows
+            if r.get("ticker")
+        }
         history = annual_history(conn, company["cik"], as_of=as_of)
         exposure = exposures.get(company["company_id"])
         price = company.get("price")
@@ -1533,6 +1960,7 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             config,
             history=history,
             peer_growth=peer_growth,
+            peer_norm_ni=peer_norm_ni,
             exposure=exposure,
             pipeline_programs=pipeline_by_company.get(company["company_id"], []),
             peak_registry=peak_registry,

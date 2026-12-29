@@ -38,6 +38,27 @@ manual_overrides:
   LOW: retailer
   BKNG: leisure
   ABNB: leisure
+  # 2026-12-29 decision-grade pass: classification-mechanism corrections for
+  # names the SIC/name rules mis-bucket (satellite carriers polluting the
+  # 2-name internet_platform peer median, semis equipment outside IT peers,
+  # midstream pipelines bucketed as diversified industrials/utilities).
+  AMAT: semiconductor
+  LRCX: semiconductor
+  GE: aerospace_defense
+  RTX: aerospace_defense
+  BWXT: aerospace_defense
+  APH: electrical
+  CMCSA: telecom_carrier
+  ASTS: telecom_carrier
+  GSAT: telecom_carrier
+  ECHO: telecom_carrier
+  EPD: midstream
+  WMB: midstream
+  OKE: midstream
+  TRGP: midstream
+  CQP: midstream
+  DASH: internet_platform
+  UBER: internet_platform
 
 sectors:
   information_technology:
