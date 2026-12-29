@@ -67,3 +67,43 @@ SEC reserve disclosures (S-K 1300 technical reports in filings); LME/CME price h
 - Mining NAV practitioner literature (P/NAV 0.8-1.2× mid-cycle quality producers; plateau economics).
 - Selborne Research, *EV/EBITDA Through the Cycle: Steelmakers* (spread-driven EBITDA swings).
 - USGS Mineral Commodity Summaries (annual; already in our extraction pipeline).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Atoms at a spread: exogenous, violently cyclical prices over depleting/permitted
+assets; mid-cycle earnings are the only sustainable denominator (docs/18 §1/§3).
+
+**Recipe shipped.** `mining`/`metals`/`chemicals`/`construction_materials`/`materials_other`/
+`packaging`: primary **`pe_normalized`**, `midcycle_ebitda` cross-check where it existed.
+Peak/trough flags per name (NEM spot 2.76x fires peak). `reserve_nav_not_in_value` flagged
+on mining/metals/chemicals/upstream-like names — no reserve/grade/deck data in schema, NAV
+not faked (docs/18's NAV primary remains the #1 unbuilt recipe; mission recipe wins the
+anchor meanwhile). **Conflict vs docs/18 §3** for specialty chemicals/gases ("contracted —
+generic stack appropriate"): APD/LIN are exactly that sub-type, yet the mission puts
+`chemicals` on pe_normalized. Live result below shows the conflict bites; graded not-yet
+rather than silently re-tuning.
+
+**Live spot-checks.** Mining median 1.00 (FCX 2.01, MLM 1.03, SCCO 0.97, VMC 0.87) and
+materials_other median 1.14 — normalized recipe works where peer sets are real. Metals
+dispersion is wild (ATI 0.34 vs STLD 2.57, n=3). Chemicals: APD 0.29 / LIN 0.31 — a 2-name
+weak peer group where each normalized multiple is the other name's; the anchor is an
+anecdote with a formula. ALB (materials_other) prints dcf fallback 2.01x.
+
+**PIT calibration** (n=53): inverted at the cheap end — bucket 0 +82% (hit 90%) vs bucket 4
++45%. The 2024→latest window punished the normalized anchor (lithium/chemical trough
+earnings mean-reverted upward through the "overvalued" bucket). Same caveats: mixed
+horizons, beta, tiny peer sets.
+
+**Graph.** Qualified materials 6/21 (29%) before and after — joint-highest sleeve.
+`rare_earth_separation` + `battery_lithium_refining` seeded.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| mining (4) | Screen-only | Med 1.00; NAV gap flagged |
+| metals (3) | Screen-only | Dispersion too wide at n=3 |
+| chemicals (2) | Not-yet | 2-name weak peer group; doc conflict unresolved by data |
+| construction_materials (2) | Screen-only | AMRZ 0.82 / CRH 1.21 sane |
+| materials_other (8) | Screen-only | Med 1.14; ALB fallback |
+| packaging (2) | Screen-only | PKG 1.10 / SW 0.91 sane, n=2 |
