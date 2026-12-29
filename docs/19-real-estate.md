@@ -64,3 +64,37 @@ supplemental NAV disclosures in 8-Ks.
 - CFA Institute, *Publicly Traded Real Estate Securities* (NAV, P/FFO, P/AFFO, DCF in combination).
 - Wall Street Prep REIT valuation (cap rates, FFO/AFFO as the three core metrics).
 - IB interviews REIT accounting primer (FFO/AFFO definitions, conversion rates).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Location × time rent; REIT payout forces cash-flow metrics — GAAP NI is
+depreciation fiction, FFO/AFFO and NAV are the honest numerators (docs/19 §1/§3).
+
+**Recipe shipped.** `reit_equity` primary **`ffo`** (existing NI+D&A proxy vs peer FFO
+yield), `pe` cross-check. Two honest gaps now flagged per name:
+`reit_nav_not_in_value` (no NOI/cap-rate data in schema — premium/discount to NAV not
+modelled; NAV remains the unbuilt primary per docs/19) and
+`cash_rate_sensitivity_not_modelled` (FFO-multiple compression when rates rise is stated,
+not modelled). `reit_mortgage`: `residual_income → pe` (levered book-spread physics,
+docs/19). `real_estate_services`: `pe` primary.
+
+**Live spot-checks.** Median fair/price 1.08 (n=16 valued) — the FFO anchor is level-sane
+where spot-median sat at 0.81. Dispersion: WELL 0.33 (FFO proxy vs healthcare-REIT premium),
+EQIX 0.53, BXP 1.94, FRT 1.33, UDR 1.78. SPG unvalued: stored share count is 8,000 (thousands
+on the cover) → methods rejected by the plausibility guard; data gap, not a recipe verdict.
+
+**PIT calibration** (n=48): inverted — bucket 0 +34% (hit 78%) is the *best* bucket,
+bucket 2 +7.7% worst. The FFO gap did not rank forward returns in this window (rate-driven
+sector beta/repricing dominated a 1–2y mixed horizon). Anchor levels plausible; ranking
+signal unproven.
+
+**Graph.** Qualified RE 3/17 (18%) before and after. `powered_datacenter_real_estate` +
+`modern_logistics_parks` seeded.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| reit_equity (17) | Screen-only | FFO anchor med 1.08; NAV + rate-sensitivity gaps flagged; SPG data gap |
+| reit_mortgage (0) | Not-yet | No members in book |
+| real_estate_services (0) | Not-yet | No members in book |
