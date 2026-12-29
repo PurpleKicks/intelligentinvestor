@@ -62,3 +62,38 @@ volume/price disclosures in MD&A (our sec extractor can harvest price/mix commen
 - Bloomberg (2026) on staples forward P/E premium ~25.8% (>2σ) — stability is priced.
 - Practitioner staples valuation frames (Pomegra/IB Atlas): pricing power in bps of EBIT; premium justified by earnings stability.
 - Gordon-growth relation to P/E for mature payers (standard CFA curriculum).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Staples sell habit: pricing power measured in bps of price/mix vs input
+inflation, cash conversion is the product, terminal growth ≤ nominal GDP (docs/15). Tobacco
+is a declining-volume annuity — value the decay, not growth.
+
+**Recipe shipped.** `food_beverage`/`household_products`/`distributor_staples`: primary
+**`fcf_yield` → `pe`** (stable cash conversion is the physics), `dcf` demoted to cross-check.
+`tobacco`: primary `fcf_yield` (dcf in allowlist but never primary — growth-fade terminal
+trap capped by construction). Distributor_staples still contains mis-bucketed discretionary
+names (NKE, RL) — classification debt noted, not valuation-patched.
+
+**Live spot-checks.** Household anchors are tight (PG 0.97, CHD 1.03). Food/beverage sane
+(PEP 1.25, KO 0.67, KDP 1.14; STZ unvalued — no share count in snapshot). Tobacco: MO 1.49,
+PM 0.67 (2-name reciprocal fcf-yield pair; readable as relative, not absolute). Distributor
+staples median 1.12 with EL spot/midcycle 5.86x (peak flag) and KHC FCF-yield 2.40x on a
+negative-spot-NI base year. CCEP unvalued (no NI/revenue facts in snapshot — data gap).
+
+**PIT calibration** (n=54): *inverted* — bucket 0 +21.5% (hit 90%) decaying to bucket 4
++2.6%. The fcf-yield gap did not discriminate in 2024→latest window (stable-compounder
+beta dominated). Stated plainly: staples anchors are plausible levels, not a validated
+ranking signal yet.
+
+**Graph.** Qualified staples 1/20 (5%) before and after. `aseptic_packaging` +
+`concentrate_beverage` seeded; attach edges are the bottleneck.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| household_products (2) | Screen-only | Tight anchors, n=2, PIT inverted |
+| food_beverage (4) | Screen-only | Sane anchors; STZ data gap |
+| distributor_staples (12) | Screen-only | FCF physics right; membership mixed |
+| tobacco (2) | Screen-only | Cash-cow recipe right; reciprocal pair |
