@@ -65,3 +65,38 @@ queues (grid operators' public postings).
 - Selborne Research regulated-utility guides (EPS build identity; ~9-10% allowed ROE band; P/E premium mechanics).
 - IB Atlas utility valuation (DDM/Gordon as sector standard).
 - Pomegra utility framework (rate-base growth × allowed ROE earnings build; CWIP/rider regulatory quality).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Allowed-return machines: earnings ≈ rate base × equity ratio × allowed ROE;
+capex plans are the growth algorithm, regulatory quality is the moat (docs/20 §1/§3).
+
+**Recipe shipped.** `diversified_utility` (and electric/gas/water analogues): primary **`pe`**,
+new **`dividend_yield`** method (dividends_paid fact vs peer median yield) as cross-check,
+`residual_income` behind it. Per-name flag `allowed_roe_not_in_value`: allowed-ROE/rate-case
+data is not in schema (state commission orders are the docs/20 source; unbuilt), so
+regulatory risk is stated, not modelled. **Conflict vs docs/20 §3** (rate-base-build DDM
+primary; spot P/E "rejected"): the mission recipe wins the anchor — no rate-base series
+exists in schema to build the DDM from; P/E + dividend yield is the computable subset, and
+the gap is flagged on every name.
+
+**Live spot-checks.** Diversified median 1.00 (n=9: DUK 1.04, ED 1.00, EXC 1.33, AEE 0.98,
+PEG 1.03, XEL 0.98; SRE 0.41 trough-ratio 0.40 flag). Electric median 1.09 (AEP 1.43, CEG
+0.68, D 1.09, SO 0.81). These are the tightest anchors in the non-healthcare book. OKE/TRGP
+left the sleeve (midstream reclassification) — utilities are purer now than at audit start.
+
+**PIT calibration** (n=54): flat-positive — bucket 0 +6.5% (hit 60%), buckets 1–4 +5% to
++14% (hit 69–93%). No inversion, no discrimination either: a bond-proxy sector in a
+risk-on window. Levels trustworthy, ranking weak.
+
+**Graph.** Qualified utilities 1/20 (5%) before → 1/18 (6%) after midstream names left.
+`grid_scale_storage` + `hvdc_transmission` seeded; company attach edges remain the bottleneck.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| diversified_utility (9) | **Decision-grade** | pe med 1.00 tight; dividend cross-check; ROE gap flagged |
+| electric_utility (7) | **Decision-grade** | pe med 1.09; same caveats |
+| gas_utility (1) | Screen-only | ATO only after CQP → midstream |
+| water_utility (0) | Not-yet | No members in book |
