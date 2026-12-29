@@ -65,3 +65,46 @@ rig counts (Baker Hughes weekly summary), FERC filings for pipelines, IEC/interc
 - S&P Global Commodity Insights on NAV/field netback/EV-reserves practice.
 - IB Atlas energy guides (no terminal value for depleting reserves; NAV construction).
 - Oil & Gas Financial Analytics white paper on PV-10 (SEC Reg S-X 10% pre-tax standard).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Energy sells a depleting commodity at an exogenous price; profit is the spread
+to position-specific breakeven, reserves decline by definition — no terminal value in an
+upstream asset (docs/16 §1/§3).
+
+**Recipe shipped.** Cyclical rule everywhere: `upstream`, `oilfield_services`, `energy_other`
+primary **`pe_normalized`** (median-3y NI × peer normalized P/E), `midcycle_ebitda`/`pe`
+cross-checks; fade-DCF-on-spot demoted (the known-bad anchor). `integrated` and `midstream`
+also primary `pe_normalized` (integrated majors are through-cycle earners; the peer set still
+contains refiners, whose normalized multiples now form the median — a stated impurity).
+Per-name flags: `peak_cycle_earnings` (spot/median > 1.5x — fires on AR, DINO, OXY, MPC, VLO…)
+and `trough_cycle_earnings` (< 0.6x). **Conflict vs docs/16 §3**: the practitioner NAV/PV-10
+recipe is the doc's primary; the mission recipe wins because **no reserve/NAV data exists in
+schema** — flagged per name as `reserve_nav_not_in_value`, never faked. NAV at a stated deck
+remains the #1 data build for this sleeve.
+
+**Live spot-checks.** After peer-normalized multiples: upstream median fair/price **1.00**
+(n=13; EOG 1.43, APA 1.74, AR 0.48 with peak flag), integrated median 1.04 (CVX 1.01, COP
+1.38, PSX 1.07, VLO 0.62). Before this pass the spot-peer-P/E version screened majors at
+0.21–0.45x — the recipe, not the market, was wrong; the normalized peer multiple is the fix.
+XOM produces **no value**: its stored facts lack annual/TTM-derivable periods (quarters only,
+non-contiguous) so NI/revenue are absent from the snapshot despite $28.8B FY25 earnings in
+the 10-K (ExxonMobil 2025 results, 30 Jan 2026) — ingest data gap, honestly rejected.
+Midstream (EPD/WMB/OKE/TRGP reclassified in): median 1.17, EPD 2.47.
+
+**PIT calibration** (n=69): the strongest cyclical lens here — bucket 0 +24% (hit 62%),
+bucket 4 +77% (hit 100%), rising through the middle. Directionally correct discrimination
+at the extremes; beta caveat applies.
+
+**Graph.** Added `platform:midstream_pipeline` template (docs/16 §3 toll-road row; seeded +
+computed, no company edges attach yet). Qualified energy 2/20 (10%) before → 2/24 (8%)
+after midstream reclassification enlarged the denominator.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| upstream (13) | Screen-only | Anchor decision-grade med 1.00; NAV gap flagged |
+| integrated (7) | Screen-only | Majors ~1.0; XOM data gap; refiner impurity in peers |
+| midstream (4) | Screen-only | New peer group; EPD tail |
+| oilfield_services / energy_other (0) | Not-yet | No members in book |
