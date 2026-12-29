@@ -65,3 +65,45 @@ sales (FRED already loaded); company unit disclosures; lease liabilities from ba
 - IB interviews / Auxo / Sofer Advisors restaurant valuation guides (operator vs franchisor; AUV, four-wall EBITDA, payback underwriting 30-35%).
 - Restaurant Bottom Line unit-economics note (cash-on-cash per unit).
 - Practitioner EV/EBITDA references for retail (lease-adjusted enterprise value).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Discretionary sells want: unit economics (net openings × AUV, payback ~3y),
+franchise royalty streams, and credit-flattered conversion (docs/14 §1/§3). Spot earnings in
+a consumer boom/bust are lies; lease-adjusted leverage is the classic modelling error.
+
+**Recipe shipped.** `retailer`/`restaurant`/`apparel`/`leisure`/`auto_oem`/`auto_parts`/
+`discretionary_other`: **primary `pe_normalized`** (median-3y NI × peer normalized P/E),
+`dcf`/`fcf_yield` cross-checks. `homebuilder`: `pe_normalized` + **`book_value`** cross-check
+method (equity/shares, new) and `inventory_build` flag (inventory growth > revenue growth,
+from annual facts). Same-store proxy = revenue growth vs peer median (already in trend;
+exposed as `same_store_proxy_gap_vs_peers`). **Conflict vs docs/14 §3** (EV/EBITDA on
+through-cycle EBITDA primary): the mission's normalized-P/E wins the anchor; EV/EBITDA is
+not in schema as a peer multiple (no peer EBITDA fact series beyond operating income + D&A
+in `midcycle_ebitda`, which remains available to auto_oem).
+
+**Live spot-checks.** Leisure anchors are sane (ABNB 1.04, MAR 1.11, BKNG 0.87) with
+`peak_cycle_earnings` firing on RCL (spot 1.58x median). Retailer median ratio 1.00 but
+dispersion is the story: AMZN still prints the median-of-methods fallback at 8.12x price
+(all primaries rejected by the >10x plausibility guard — rejected values/reasons stored;
+the guard, not the recipe, is doing the work there), CMCSA left the sleeve (reclassified
+`telecom_carrier`), COST 0.40, CVNA 0.23 with spot/midcycle 3.79x peak flag. TSLA (sole
+auto_oem) 0.17 — normalized recipe vs a growth-priced OEM; single-name archetype, honest
+screen only. No `homebuilder` names exist in the book today (recipe implemented + tested,
+zero members).
+
+**PIT calibration** (n=54): noisy; bucket 0 −1.9% (hit 20%) vs bucket 4 +24% (hit 71%) —
+extremes discriminate, middle does not. Mixed horizons/beta caveats apply.
+
+**Graph.** Qualified discretionary 2/20 (10%) before → 2/19 (11%) after (CMCSA out).
+`ecommerce_fulfillment` + `fast_fashion_supply` templates already seeded.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| retailer (12) | Screen-only | Median sane, tails (AMZN/COST/CVNA) not decision-usable |
+| leisure (5) | Screen-only | Anchors 0.75–1.54, cycle flags present |
+| restaurant (0) / apparel (1) | Not-yet / Screen-only | TJX 1.22 sane; no restaurant members in book |
+| auto_oem (1) | Not-yet | Single-member archetype (TSLA) |
+| homebuilder (0) | Not-yet | Recipe shipped, no members |
