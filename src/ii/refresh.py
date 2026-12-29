@@ -5,8 +5,9 @@ writer pipeline. On backend startup (see api.py lifespan/startup hook) it
 checks staleness and, if due, runs the full decision chain in a background
 thread so the first page the user sees is never blocked:
 
-    prices -> trials+signals (weekly) -> SEC filings (45d) ->
-    fundamentals/valuation -> regime -> per-sector ranking+sleeve -> master
+    prices -> trials+signals (weekly) -> macro (4d) -> SEC filings (45d) ->
+    graph (weekly) -> fundamentals/valuation -> regime ->
+    per-sector ranking+sleeve -> master
 
 Freshness contract: opening the app after any gap re-runs every due link
 in the chain — no CLI babysitting required. Each external source is
@@ -142,6 +143,26 @@ def macro_due(
     return (today - latest_obs).days > max_age_days
 
 
+def graph_due(
+    latest_chain_computed: date | None,
+    today: date,
+    *,
+    attempted_today: bool = False,
+    max_age_days: int = 7,
+) -> bool:
+    """True when chokepoint scores / chain summaries are >=7 days old.
+
+    Graph scores change when new filings surface supply-chain facts or when
+    chain templates are edited. Weekly cadence keeps them current without
+    recomputing all 30+ anchors on every open.
+    """
+    if attempted_today:
+        return False
+    if latest_chain_computed is None:
+        return True
+    return (today - latest_chain_computed).days >= max_age_days
+
+
 def sec_filings_due(
     latest_filed_at: date | None,
     today: date,
@@ -169,6 +190,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
     price_row = db.fetch_one(conn, "select max(date) as d from prices_daily")
     filing_row = db.fetch_one(conn, "select max(filed_at) as d from filing")
     macro_row = db.fetch_one(conn, "select max(observation_date) as d from macro_series")
+    graph_row = db.fetch_one(conn, "select max(computed_at) as d from graph_chain_summary")
     attempt_row = db.fetch_one(
         conn,
         """
@@ -181,6 +203,7 @@ def snapshot_dates(conn) -> dict[str, Any]:
         "max_price_date": _as_date(price_row["d"]) if price_row else None,
         "latest_filing_filed_at": _as_date(filing_row["d"]) if filing_row else None,
         "latest_macro_date": _as_date(macro_row["d"]) if macro_row else None,
+        "latest_graph_computed": _as_date(graph_row["d"]) if graph_row else None,
         "latest_ranking_as_of": _max("ranking_snapshot"),
         "latest_regime_as_of": _max("regime_snapshot"),
         "latest_sleeve_as_of": _max("sector_portfolio_snapshot"),
@@ -206,16 +229,20 @@ def status(conn, *, today: date | None = None) -> dict[str, Any]:
     due_macro = macro_due(
         dates.get("latest_macro_date"), today, attempted_today=attempted_today
     )
+    due_graph = graph_due(
+        dates.get("latest_graph_computed"), today, attempted_today=attempted_today
+    )
     state = _state_snapshot()
     return {
         **{k: (v.isoformat() if isinstance(v, date) else v) for k, v in dates.items()},
         "signal_overlay_checked": sig_checked.isoformat() if sig_checked else None,
-        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec or due_macro,
+        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec or due_macro or due_graph,
         "prices_due": due_prices,
         "pipeline_due": due_pipeline,
         "signals_due": due_signals,
         "sec_filings_due": due_sec,
         "macro_due": due_macro,
+        "graph_due": due_graph,
         "running": state["running"],
         "step": state["step"],
         "started_at": state["started_at"],
@@ -377,6 +404,88 @@ def _step_sec_filings(conn) -> dict[str, Any]:
             "failures": failed[:5]}
 
 
+def _step_graph(conn) -> dict[str, Any]:
+    """Supply-chain graph refresh (weekly due-gated): re-seed hand-authored
+    chain templates (idempotent upserts — picks up template edits), recompute
+    chokepoint scores for every anchor, then positions/exposure are rebuilt
+    downstream in the fundamentals step on fresh scores.
+
+    Before this step existed, graph_chokepoint/graph_chain_summary were only
+    recomputed by interactive `ii graph compute` runs and went stale for
+    weeks while exposure rows kept being rebuilt on old scores. Fail-soft
+    per chain/anchor: one bad template must not abort the chain.
+    """
+    from datetime import date as _date
+
+    from .graph import compute as graph_compute
+    from .graph import seed as graph_seed
+
+    row = db.fetch_one(conn, "select max(computed_at) as d from graph_chain_summary")
+    latest = _as_date(row["d"]) if row else None
+    if not graph_due(latest, _date.today()):
+        return {"skipped": "graph fresh (<7d)"}
+
+    result: dict[str, Any] = {"seeded_chains": 0, "seed_failed": [], "anchors": 0,
+                              "anchors_failed": []}
+    for name in graph_seed.list_chains():
+        try:
+            doc = graph_seed.load_seed(f"{name}.yaml")
+            graph_seed.ingest_chain(conn, doc)
+            result["seeded_chains"] += 1
+        except Exception as exc:
+            conn.rollback()
+            result["seed_failed"].append(f"{name}: {exc}")
+    try:
+        suppliers_path = graph_seed.get_settings().config_dir / "graph" / "suppliers.yaml"
+        if suppliers_path.exists():
+            import yaml as _yaml
+
+            graph_seed.load_suppliers(conn, _yaml.safe_load(suppliers_path.read_text()))
+    except Exception as exc:
+        conn.rollback()
+        result["suppliers_error"] = f"{type(exc).__name__}: {exc}"
+
+    # Promote shared, attachable SEC hypothesis edges to published edges
+    # (evidence-fed graph growth; weekly idempotent). New-chain candidates
+    # stay human-selected by design (discover.py).
+    try:
+        from .graph import discover as graph_discover
+
+        result["promotion"] = graph_discover.promote_attachable(conn)
+    except Exception as exc:
+        conn.rollback()
+        result["promotion_error"] = f"{type(exc).__name__}: {exc}"
+
+    anchors = [
+        r["node_id"]
+        for r in db.fetch_all(
+            conn,
+            """
+            select node_id from graph_nodes
+             where active
+               and (node_type = 'anchor_demand'
+                    or (node_type = 'platform' and properties->>'root' = 'true'))
+             order by node_id
+            """,
+        )
+    ]
+    for anchor in anchors:
+        try:
+            vrow = db.fetch_one(
+                conn,
+                "select chain_version from graph_chain where anchor_node = %s "
+                "order by chain_version desc limit 1",
+                (anchor,),
+            )
+            version = str(vrow["chain_version"]) if vrow else "1.0.0"
+            graph_compute.compute_chain(conn, anchor, version, max_depth=6)
+            result["anchors"] += 1
+        except Exception as exc:
+            conn.rollback()
+            result["anchors_failed"].append(f"{anchor}: {exc}")
+    return result
+
+
 def _step_fundamentals(conn) -> dict[str, Any]:
     from . import universe as universe_mod
 
@@ -433,6 +542,7 @@ STEPS = (
     ("trials_signals", _step_trials_signals),
     ("macro", _step_macro),
     ("sec_filings", _step_sec_filings),
+    ("graph", _step_graph),
     ("fundamentals_valuation", _step_fundamentals),
     ("regime", _step_regime),
     ("rankings_sleeves_master", _step_rankings_sleeves_master),

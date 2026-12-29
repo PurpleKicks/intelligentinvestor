@@ -145,10 +145,23 @@ Shipped in this pass:
   optimistic for this population. Caveats: current-state CT.gov statuses
   (not point-in-time), approvals scored via sibling-trial phases.
 
-Still open: graph coverage gate (14/100 qualified), master portfolio cash
-switch, MRNA/BNTX platform archetype (no platform peak registry → honest
-flag + low confidence for now), device recipe, promise-regime forward
-return validation.
+Still open: master portfolio cash switch, MRNA/BNTX platform archetype
+(no platform peak registry → honest flag + low confidence for now), device
+recipe, promise-regime forward return validation.
+
+Graph freshness closed (2026-12-29): supply-chain graph, chokepoint scores
+and qualification were previously recomputed only by interactive CLI runs
+(scores stale 17 days at audit). The autonomous refresh chain now has a
+weekly `graph` step (due-gated in `status()`): re-seed chain templates →
+auto-promote shared (≥2 companies) attachable SEC hypothesis clusters to
+published edges (`discover.promote_attachable`, idempotent, hypothesis
+trail preserved) → `compute_chain` for all anchors → positions/exposure
+downstream in the fundamentals step on fresh scores. Live: chokepoints
+recomputed same-day, healthcare qualified 14 → 16 via promoted edges.
+Remaining graph gap is edge *discovery* (SEC extraction is still a manual
+`ii extract` run; new-chain candidates stay human-selected by design) —
+scores/exposure can no longer go stale, coverage grows only when
+extraction/seed templates grow.
 
 ## Bottom line for the investor persona
 

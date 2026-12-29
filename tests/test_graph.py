@@ -10,6 +10,7 @@ import pytest
 
 from ii.graph import RELATIONS, Edge, Evidence, Node, scoring, seed, store
 from ii.graph import traversal as T
+from ii.graph.discover import promotable_clusters
 
 
 def _edge(edge_id: int, src: str, dst: str, relation: str, criticality: float = 1.0) -> dict:
@@ -321,3 +322,18 @@ def test_discover_clustering_groups_shared_candidates() -> None:
     assert set(merged["companies"]) == {"AAA", "BBB"}
     assert any(c["candidate"] == "glucose sensors" for c in clusters)
     _ = by_candidate
+
+
+def test_promotable_clusters_requires_attachable_and_shared() -> None:
+    clusters = [
+        {"classification": "attachable", "company_count": 3,
+         "best_match": {"node_id": "component:api"}},
+        {"classification": "attachable", "company_count": 1,
+         "best_match": {"node_id": "component:api"}},
+        {"classification": "new_chain_candidate", "company_count": 5,
+         "best_match": {"node_id": "component:api"}},
+        {"classification": "attachable", "company_count": 2, "best_match": None},
+    ]
+    picked = promotable_clusters(clusters)
+    assert len(picked) == 1
+    assert picked[0]["company_count"] == 3

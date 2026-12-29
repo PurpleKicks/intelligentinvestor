@@ -42,6 +42,17 @@ def test_signals_and_sec_due_rules() -> None:
     assert not refresh.sec_filings_due(
         date(2026, 10, 1), date(2026, 12, 28), attempted_today=True
     )
+    # Graph scores: weekly cadence, missing computation always due.
+    assert refresh.graph_due(None, date(2026, 12, 28))
+    assert not refresh.graph_due(date(2026, 12, 25), date(2026, 12, 28))
+    assert refresh.graph_due(date(2026, 12, 11), date(2026, 12, 28))
+    assert not refresh.graph_due(
+        date(2026, 12, 11), date(2026, 12, 28), attempted_today=True
+    )
+    # Macro observations: >4 days stale is due.
+    assert refresh.macro_due(None, date(2026, 12, 28))
+    assert not refresh.macro_due(date(2026, 12, 26), date(2026, 12, 28))
+    assert refresh.macro_due(date(2026, 12, 20), date(2026, 12, 28))
 
 
 def test_pipeline_slot_is_exclusive_and_resets() -> None:

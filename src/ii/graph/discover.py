@@ -124,6 +124,7 @@ def cluster_candidates(edges: list[dict[str, Any]], *, threshold: float = 0.5) -
             "company_count": len(companies),
             "edge_count": len(cluster["edges"]),
             "sample_quotes": quotes,
+            "edges": cluster["edges"],
             "_tokens": cluster["_tokens"],
         })
     out.sort(key=lambda c: (-c["company_count"], -c["edge_count"], c["candidate"]))
@@ -150,13 +151,100 @@ def _existing_overlap(label: str, node_rows: list[dict[str, Any]]) -> dict[str, 
     }
 
 
+def promotable_clusters(
+    clusters: list[dict[str, Any]], *, min_companies: int = 2
+) -> list[dict[str, Any]]:
+    """Clusters eligible for auto-promotion: attachable to an existing BOM
+    node and shared by at least ``min_companies`` distinct companies
+    (shared dependency cited in multiple filers' documents is materially
+    stronger evidence than a single mention)."""
+    return [
+        c for c in clusters
+        if c.get("classification") == "attachable"
+        and int(c.get("company_count") or 0) >= min_companies
+        and (c.get("best_match") or {}).get("node_id")
+    ]
+
+
+def promote_attachable(conn, *, min_companies: int = 2) -> dict[str, Any]:
+    """Publish re-pointed edges for promotable clusters (idempotent).
+
+    For each hypothesis edge in a promotable cluster, insert a *new*
+    published edge from the company to the matched existing BOM node,
+    citing the original SEC evidence. The hypothesis edge itself is left
+    untouched (audit trail). Edges already published to the same target
+    are skipped, so weekly re-runs are no-ops once promoted.
+    """
+    from . import Edge
+    from . import store as graph_store
+
+    report = discover(conn)
+    promoted = 0
+    already = 0
+    used_clusters = 0
+    for cluster in promotable_clusters(report["clusters"], min_companies=min_companies):
+        target = cluster["best_match"]["node_id"]
+        used = False
+        for edge in cluster.get("edges") or []:
+            src = edge["src_node_id"]
+            relation = edge["relation"]
+            existing = db.fetch_one(
+                conn,
+                """
+                select edge_id from graph_edges
+                 where src_node_id = %s and dst_node_id = %s and relation = %s
+                   and valid_to is null and status = 'published'
+                 limit 1
+                """,
+                (src, target, relation),
+            )
+            if existing:
+                already += 1
+                continue
+            if not edge.get("evidence_id"):
+                continue
+            graph_store.upsert_edge(
+                conn,
+                Edge(
+                    edge_id=None,
+                    src_node_id=src,
+                    dst_node_id=target,
+                    relation=relation,
+                    criticality=float(edge.get("criticality") or 1.0),
+                    share_pct=edge.get("share_pct"),
+                    quantity=edge.get("quantity"),
+                    unit=edge.get("unit"),
+                    confidence=float(edge.get("confidence") or 0.5),
+                    evidence_id=edge["evidence_id"],
+                    status="published",
+                    properties_json={
+                        "promoted_from_hypothesis": True,
+                        "candidate_label": cluster.get("candidate"),
+                        "candidate_dst": edge.get("dst_node_id"),
+                    },
+                ),
+            )
+            promoted += 1
+            used = True
+        if used:
+            used_clusters += 1
+    conn.commit()
+    return {
+        "clusters_promoted": used_clusters,
+        "edges_promoted": promoted,
+        "edges_already_published": already,
+    }
+
+
 def discover(conn) -> dict[str, Any]:
     """Full discovery report over SEC hypothesis edges + CT.gov pipeline."""
     edges = db.fetch_all(
         conn,
         """
         select e.src_node_id, e.dst_node_id, dn.label as dst_label, e.relation,
-               e.criticality, e.confidence, e.status, ev.quote, ev.source_url, ev.locator
+               e.criticality, e.confidence, e.status, e.evidence_id,
+               e.share_pct, e.quantity, e.unit,
+               ev.quote, ev.source_url, ev.locator
           from graph_edges e
           join graph_nodes dn on dn.node_id = e.dst_node_id
           left join graph_evidence ev on ev.evidence_id = e.evidence_id
