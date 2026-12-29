@@ -193,3 +193,25 @@ Do **not** use it today for: buy decisions or sizing in commercial pharma or
 devices, any single-method output, or confidence-weighted ranking. The gap
 between the two lists is exactly the P0/P1 plan above — build that, then the
 healthcare section earns the right to be called decision-grade.
+
+## Non-healthcare decision-grade pass (2026-12-29)
+
+Same audit applied bottom-up to the other ten sleeves (healthcare primaries unchanged;
+LLY/VRTX/ISRG anchors verified identical after rebuild). Shipped: generic
+`pe_normalized` (median-3y NI × peer-median **normalized** P/E — peers' caps over their own
+median-3y NI; spot peer P/E was the structural distortion), `dividend_yield` and
+`book_value` methods; `primary_methods` for every non-healthcare archetype in
+`config/fundamentals.yaml` (v2.1.0); per-name recipe diagnostics (`sector_recipe`:
+spot-vs-midcycle peak/trough flags, SBC drag, capex intensity, NI volatility, inventory
+build, ROTCE proxy, and honest `*_not_in_value` gaps for reserve NAV, backlog, credit
+reserves, allowed ROE, REIT NAV/rate sensitivity, partner value-share); snapshot fields for
+SBC/dividends; per-sector PIT calibration (`ii signals validate --sector <key|all>`,
+now with PIT annual history). Classification-mechanism fixes only (17 names via the
+existing override registries). Two grounded graph templates added (`mobile_soc`,
+`midstream_pipeline`); qualified % per sector in each sector doc.
+
+Headline live results: bank/diversified-utility/electric-utility/machinery anchors are
+decision-grade (medians 1.00–1.09, PIT monotonic-or-flat); energy upstream median 1.00
+(NAV gap flagged); IT semis/SaaS and internet_platform remain screen-only/not-yet — PIT
+bucket-0 returns (+203% IT) prove the normalized recipe screens AI-ramp winners, stated in
+docs/12 rather than tuned away. Per-archetype grades: sector docs 12–21 addenda.
