@@ -95,3 +95,52 @@ queues (public utility filings, later).
 - Epoch AI, *AI chip components explorer* (CoWoS/HBM bottleneck sequencing 2024-25).
 - Deloitte, *AI memory chip crunch* (2027 outlook: HBM/DRAM/NAND capacity reallocation).
 - WSTS via industry press: semiconductor market +26.2% in 2025 to $795.6B.
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Software rents workflow position (near-zero marginal cost, SBC is a real
+compensation cost); semis sell a cyclical substrate whose earnings swing ±50%+; hardware/
+services are earnings-backed industrials-like businesses (docs/12 §1, §4).
+
+**Recipe shipped** (`config/fundamentals.yaml`, valuation v2.1.0). `software_saas`:
+`pe_normalized → pe → dcf` (primary), SBC/NI > 25% flag (`sbc_drag`, from the
+`share_based_compensation` fact — now in snapshots). `semiconductor`: `pe_normalized`
+(median 3y NI × peer-median *normalized* P/E — peers' market caps over *their* median-3y NI;
+spot peer P/E at a cycle peak was the structural distortion) first. `hardware_systems`,
+`it_services`: `pe` primary, `fcf_yield`/`dcf` cross-checks. **Conflict vs docs/12 §4**
+(EV/Sales growth-adjusted + Rule-of-40 for SaaS; 5–7y mid-cycle for semis): the mission
+recipe (3y normalized earnings-power) wins for the anchor; EV/Sales stays a cross-check.
+Live evidence sides partly with docs/12 — see PIT below.
+
+**What kills it / flags.** Peak-cycle spot earnings: `spot_vs_midcycle_ratio` > 1.5 fires
+`peak_cycle_earnings` (MU ~9.9x, AMD ~4.6x). SBC drag fires for SaaS names. Semi cycle
+position is the scenario weight, not a point adjustment.
+
+**Live spot-checks (fair/price, primary).** MSFT 0.86, ORCL 1.17 (sane); CRWD 0.26 (dcf
+fallback, negative normalized NI), PLTR 0.14 (pe on collapsed peer median) — SaaS recipe
+still screens growth compounders as overvalued. Semis: TXN 0.63, LRCX 0.81, AMAT 1.24 after
+reclassification, but ARM 0.15, AVGO 0.28, AMD 0.25 and NVDA 8.72 — the 3y-median recipe
+lags the AI earnings ramp in both directions (external check, Dec 2026: NVDA closed
+$141.83 at ~9.8x forward earnings with consensus still rising (TIKR, 26 Dec 2026);
+through-cycle analyses put NVDA durable EPS near $8–9 at 20–22x (Luminix, Nov 2026) —
+our $1,237 anchor is an artifact of median-3y NI × a normalized peer multiple inflated by
+peak peer earnings; stated, not hidden). AAPL 2.64 (pe, weak hardware peer set), ANET 0.31.
+
+**PIT calibration** (`ii signals validate --sector information_technology`, dates
+2024-12-31/2025-06-30/2025-12-31, n=63 pairs): bucket 0 (lowest fair/price, model-most-
+"overvalued") returned **+203%** (hit 100%), bucket 4 +96% — the gap is *inverted* in this
+window. The normalized-earnings recipe structurally screens AI-ramp winners. Caveats:
+3 dates, mixed horizons, rising-market beta, current-state peer sets/archetypes.
+
+**Graph.** Added `platform:mobile_soc` template (docs/12 §3 sketch; seeded + computed).
+Qualified: IT 5/20 (25%) before → 4/21 (19%) after reclassification (AMAT/LRCX in, GE/RTX/
+APH sector corrections out); templates alone attach no companies until supplier/SEC edges land.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| software_saas (4) | Screen-only | MSFT/ORCL sane; CRWD/PLTR screened -75%/-86% — recipe cannot see forward ramp |
+| semiconductor (9) | Screen-only | Mid-cycle anchor right for memory/foundry, wrong-speed for AI ramp; PIT inverted |
+| hardware_systems (6) | Screen-only | Peer median distorted (AAPL 2.6x, ANET 0.3x) |
+| it_services (0 in book) | Not-yet | RTX/APH reclassified out; no members remain |
