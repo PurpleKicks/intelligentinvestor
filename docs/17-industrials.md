@@ -65,3 +65,44 @@ shipments (FRED), FAA/EIA activity data, company investor days (backlog bridges)
 - IB interviews A&D valuation (primes 11-16× EBITDA on multi-year backlog visibility).
 - Selborne Research aerospace valuation (EV/EBITDA + FCF frames; OE vs aftermarket blend).
 - Crowe A&D M&A outlook 2026 (contracted backlog visibility premium).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Capability × installed base: equipment sales decay into aftermarket annuity
+(spares/service/upgrades); backlog is the forward-revenue stock (docs/17 §1/§3).
+
+**Recipe shipped.** `machinery`, `industrial_diversified`: primary **`pe_normalized`**
+(mid-cycle earnings; spot order-rate capitalization is the trap), `dcf` cross-check.
+`aerospace_defense`/`electrical`: primary `pe` (backlog-supported visibility per docs/17),
+`pe_normalized` second. `transport`/`logistics`: `pe` primary, `fcf_yield` cross-check.
+**Backlog flag:** no backlog/book-to-bill fact exists in schema and deterministic `sec_text`
+surfaces dependency sentences, not backlog dollars — every backlog-driven archetype now
+carries `backlog_not_in_value` ("missing, not estimated"). This is the sector's #1 data gap
+(docs/17 §6 already lists MD&A backlog harvesting as the source).
+
+**Live spot-checks.** Machinery median 1.00 (CAT 1.00, DE 1.07, ITW 1.00, ETN 0.76) — the
+normalized recipe lands where spot-median previously sat at 0.82 with wider tails.
+Industrial_diversified median 0.94 but PWR 0.30 (spot 1.86x peak flag) and WM 0.90.
+BWXT 0.60 via dcf fallback (weak 2-name peer group). GEV (electrical, sole member) 1.38–1.51
+with spot/midcycle ~6.7x — peak flag fires; the electrification backlog story is exactly
+what the normalized anchor cannot see. RTX still sits in the IT sector_key (archetype fixed
+to aerospace_defense; sector remap is a separate seed-label fix, noted not hidden).
+
+**PIT calibration** (n=53): bucket 0 +24% (hit 60%) → bucket 3 +44% (hit 100%), bucket 4
+falls back to +13% — mid-gap discrimination, top-gap noise (AMZN-class artifacts in other
+sectors show the same pattern). Not a clean monotonic lens yet.
+
+**Graph.** Qualified industrials 2/21 (10%) before → 3/18 (17%) after reclassification
+(GE/BWXT in-aerospace, EPD/WMB/AMAT/LRCX out). `jet_propulsion`/`container_shipping`/
+`logistics_parks` already seeded.
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| machinery (4) | **Decision-grade** | Normalized anchor med 1.00, tight; backlog gap flagged |
+| industrial_diversified (6) | Screen-only | Med sane, PWR tail + backlog gap |
+| aerospace_defense (2) | Screen-only | Backlog physics not in data; weak peers |
+| electrical (1) | Screen-only | GEV only; peak-cycle flag doing its job |
+| transport (2) | Screen-only | Rails sane (0.89/1.13), n=2 |
+| logistics (1) | Not-yet | UPS only |
