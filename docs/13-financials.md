@@ -72,3 +72,47 @@ exact BV/ROE inputs); exchange volume disclosures in filings.
 - CFI / IB interviews practitioner summaries of residual-income bank valuation.
 - Swiss Re / industry embedded-value explainers (ANW + VIF structure).
 - Insurance valuation references for P&C combined-ratio normalization (Investopedia/FIG guides).
+
+## Build status addendum — decision-grade pass (2026-12-29)
+
+**Physics.** Financials sell intermediated trust at scale; equity book × sustainable ROE is
+the production function, debt is raw material, EV is meaningless (docs/13 §1/§3). **Recipe
+shipped:** `bank` primary `pe` (residual-income cross-check), diagnostics now compute the
+ROTCE proxy (NI/equity) and flag `credit_reserve_not_in_value` — ACL/charge-off data is not
+in schema, stated not modelled. `insurance` primary `pe_normalized` (median-3y NI =
+normalized earnings); NI coefficient of variation > 0.5 fires `ni_volatility` (non-recurring
+items / cat noise). `diversified_financial`: `pe → residual_income` (book-driven RI is
+legitimate here). `asset_manager`/`exchange_data`/`payments`: `pe` primary, `fcf_yield`+`dcf`
+cross-checks; payments flag volume growth via revenue-vs-peer trend (`volume_growth_proxy`
+note; transaction volumes not in schema). **Conflict vs docs/13** (banks: residual income
+primary): the mission recipe wins for the anchor — live medians (below) support `pe` on a
+peer-relative basis while RI remains the cross-check; docs/13's spot-ROE-fade warning is
+carried by the `spot_vs_midcycle_ratio` diagnostic.
+
+**Live spot-checks.** Banks are the cleanest sleeve in the book: BAC 1.23, JPM 0.85, GS 1.18,
+WFC 1.20, C 0.78, MS 0.83, BNY 0.73, COF 1.32 (median 1.01, n=8). BLK 0.96 / BX 1.05 sane.
+Payments are a 2-name reciprocal artifact (V 0.55 vs MA 1.80 — each is the other's only
+peer). Insurance: CB 0.53, PGR 0.48 (normalized recipe conservative); BRK-B produces **no
+value** — its stored share count is in thousands (941,481 on the cover), so every method is
+rejected by the plausibility guard (`insufficient_inputs`, reasons stored). That is a data
+gap (share-count units), flagged, not patched per-ticker. IBKR prints residual_income 8.47x
+price — book/ROE-fade artifact on a small-book broker; cross-checks visible, grade accordingly.
+CME (sole `exchange_data` member) 2.45x on an anecdotal peer set.
+
+**PIT calibration** (n=53): the cleanest monotonic lens in the book — bucket 0 (lowest
+fair/price) −6.6% (hit 40%), bucket 4 +29.5% (hit 100%), buckets rising between. Same
+caveats as healthcare (mixed horizons, current-state peers).
+
+**Graph.** Qualified financials 3/20 (15%) before and after (no new template; `card_networks`
++ `passive_indexing` already seeded).
+
+**Verdicts**
+
+| Archetype (n) | Grade | Reason |
+|---|---|---|
+| bank (8) | **Decision-grade** | pe anchor med 1.01, PIT monotonic; credit-reserve gap flagged |
+| insurance (3) | Screen-only | Normalized recipe sound; BRK-B data gap, n=2 valued |
+| asset_manager (2) | Screen-only | Anchors sane (0.96/1.05), peer n too small to demand more |
+| payments (2) | Screen-only | Reciprocal 2-name peer artifact |
+| diversified_financial (4) | Screen-only | IBKR/BN gaps; AXP/SCHW anchors usable |
+| exchange_data (1) | Not-yet | Single-member archetype |
