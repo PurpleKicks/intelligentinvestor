@@ -1,0 +1,81 @@
+chain:
+  anchor: platform:midstream_pipeline
+  sector: energy
+  version: "1.0.0"
+  description: "BOM for midstream toll-road transport (docs/16 §1/§3): molecules that must move decompose to trunk pipelines, compressor stations, terminals and storage, down to line pipe steel and pumping energy. Fee-based contracted cash flows are the recipe; commodity exposure is the failure mode."
+nodes:
+  - id: platform:midstream_pipeline
+    type: platform
+    label: "Midstream pipeline platform"
+    properties: {root: true, description: "Fee-based transport and storage of oil/gas between production basins and markets; volume x tariff is the production function"}
+  - id: product:trunk_pipeline
+    type: product
+    label: "Trunk crude/gas pipeline"
+    properties: {modality: "regulated/contracted toll", approval_status: "commercial"}
+  - id: equipment:compressor_station
+    type: equipment
+    label: "Compressor / pump stations"
+    properties: {capacity_tightness: 0.4}
+  - id: facility:terminal_storage
+    type: facility
+    label: "Terminals and storage"
+    properties: {}
+  - id: component:corrosion_coating_system
+    type: component
+    label: "Line-pipe coating and cathodic protection"
+    properties: {}
+  - id: material:line_pipe_steel
+    type: material
+    label: "Line pipe steel (large-diameter)"
+    properties: {concentration: 0.4}
+  - id: material:iron_ore
+    type: material
+    label: "Iron ore"
+    properties: {}
+  - id: service:pipeline_transport_tariff
+    type: service
+    label: "Contracted transport tariff"
+    properties: {}
+edges:
+  - src: platform:midstream_pipeline
+    dst: product:trunk_pipeline
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Pipelines move crude and gas from producing regions to refineries and markets.", locator: "EIA natural gas pipelines"}
+  - src: product:trunk_pipeline
+    dst: equipment:compressor_station
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Compressor stations maintain pressure along long-distance gas pipelines.", locator: "EIA compressor stations"}
+  - src: product:trunk_pipeline
+    dst: facility:terminal_storage
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.eia.gov/", quote: "Terminals and storage buffer pipeline flows at receipt and delivery points.", locator: "EIA storage and terminals"}
+  - src: product:trunk_pipeline
+    dst: service:pipeline_transport_tariff
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Interstate pipelines charge regulated tariffs for transportation service.", locator: "FERC pipeline tariffs"}
+  - src: equipment:compressor_station
+    dst: material:line_pipe_steel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.ferc.gov/", quote: "Pipeline construction uses large-diameter line pipe steel.", locator: "FERC certificate proceedings"}
+  - src: product:trunk_pipeline
+    dst: component:corrosion_coating_system
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.phmsa.dot.gov/", quote: "External coating and cathodic protection prevent pipeline corrosion.", locator: "PHMSA pipeline safety"}
+  - src: material:line_pipe_steel
+    dst: material:iron_ore
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Steel derives from iron ore smelting and recycling.", locator: "USGS iron and steel"}

@@ -1,0 +1,95 @@
+chain:
+  anchor: platform:mobile_soc
+  sector: information_technology
+  version: "1.0.0"
+  description: "BOM for mobile SoC (docs/12 §3): smartphone computing platform decomposed to ARM IP cores, foundry wafers, camera modules and displays, down to EUV lithography, photoresist chemicals and rare-earth phosphors."
+nodes:
+  - id: platform:mobile_soc
+    type: platform
+    label: "Mobile SoC platform"
+    properties: {root: true, breakthrough_year: 2007, description: "Smartphone computing: ARM IP cores fabricated at leading-edge foundries, integrated with camera/display subsystems"}
+  - id: product:smartphone_soc
+    type: product
+    label: "Smartphone system-on-chip"
+    properties: {modality: "fabless silicon", approval_status: "commercial"}
+  - id: component:arm_ip_core
+    type: component
+    label: "ARM CPU/GPU IP cores"
+    properties: {concentration: 0.8}
+  - id: service:foundry_wafer_fabrication
+    type: service
+    label: "Leading-edge foundry wafer fabrication"
+    properties: {capacity_tightness: 0.7}
+  - id: component:camera_module
+    type: component
+    label: "Camera module (sensors + lens)"
+    properties: {}
+  - id: component:display_panel
+    type: component
+    label: "Display panel"
+    properties: {}
+  - id: equipment:euv_lithography
+    type: equipment
+    label: "EUV lithography scanners"
+    properties: {concentration: 0.95}
+  - id: material:photoresist_chemicals
+    type: material
+    label: "Photoresist chemicals"
+    properties: {concentration: 0.6}
+  - id: material:silicon_wafer
+    type: material
+    label: "Silicon wafers (polysilicon)"
+    properties: {}
+  - id: material:rare_earth_phosphors
+    type: material
+    label: "Rare-earth phosphors"
+    properties: {concentration: 0.5}
+edges:
+  - src: platform:mobile_soc
+    dst: product:smartphone_soc
+    relation: unblocks
+    criticality: 1.0
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.gsma.com/", quote: "Mobile SoC integration collapsed baseband, application processing and graphics onto one die.", locator: "GSMA mobile platform history"}
+  - src: product:smartphone_soc
+    dst: component:arm_ip_core
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.arm.com/", quote: "Nearly all smartphone SoCs license ARM CPU/GPU IP cores.", locator: "ARM mobile licensing"}
+  - src: product:smartphone_soc
+    dst: service:foundry_wafer_fabrication
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.tsmc.com/", quote: "Fabless mobile SoCs are fabricated at foundries on leading-edge nodes.", locator: "TSMC foundry model"}
+  - src: service:foundry_wafer_fabrication
+    dst: equipment:euv_lithography
+    relation: requires_equipment
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "Leading-edge logic fabrication depends on EUV lithography scanners.", locator: "ASML EUV systems"}
+  - src: equipment:euv_lithography
+    dst: material:photoresist_chemicals
+    relation: uses_input
+    criticality: 0.9
+    confidence: 0.95
+    evidence: {source_type: hand_authored, source_url: "https://www.asml.com/", quote: "EUV exposure uses chemically amplified photoresists.", locator: "ASML lithography materials"}
+  - src: service:foundry_wafer_fabrication
+    dst: material:silicon_wafer
+    relation: uses_input
+    criticality: 1.0
+    confidence: 1.0
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Wafers are sliced from polysilicon crystal boules.", locator: "USGS silicon mineral summary"}
+  - src: product:smartphone_soc
+    dst: component:display_panel
+    relation: uses_input
+    criticality: 0.8
+    confidence: 0.9
+    evidence: {source_type: hand_authored, source_url: "https://www.gsma.com/", quote: "Smartphone display drivers integrate with the SoC platform.", locator: "GSMA device ecosystem"}
+  - src: component:display_panel
+    dst: material:rare_earth_phosphors
+    relation: uses_input
+    criticality: 0.7
+    confidence: 0.85
+    evidence: {source_type: hand_authored, source_url: "https://www.usgs.gov/", quote: "Display phosphors use rare-earth compounds.", locator: "USGS rare earths"}
