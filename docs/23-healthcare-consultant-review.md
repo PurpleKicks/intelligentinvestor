@@ -215,3 +215,21 @@ decision-grade (medians 1.00–1.09, PIT monotonic-or-flat); energy upstream med
 (NAV gap flagged); IT semis/SaaS and internet_platform remain screen-only/not-yet — PIT
 bucket-0 returns (+203% IT) prove the normalized recipe screens AI-ramp winners, stated in
 docs/12 rather than tuned away. Per-archetype grades: sector docs 12–21 addenda.
+
+## Decision log D1-D9 (2026-12-30)
+
+User decisions on the open-tasks list: **D1** no universe expansion beyond 20/sector —
+peer poverty is to be fixed with curated peer groups inside the current universe (granular
+archetypes kept; no extra site fragmentation). **D2** NAV price deck: pending lay explanation
+(see sector docs 16/18). **D3** deterministic MD&A harvesting approved (backlog etc. — build
+queued). **D4** new sources approved (state rate-case orders, REIT supplements, FCC spectrum —
+builds queued). **D5** share-count sanity: implemented — cross-source median unit filter +
+most-recent sane candidate, source/date recorded in snapshot + valuation inputs; fixes SPG
+(2012 thousands artifact), BRK-B remains honestly unvalued (all share facts 2011-15 in
+thousands). **D6** satellite operators split into `satellite_operator` archetype (ASTS/GSAT/
+ECHO); terrestrial telecom median fair/price recovered 0.56 -> 0.81. **D7** delegated to
+evidence: semiconductor normalization window set to 5y (docs/12 §4 prescribes 5-7y; memory
+cycles ~4-5y); PIT bucket-0 for IT improved +203% -> +113% (inversion mitigated, not
+eliminated; grade stays screen-only). **D8** graph pick: `platform:llm_models` template
+(docs/12 §3 sketch, reuses ai_accelerators subtree nodes; seeded+computed). **D9** sequence
+agreed: data fixes first, then NAV, then backlog, then rest.
