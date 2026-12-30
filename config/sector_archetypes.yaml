@@ -49,9 +49,13 @@ manual_overrides:
   BWXT: aerospace_defense
   APH: electrical
   CMCSA: telecom_carrier
-  ASTS: telecom_carrier
-  GSAT: telecom_carrier
-  ECHO: telecom_carrier
+  # 2026-12-30 (D6): satellite operators are their own archetype — pre-profit
+  # constellation economics (launch + spectrum + subscriber ramp) must not
+  # form the peer median for terrestrial carriers (T/VZ/TMUS live outputs
+  # showed the pollution directly: telecom median fair/price 0.41-0.46).
+  ASTS: satellite_operator
+  GSAT: satellite_operator
+  ECHO: satellite_operator
   EPD: midstream
   WMB: midstream
   OKE: midstream

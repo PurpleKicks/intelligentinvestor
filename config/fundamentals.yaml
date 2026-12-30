@@ -177,8 +177,14 @@ metrics:
       - {taxonomy: us-gaap, tag: AllocatedShareBasedCompensationExpense}
 
 valuation:
-  version: 2.1.0
+  version: 2.2.0
   peer_min: 5
+  # D7 decision (2026-12-30, on evidence): semiconductors normalize over a
+  # 5y window — docs/12 §4 prescribes 5-7y mid-cycle earnings, memory cycles
+  # run ~4-5y peak-to-peak, and the 3y window's PIT lens was inverted
+  # (bucket-0 +203%). All other archetypes keep the 3y median.
+  normalized_years_by_archetype:
+    semiconductor: 5
   # Multiple methods need at least this many economically comparable peers. A
   # single peer is an anecdote, not a median.
   peer_min_comparable: 2
@@ -257,6 +263,10 @@ valuation:
     water_utility: [pe, dividend_yield, residual_income]
     diversified_utility: [pe, dividend_yield, residual_income]
     telecom_carrier: [midcycle_ebitda, pe]
+    # D6 (2026-12-30): satellite constellation operators; same computable
+    # subset as telecom (through-cycle EBITDA multiple), subscriber/launch
+    # economics flagged not_in_value in sector diagnostics.
+    satellite_operator: [midcycle_ebitda, pe]
     sector_other: [pe, fcf_yield, dcf]
   archetype_methods:
     commercial_pharma: [pe, ev_sales, fcf_yield, dcf, epv, residual_income]
@@ -319,6 +329,7 @@ valuation:
     water_utility: [pe, pe_normalized, dividend_yield, residual_income, dcf, fcf_yield]
     diversified_utility: [pe, pe_normalized, dividend_yield, residual_income, dcf, fcf_yield]
     telecom_carrier: [midcycle_ebitda, pe_normalized, fcf_yield, dcf, pe]
+    satellite_operator: [midcycle_ebitda, pe_normalized, fcf_yield, dcf, pe]
     media_broadcast: [pe, pe_normalized, ev_sales, fcf_yield, dcf, epv]
     internet_platform: [pe, pe_normalized, ev_sales, fcf_yield, dcf, epv]
     sector_other: [pe, pe_normalized, ev_sales, fcf_yield, dcf, epv]

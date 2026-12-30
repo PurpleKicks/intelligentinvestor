@@ -6,7 +6,24 @@ from datetime import date
 
 import pytest
 
-from ii.fundamentals import SENTINEL, _growth, _ttm, classify_period
+from ii.fundamentals import SENTINEL, _choose_shares, _growth, _ttm, classify_period
+
+
+def test_choose_shares_drops_thousands_units_and_prefers_recent() -> None:
+    # SPG-like: stale 2012 cover count in thousands vs current diluted count.
+    shares, source, _when = _choose_shares([
+        ("shares_outstanding_instant", date(2012, 12, 31), 8_000.0),
+        ("shares_diluted_quarter", date(2026, 9, 30), 324_000_000.0),
+        ("shares_diluted_annual", date(2025, 12, 31), 310_000_000.0),
+    ])
+    assert shares == 324_000_000.0
+    assert source == "shares_diluted_quarter"
+    shares, _source, _when = _choose_shares([
+        ("shares_outstanding_instant", date(2026, 6, 30), 100.0),
+        ("shares_diluted_quarter", date(2026, 9, 30), 105.0),
+    ])
+    assert shares == 105.0
+    assert _choose_shares([]) == (None, None, None)
 
 
 def test_classify_period_distinguishes_instant_quarter_ytd_annual() -> None:

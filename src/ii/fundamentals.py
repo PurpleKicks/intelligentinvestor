@@ -348,6 +348,22 @@ def _latest_price(conn, ticker: str, as_of: date | None) -> tuple[float | None, 
     return price, row["date"]
 
 
+def _choose_shares(
+    candidates: list[tuple[str, Any, float]],
+) -> tuple[float | None, str | None, Any | None]:
+    """D5 share-count sanity (pure): drop >10x-from-median unit errors
+    (e.g. counts reported in thousands), then take the most recent sane
+    candidate. Returns (shares, source_label, period_end)."""
+    if not candidates:
+        return None, None, None
+    vals = sorted(v for _l, _d, v in candidates)
+    mid = len(vals) // 2
+    median = vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
+    sane = [c for c in candidates if 0.1 * median <= c[2] <= 10 * median]
+    label, period_end, value = max(sane or candidates, key=lambda c: c[1])
+    return value, label, period_end
+
+
 def _company_snapshot(
     conn,
     company: dict[str, Any],
@@ -401,13 +417,26 @@ def _company_snapshot(
     eps = ttm_value("eps_diluted") or annual_value("eps_diluted")
 
     price, price_date = _latest_price(conn, company.get("ticker") or "", as_of)
-    # Share counts are stocks, not flows: never sum four quarters of them. Use the
-    # latest cover-page count, then the latest quarter, then the latest annual.
-    shares = (
-        instant_value("shares_outstanding")
-        or quarter_value("shares_diluted")
-        or annual_value("shares_diluted")
-    )
+    # Share counts are stocks, not flows: never sum four quarters of them.
+    # D5 sanity mechanism (2026-12-30): cover-page counts are sometimes
+    # reported in thousands or go stale for years (SPG's latest outstanding
+    # count is a 2012 artifact at 8,000 while diluted shares are current at
+    # ~324M), so candidates from all three sources are pooled, candidates
+    # more than 10x from the cross-source median are dropped as unit errors,
+    # and the most recent sane candidate wins. Source/date are recorded
+    # (shares_source/shares_as_of) so a stale-but-consistent count (BRK-B,
+    # 2011-15 facts in thousands) stays auditable instead of silently used.
+    _share_rows = [
+        ("shares_outstanding_instant", instant.get("shares_outstanding")),
+        ("shares_diluted_quarter", quarter.get("shares_diluted")),
+        ("shares_diluted_annual", annual.get("shares_diluted")),
+    ]
+    _share_candidates = [
+        (label, row["period_end"], float(row["value"]))
+        for label, row in _share_rows
+        if row is not None and row.get("value") is not None and float(row["value"]) > 0
+    ]
+    shares, shares_source, shares_as_of = _choose_shares(_share_candidates)
     market_cap = price * shares if price is not None and shares else None
     cash = instant_value("cash")
     enterprise_value = None
@@ -428,6 +457,8 @@ def _company_snapshot(
         "price": price,
         "price_date": price_date,
         "shares": shares,
+        "shares_source": shares_source,
+        "shares_as_of": shares_as_of,
         "market_cap": market_cap,
         "cash": cash,
         "debt_current": debt_current,

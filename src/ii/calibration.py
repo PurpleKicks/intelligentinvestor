@@ -157,9 +157,13 @@ def gap_forward_study(
             ]
             try:
                 history = valuation.annual_history(conn, snap["cik"], as_of=as_of)
+                _nyc = (config.get("valuation", {}) or {}).get(
+                    "normalized_years_by_archetype"
+                ) or {}
                 peer_norm_ni = {
                     str(r.get("ticker") or "").upper(): valuation._normalized_net_income(
-                        valuation.annual_history(conn, r["cik"], as_of=as_of)
+                        valuation.annual_history(conn, r["cik"], as_of=as_of),
+                        years=int(_nyc.get(str(r.get("archetype") or ""), 3)),
                     )["median_3y"]
                     for r in peer_rows
                     if r.get("ticker")

@@ -266,7 +266,7 @@ _NAV_GAP_ARCHETYPES = {
 _BACKLOG_GAP_ARCHETYPES = {
     "aerospace_defense", "electrical", "machinery", "it_services",
     "telecom_carrier", "industrial_diversified", "transport", "logistics",
-    "upstream_supplier",
+    "upstream_supplier", "satellite_operator",
 }
 # JV/royalty/MLP-like economics where parent share can differ from consolidated.
 _VALUE_SHARE_GAP_ARCHETYPES = {
@@ -280,6 +280,7 @@ def sector_recipe_diagnostics(
     history: dict[str, list[dict[str, Any]]],
     *,
     peer_growth: float | None = None,
+    norm_years: int = 3,
 ) -> dict[str, Any]:
     """Honest per-archetype recipe inputs/flags (pure; no DB).
 
@@ -291,7 +292,7 @@ def sector_recipe_diagnostics(
     sensitivity). A missing input is stated, never estimated silently.
     """
     archetype = str(company.get("archetype") or "pending")
-    norm = _normalized_net_income(history)
+    norm = _normalized_net_income(history, years=norm_years)
     current_ni = company.get("net_income")
     median_ni = norm["median_3y"]
     spot_ratio = (
@@ -375,11 +376,11 @@ def sector_recipe_diagnostics(
 
     if spot_ratio is not None:
         flag("peak_cycle_earnings", spot_ratio > 1.5,
-             f"spot NI is {spot_ratio:.2f}x the median 3y NI (mid-cycle)",
-             "current NI / median 3y NI > 1.5x = peak-cycle flag")
+             f"spot NI is {spot_ratio:.2f}x the median normalized NI (mid-cycle, {norm_years}y window)",
+             "current NI / median normalized NI > 1.5x = peak-cycle flag")
         flag("trough_cycle_earnings", spot_ratio < 0.6,
-             f"spot NI is {spot_ratio:.2f}x the median 3y NI (mid-cycle)",
-             "current NI / median 3y NI < 0.6x = trough flag")
+             f"spot NI is {spot_ratio:.2f}x the median normalized NI (mid-cycle, {norm_years}y window)",
+             "current NI / median normalized NI < 0.6x = trough flag")
     if sbc_to_ni is not None:
         flag("sbc_drag", sbc_to_ni > 0.25,
              f"share-based compensation is {sbc_to_ni:.0%} of net income",
@@ -392,7 +393,7 @@ def sector_recipe_diagnostics(
         flag("ni_volatility", ni_cv > 0.5,
              f"3y net-income coefficient of variation is {ni_cv:.2f}; "
              "non-recurring items likely (insurance normalization warning)",
-             "3y NI coefficient of variation > 0.5")
+             "normalized-window NI coefficient of variation > 0.5")
     if inventory_growth is not None and revenue_growth_annual is not None:
         flag("inventory_build", inventory_build,
              f"inventory {inventory_growth:+.0%} vs revenue "
@@ -466,6 +467,7 @@ def sector_recipe_diagnostics(
 
     return {
         "archetype": archetype,
+        "normalized_net_income_years": norm_years,
         "normalized_net_income_3y_median": median_ni,
         "normalized_net_income_n_years": norm["n_years"],
         "latest_annual_net_income": norm["latest_annual"],
@@ -1115,7 +1117,9 @@ def _company_methods(
         # of last 3 annual net incomes. Requires >=2 annuals; a single year
         # is spot earnings, not normalized, and is skipped, never guessed.
         median = peer_medians["pe_normalized"]
-        norm_ni = _normalized_net_income(history)
+        _norm_years_cfg = valuation_config.get("normalized_years_by_archetype") or {}
+        _norm_years = int(_norm_years_cfg.get(archetype, 3))
+        norm_ni = _normalized_net_income(history, years=_norm_years)
         median_ni = norm_ni["median_3y"]
         equity_value = (
             median * median_ni
@@ -1139,12 +1143,12 @@ def _company_methods(
                     else "peer spot P/E (peer histories not supplied)"
                 ),
                 "company_input": median_ni,
-                "input_label": "median of last 3 annual net incomes",
+                "input_label": f"median of last {_norm_years} annual net incomes (normalized window)",
                 "n_years": norm_ni["n_years"],
                 "shares": shares,
                 "equity_value": equity_value,
                 "formula": (
-                    "peer median P/E x median(last 3 annual net income) / shares"
+                    "peer median normalized P/E x median(last N annual net income) / shares"
                 ),
                 "reason": None
                 if multiple_enabled
@@ -1382,7 +1386,12 @@ def _company_methods(
             "Rejected methods and reasons are listed below."
         )
 
-    recipe_diag = sector_recipe_diagnostics(company, history, peer_growth=peer_growth)
+    _rec_years = int(
+        (valuation_config.get("normalized_years_by_archetype") or {}).get(archetype, 3)
+    )
+    recipe_diag = sector_recipe_diagnostics(
+        company, history, peer_growth=peer_growth, norm_years=_rec_years
+    )
 
     return methods, {
         "sector_recipe": recipe_diag,
@@ -1426,6 +1435,8 @@ def _company_methods(
             "gross_margin": company.get("gross_margin"),
             "operating_margin": company.get("operating_margin"),
             "revenue_growth_yoy": company.get("revenue_growth_yoy"),
+            "shares_source": company.get("shares_source"),
+            "shares_as_of": _serialise(company.get("shares_as_of")),
             "share_based_compensation": company.get("share_based_compensation"),
             "dividends_paid": company.get("dividends_paid"),
             "capex": company.get("capex"),
@@ -1920,13 +1931,18 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         mc_cfg = biotech_mc.load_mc_config()
     except Exception:
         mc_cfg = None
-    norm_ni_by_cik: dict[str, float | None] = {}
+    _nyears_cfg = (config.get("valuation", {}) or {}).get(
+        "normalized_years_by_archetype"
+    ) or {}
+    norm_ni_by_cik: dict[tuple[str, int], float | None] = {}
 
-    def _norm_ni_for(cik: str, ticker: Any) -> float | None:
-        if cik not in norm_ni_by_cik:
+    def _norm_ni_for(cik: str, archetype: Any) -> float | None:
+        years = int(_nyears_cfg.get(str(archetype or ""), 3))
+        key = (cik, years)
+        if key not in norm_ni_by_cik:
             hist = annual_history(conn, cik, as_of=as_of)
-            norm_ni_by_cik[cik] = _normalized_net_income(hist)["median_3y"]
-        return norm_ni_by_cik[cik]
+            norm_ni_by_cik[key] = _normalized_net_income(hist, years=years)["median_3y"]
+        return norm_ni_by_cik[key]
 
     rows = []
     evaluated = 0
@@ -1946,7 +1962,7 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         ]
         peer_growth = _median([float(value) for value in growths])
         peer_norm_ni = {
-            str(r.get("ticker") or "").upper(): _norm_ni_for(r["cik"], r.get("ticker"))
+            str(r.get("ticker") or "").upper(): _norm_ni_for(r["cik"], r.get("archetype"))
             for r in peer_rows
             if r.get("ticker")
         }
