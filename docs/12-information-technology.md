@@ -144,3 +144,8 @@ APH sector corrections out); templates alone attach no companies until supplier/
 | semiconductor (9) | Screen-only | Mid-cycle anchor right for memory/foundry, wrong-speed for AI ramp; PIT inverted |
 | hardware_systems (6) | Screen-only | Peer median distorted (AAPL 2.6x, ANET 0.3x) |
 | it_services (0 in book) | Not-yet | RTX/APH reclassified out; no members remain |
+
+**D7 update (2026-12-30):** semiconductor normalization window is now 5y
+(`normalized_years_by_archetype` in fundamentals.yaml; docs/12 §4's 5-7y prescription over
+the generic 3y). PIT bucket-0 improved +203% -> +113% (still ~flat vs bucket 4 +102%):
+the inversion is mitigated, discrimination is not created. Grade unchanged: screen-only.
