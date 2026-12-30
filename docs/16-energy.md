@@ -108,3 +108,17 @@ after midstream reclassification enlarged the denominator.
 | integrated (7) | Screen-only | Majors ~1.0; XOM data gap; refiner impurity in peers |
 | midstream (4) | Screen-only | New peer group; EPD tail |
 | oilfield_services / energy_other (0) | Not-yet | No members in book |
+
+**D2 decision (2026-12-30): probability-weighted deck range.** The user proposed
+Markov-style regime probabilities for the price deck (substitutes/disruption/supply hints
+from news) instead of a single deck. Adopted in hybrid form: (1) the deck stays a *range*
+($50/$70/$90-style scenarios, docs/16 discipline); (2) scenario weights come from a
+regime-transition model estimated on *historical price data* — deterministic, calibratable
+(FRED DCOILWTICO to be ingested via the existing fred mechanism; not currently stored),
+in the spirit of Hamilton regime-switching commodity models; (3) news enters only as dated,
+human-checked signal overrides with a staleness guard (the healthcare `signal_stale`
+pattern), never as unattended extraction — LLM/news sentiment was tested and rejected in
+the healthcare pass, and uncalibrated narrative weights would manufacture false precision.
+Benefit vs equal-weighted range: a probability-weighted expected NAV plus an honest
+"probability the deck is in the trough regime" output. Prerequisite is the reserve/PV-10
+ingest itself; deck weights without reserves would be decoration.
