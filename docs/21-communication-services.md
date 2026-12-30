@@ -104,3 +104,7 @@ as insufficient, per mission.
 | media_broadcast (2) | Screen-only | Anchors sane; n=2 |
 | telecom_carrier (8) | Screen-only | Polluted peer median (med 0.56); capex/backlog gaps flagged |
 | internet_platform (3) | Not-yet | 2-name reciprocal fcf-yield artifact; needs a real peer set (AMZN-class platforms live in retailer) |
+
+**D6 update (2026-12-30):** ASTS/GSAT/ECHO split into `satellite_operator`. Terrestrial
+telecom median fair/price recovered 0.56 -> 0.81 (T 0.82, VZ 0.80, TMUS 0.60). Satellite
+archetype itself is not-yet (pre-profit, no usable multiples).
