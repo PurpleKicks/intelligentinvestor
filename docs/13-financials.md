@@ -116,3 +116,12 @@ caveats as healthcare (mixed horizons, current-state peers).
 | payments (2) | Screen-only | Reciprocal 2-name peer artifact |
 | diversified_financial (4) | Screen-only | IBKR/BN gaps; AXP/SCHW anchors usable |
 | exchange_data (1) | Not-yet | Single-member archetype |
+
+**D-pass update (2026-12-31).** Peer group `transaction_tolls` (V/MA/CME) replaces the
+reciprocal 2-name payments median; Visa's share count now comes from the harvested 10-K
+cover (1,724,473,215 Class A shares, `filing_cover_harvest`, >2x-disagreement rule) after
+its XBRL share facts proved absent/stale: V 0.94, MA 0.50, CME 0.85 (exchange_data upgraded
+not-yet -> screen-only). BRK-B remains honestly unvalued (all share facts 2011-15, in
+thousands; sources recorded). PIT rerun (n=53): bucket 0 +2.8% (hit 60%), bucket 4 +30.4%
+(hit 100%) — top-end discrimination intact, cheap-end no longer negative. Bank grade
+unchanged: decision-grade.
