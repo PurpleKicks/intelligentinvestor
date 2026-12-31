@@ -108,3 +108,10 @@ as insufficient, per mission.
 **D6 update (2026-12-30):** ASTS/GSAT/ECHO split into `satellite_operator`. Terrestrial
 telecom median fair/price recovered 0.56 -> 0.81 (T 0.82, VZ 0.80, TMUS 0.60). Satellite
 archetype itself is not-yet (pre-profit, no usable multiples).
+
+**D-pass update (2026-12-31).** `mega_platforms` peer group (GOOGL/META/AMZN) resolves the
+2-name reciprocal fcf-yield artifact: GOOGL 1.54x and META 0.74x on `pe` with real peers
+(AMZN's own anchor repaired by the share-split re-ingest). Satellite split (D6) and
+telecom median 0.81 stand. PIT rerun (n=27): bucket 4 improved to +36.7% (hit 43%, was
+-12.9%/17%) — still too small to grade on. Grades: internet_platform not-yet -> screen-only;
+telecom_carrier screen-only; media_broadcast screen-only.
