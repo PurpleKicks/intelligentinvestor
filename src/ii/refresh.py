@@ -163,6 +163,20 @@ def graph_due(
     return (today - latest_chain_computed).days >= max_age_days
 
 
+def filing_signals_due(
+    registry_mtime: date | None, today: date, *, attempted_today: bool = False
+) -> bool:
+    """True when the filing-signals registry (backlog/ROE/PV-10/NOI/cover
+    shares harvested from 10-K text) is >=30 days old. 10-Ks change annually,
+    so monthly cadence suffices; inside the step only tickers whose latest
+    10-K is newer than their registry entry are actually re-downloaded."""
+    if attempted_today:
+        return False
+    if registry_mtime is None:
+        return True
+    return (today - registry_mtime).days >= 30
+
+
 def sec_filings_due(
     latest_filed_at: date | None,
     today: date,
@@ -232,17 +246,27 @@ def status(conn, *, today: date | None = None) -> dict[str, Any]:
     due_graph = graph_due(
         dates.get("latest_graph_computed"), today, attempted_today=attempted_today
     )
+    from .extract.filing_signals import registry_path as _fs_registry_path
+
+    _fs_path = _fs_registry_path()
+    _fs_mtime = (
+        date.fromtimestamp(_fs_path.stat().st_mtime) if _fs_path.exists() else None
+    )
+    due_filing_signals = filing_signals_due(
+        _fs_mtime, today, attempted_today=attempted_today
+    )
     state = _state_snapshot()
     return {
         **{k: (v.isoformat() if isinstance(v, date) else v) for k, v in dates.items()},
         "signal_overlay_checked": sig_checked.isoformat() if sig_checked else None,
-        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec or due_macro or due_graph,
+        "needs_refresh": due_prices or due_pipeline or due_signals or due_sec or due_macro or due_graph or due_filing_signals,
         "prices_due": due_prices,
         "pipeline_due": due_pipeline,
         "signals_due": due_signals,
         "sec_filings_due": due_sec,
         "macro_due": due_macro,
         "graph_due": due_graph,
+        "filing_signals_due": due_filing_signals,
         "running": state["running"],
         "step": state["step"],
         "started_at": state["started_at"],
@@ -527,6 +551,70 @@ def _step_graph(conn) -> dict[str, Any]:
     return result
 
 
+def _step_filing_signals(conn) -> dict[str, Any]:
+    """Filing-text signals + price deck (30d due-gated).
+
+    Re-harvests only watchlist tickers whose latest 10-K in the filing index
+    is newer than their registry entry (unchanged filings cost zero downloads
+    beyond the index check; harvested raw text is content-deduped), then
+    recomputes the D2 deck registry from stored FRED observations (no network).
+    Runs before fundamentals_valuation so fresh signals land in the same pass.
+    """
+    from datetime import date as _date
+
+    from .extract.filing_signals import (
+        DEFAULT_WATCHLIST,
+        harvest_tickers,
+        load_registry,
+        registry_path,
+    )
+    from .http import HttpClient
+
+    path = registry_path()
+    mtime = date.fromtimestamp(path.stat().st_mtime) if path.exists() else None
+    if not filing_signals_due(mtime, _date.today()):
+        return {"skipped": "filing signals fresh (<30d)"}
+    registry = load_registry() or {}
+    companies = registry.get("companies") or {}
+    need: list[str] = []
+    for ticker in DEFAULT_WATCHLIST:
+        row = db.fetch_one(
+            conn, "select cik from company where ticker = %s", (ticker,)
+        )
+        if not row:
+            continue
+        latest = db.fetch_one(
+            conn,
+            "select max(filed_at) as d from filing where cik = %s and form like '10-K%%'",
+            (row["cik"],),
+        )
+        latest_filed = _as_date(latest["d"]) if latest else None
+        entry = companies.get(ticker) or {}
+        entry_date = _as_date(entry.get("as_of")) if entry.get("as_of") else None
+        if latest_filed is None:
+            continue
+        if entry_date is None or latest_filed > entry_date:
+            need.append(ticker)
+    harvested = 0
+    if need:
+        with HttpClient() as client:
+            result = harvest_tickers(conn, client, need)
+        harvested = len(result.get("harvested") or {})
+    else:
+        # Rewrite the registry (preserving entries) to refresh its mtime/as_of
+        # so the due-gate does not re-run the index scan on every open.
+        with HttpClient() as client:
+            harvest_tickers(conn, client, [])
+    from . import deck as deck_mod
+
+    deck_result = deck_mod.write_registry(conn)
+    return {
+        "harvested": harvested,
+        "deck_current": deck_result.get("current"),
+        "deck_stationary": (deck_result.get("weights") or {}).get("stationary"),
+    }
+
+
 def _step_fundamentals(conn) -> dict[str, Any]:
     from . import universe as universe_mod
 
@@ -584,6 +672,7 @@ STEPS = (
     ("macro", _step_macro),
     ("sec_filings", _step_sec_filings),
     ("graph", _step_graph),
+    ("filing_signals", _step_filing_signals),
     ("fundamentals_valuation", _step_fundamentals),
     ("regime", _step_regime),
     ("rankings_sleeves_master", _step_rankings_sleeves_master),
