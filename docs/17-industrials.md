@@ -106,3 +106,11 @@ sectors show the same pattern). Not a clean monotonic lens yet.
 | electrical (1) | Screen-only | GEV only; peak-cycle flag doing its job |
 | transport (2) | Screen-only | Rails sane (0.89/1.13), n=2 |
 | logistics (1) | Not-yet | UPS only |
+
+**D-pass update (2026-12-31).** Backlog harvester live (`ii signals harvest`, deterministic
+regex over latest 10-K full text, dated registry + 540d staleness guard): fresh backlog
+surfaced in diagnostics for CAT ($51.2B firm), RTX ($268B), PWR ($43.98B), ETN ($19.8B,
+book-to-bill 1.2), DE ($5.2B), BWXT ($7.3B), APH ($8.9B), PH ($12.8B), ATI, NUE, LIN and
+others (12 names with backlog_usd; remainder keep `backlog_not_in_value`). Backlog is
+surfaced, not yet in the anchor multiple — grades unchanged (machinery decision-grade,
+others screen-only/not-yet).
