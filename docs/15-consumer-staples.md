@@ -97,3 +97,7 @@ ranking signal yet.
 | food_beverage (4) | Screen-only | Sane anchors; STZ data gap |
 | distributor_staples (12) | Screen-only | FCF physics right; membership mixed |
 | tobacco (2) | Screen-only | Cash-cow recipe right; reciprocal pair |
+
+**D-pass update (2026-12-31).** STZ and CCEP now valued (STZ 1.56 via harvested cover
+shares 172,172,544 — no XBRL share facts exist for STZ; CCEP 1.03 after forced re-ingest of
+its IFRS facts). Grades unchanged (screen-only; staples PIT not rerun this pass).
