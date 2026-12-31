@@ -98,3 +98,9 @@ signal unproven.
 | reit_equity (17) | Screen-only | FFO anchor med 1.08; NAV + rate-sensitivity gaps flagged; SPG data gap |
 | reit_mortgage (0) | Not-yet | No members in book |
 | real_estate_services (0) | Not-yet | No members in book |
+
+**D-pass update (2026-12-31).** NOI harvesting is live but conservative: after explicit-scale
+and market-cap-plausibility filters (segment tables in thousands and single-asset figures
+rejected), only KIM ($1.57B total NOI) is surfaced in diagnostics this pass; the rest keep
+`reit_nav_not_in_value`. SPG's D5 share fix (1.47x FFO) stands. Grade unchanged: screen-only
+(cap-rate NAV still unbuilt).
