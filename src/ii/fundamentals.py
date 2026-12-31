@@ -31,9 +31,12 @@ SENTINEL = date(1, 1, 1)
 MIN_FACT_YEARS = 3
 
 # Some filers tag share counts in thousands while declaring the ``shares`` unit,
-# which produces values like 33 trillion shares. No company in this universe has
-# more than ten billion shares, so values above that are unit errors, not data.
-MAX_PLAUSIBLE_SHARES = 10_000_000_000
+# which produces values like 33 trillion shares. The cap is an absurdity guard
+# only (unit errors are handled by the cross-source median filter in
+# _choose_shares): Alphabet-class diluted counts exceed 10B after splits
+# (GOOGL ~12.3B diluted shares were silently dropped at the old cap,
+# 2026-12-30), so the ceiling sits at 100B.
+MAX_PLAUSIBLE_SHARES = 100_000_000_000
 SHARE_METRICS = {"shares_outstanding", "shares_diluted"}
 
 # Only financial reports carry statement-grade XBRL contexts. Proxy statements
@@ -430,6 +433,9 @@ def _company_snapshot(
         ("shares_outstanding_instant", instant.get("shares_outstanding")),
         ("shares_diluted_quarter", quarter.get("shares_diluted")),
         ("shares_diluted_annual", annual.get("shares_diluted")),
+        # Weighted-average diluted counts often arrive as YTD durations
+        # (10-Q filers like Alphabet never tag a discrete quarter).
+        ("shares_diluted_ytd", _latest(by_metric.get("shares_diluted", []), "ytd")),
     ]
     _share_candidates = [
         (label, row["period_end"], float(row["value"]))

@@ -1,0 +1,1868 @@
+as_of: '2026-12-31'
+companies:
+  AEE:
+    allowed_roe_evidence: The following factors, in addition to those discussed within
+      Risk Factors under Part I, Item 1A, of this report, and elsewhere in this report
+      and in our other filings with the SEC, could cause actual results to differ
+      materially from management expectations suggested in such forward-looking statemen
+    allowed_roe_pct: 10.04
+    allowed_roe_values:
+    - 6.0
+    - 8.72
+    - 9.6
+    - 10.48
+    - 10.65
+    - 11.0
+    - 15.0
+    as_of: '2026-02-18'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001002910
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1002910/000100291026000009/aee-20251231.htm
+  AEP:
+    allowed_roe_evidence: 'Public Utility Subsidiaries by Jurisdiction The following
+      table illustrates certain regulatory information with respect to the jurisdictions
+      in which the public utility subsidiaries of AEP operate: Principal Jurisdiction
+      AEP Utility Subsidiaries Operating in that Jurisdiction Authorized Return on
+      Eq'
+    allowed_roe_pct: 9.76
+    allowed_roe_values:
+    - 9.25
+    - 9.5
+    - 9.6
+    - 9.65
+    - 9.7
+    - 9.75
+    - 9.76
+    - 9.85
+    - 9.86
+    - 10.3
+    - 10.35
+    - 10.5
+    - 11.3
+    - 11.4
+    - 12.8
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000004904
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/4904/000000490426000013/aep-20251231.htm
+  ALB:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-03-31'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000915913
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K/A
+    source_url: https://www.sec.gov/Archives/edgar/data/915913/000091591326000060/alb-20251231.htm
+  AMAT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2025-12-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000006951
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/6951/000162828025056742/amat-20251026.htm
+  AMT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001053507'
+    cover_shares_evidence: "t\u2019s most recently completed second quarter. As of\
+      \ February 17, 2026, there were 466,084,820 shares of common stock outstanding.\
+      \ DOCUMENTS INCORPORATED BY REFERENCE Portions of the definitive proxy statement\
+      \ (the \u201CDefinitive Proxy Statement\u201D"
+    cover_shares_outstanding: 466084820.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1053507/000105350726000035/amt-20251231.htm
+  APA:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001841666
+    cover_shares_evidence: "umber of shares of registrant\u2019s common stock outstanding\
+      \ as of January 31, 2026 353,251,476 Documents Incorporated By Reference Portions\
+      \ of the registrant\u2019s definitive proxy statement relating to the registrant\u2019\
+      s 2026 annual meeting of stoc"
+    cover_shares_outstanding: 353251476.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1841666/000184166626000015/apa-20251231.htm
+  APD:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-11-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000002969
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/2969/000000296926000050/apd-20260930.htm
+  APH:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-11'
+    backlog_evidence: "Risk Factors herein. \u200B 9 Table of Contents Backlog and\
+      \ Seasonality \u200B The Company estimates that its backlog of unfilled firm\
+      \ orders as of December 31, 2025 was approximately $8.9 billion compared with\
+      \ backlog of approximately $6.1 billion as of December 31, 2024."
+    backlog_usd: 8900000000.0
+    book_to_bill: null
+    cik: 0000820313
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/820313/000110465926013549/aph-20251231x10k.htm
+  AR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-11'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001433270'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized Measure (6) | total cell 8,203
+      (x1,000,000)'
+    pv10_standardized_measure_usd: 8203000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1433270/000110465926013386/ar-20251231x10k.htm
+  ATI:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-20'
+    backlog_evidence: Backlog, Seasonality and Cyclicality Our backlog of confirmed
+      orders was approximately $3.7 billion at December 28, 2025 and $3.9 billion
+      at December 29, 2024.
+    backlog_usd: 3900000000.0
+    book_to_bill: null
+    cik: 0001018963
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1018963/000162828026010140/ati-20251228.htm
+  ATO:
+    allowed_roe_evidence: "Division Jurisdiction/Mechanism Date of Last Regulatory\
+      \ Action Rate Base (thousands) Authorized Rate of Return Authorized Debt/ Equity\
+      \ Ratio Authorized Return on Equity Atmos Pipeline \u2014 Texas Texas 05/12/2026\
+      \ $5,945,159 8.49% 40/60 11.45% Colorado-Kansas Colorado (4) 07/01/2026 319,562\
+      \ 7.00% 45-47/5"
+    allowed_roe_pct: 9.25
+    allowed_roe_values:
+    - 6.8
+    - 7.0
+    - 7.1
+    - 7.15
+    - 7.42
+    - 7.49
+    - 7.56
+    - 7.57
+    - 7.59
+    - 8.49
+    - 9.25
+    - 9.4
+    - 9.45
+    - 9.65
+    - 9.75
+    - 9.8
+    - 9.9
+    - 11.45
+    as_of: '2026-11-16'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000731802
+    cover_shares_evidence: "arch 31, 2026, was $30,662,144,969. As of November 13,\
+      \ 2026, the registrant had 170,210,681 shares of common stock outstanding. DOCUMENTS\
+      \ INCORPORATED BY REFERENCE Portions of the registrant\u2019s Definitive Proxy\
+      \ Statement to be filed for the"
+    cover_shares_outstanding: 170210681.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/731802/000073180226000150/ato-20260930.htm
+  BWXT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-23'
+    backlog_evidence: At December 31, 2025, our ending backlog was $7,260.7 million,
+      which included $2,151.3 million of unfunded backlog related to U.S.
+    backlog_usd: 7260700000.0
+    book_to_bill: null
+    cik: 0001486957
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1486957/000148695726000007/bwxt-20251231.htm
+  BXP:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001037540'
+    cover_shares_evidence: ar value, 250,000,000 shares authorized, 158,627,198 and
+      158,253,895 issued and 158,548,298 and 158,174,995 outstanding at December 31,
+      2025 and December 31, 2024, respectively 1,585 1,582 Additional paid-in capital
+      6,836,243 6,836,093 Divi
+    cover_shares_outstanding: 158548298.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1037540/000103754026000006/bxp-20251231.htm
+  CAT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: Order Backlog The dollar amount of backlog believed to be firm
+      was approximately $51.2 billion at December 31, 2025 and $30.0 billion at December
+      31, 2024.
+    backlog_usd: 51200000000.0
+    book_to_bill: null
+    cik: 0000018230
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/18230/000001823026000008/cat-20251231.htm
+  CEG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001868275
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1868275/000186827526000032/ceg-20251231.htm
+  CMCSA:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-03'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001166691
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1166691/000162828026004994/cmcsa-20251231.htm
+  COP:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-17'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001163165'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1163165/000116316526000009/cop-20251231.htm
+  CQP:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001383650
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1383650/000138365026000005/cqp-20251231.htm
+  CSX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000277948
+    cover_shares_evidence: rice as reported on the NASDAQ National Market System on
+      such date). There were 1,859,556,799 shares of Common Stock outstanding on January
+      31, 2026 (the latest practicable date that is closest to the filing date). DOCUMENTS
+      INCORPORATED BY
+    cover_shares_outstanding: 1859556799.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/277948/000027794826000006/csx-20251231.htm
+  CVX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000093410
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (year n/a): Standardized Measure Net Cash Flows | total
+      cell 111,822 (x1,000,000)'
+    pv10_standardized_measure_usd: 111822000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/93410/000009341026000078/cvx-20251231.htm
+  D:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-23'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000715957
+    cover_shares_evidence: and Power Company common stock. At February 16, 2026, Dominion
+      Energy, Inc. had 878,785,631 shares of common stock outstanding and Virginia
+      Electric and Power Company had 373,881 shares of common stock outstanding. DOCUMENT
+      INCORPORATED BY
+    cover_shares_outstanding: 878785631.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/715957/000119312526063120/d-20251231.htm
+  DE:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2025-12-18'
+    backlog_evidence: Backlog Orders The dollar amount of backlog orders as of November
+      2, 2025, was approximately $4.0 billion for the PPA segment and $1.9 billion
+      for the SAT segment, compared with $5.2 billion and $2.1 billion, respectively,
+      at October 27, 2024.
+    backlog_usd: 5200000000.0
+    book_to_bill: null
+    cik: 0000315189
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/de-20251102x10k.htm
+  DINO:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001915657
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1915657/000191565726000016/dino-20251231.htm
+  DLR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001297996
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1297996/000110465926015365/dlr-20251231x10k.htm
+  DOC:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-03'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000765880
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/765880/000162828026005044/peak-20251231.htm
+  DUK:
+    allowed_roe_evidence: 'Regulatory Body Revenue Increase (Decrease) (in millions)
+      Return on Equity Equity Component of Capital Structure Effective Date Approved
+      Rate Cases: Duke Energy Carolinas 2025 South Carolina Rate Case(a) PSCSC $ 19
+      9.99 % 53 % March 2026 Duke Energy Progress 2025 South Carolina Rate Case(a)
+      PSCSC 40'
+    allowed_roe_pct: 9.8
+    allowed_roe_values:
+    - 9.5
+    - 9.6
+    - 9.7
+    - 9.75
+    - 9.8
+    - 9.94
+    - 9.99
+    - 10.1
+    - 10.3
+    - 10.95
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001326160'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1326160/000132616026000014/duk-20251231.htm
+  DVN:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-04-21'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001090012
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K/A
+    source_url: https://www.sec.gov/Archives/edgar/data/1090012/000110465926046005/tmb-20251231x10ka.htm
+  ED:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001047862
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1047862/000104786226000031/ed-20251231.htm
+  EOG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000821189
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2023): Standardized measure of discounted future net
+      cash flows relating to proved oil and gas reserves | total cell 41,317 (x1,000,000)'
+    pv10_standardized_measure_usd: 41317000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/821189/000082118926000054/eog-20251231.htm
+  EPD:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001061219
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1061219/000106121926000006/epd-20251231.htm
+  EQIX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-11'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001101239
+    cover_shares_evidence: "al quarter was approximately $77.8 billion. As of February\
+      \ 10, 2026, a total of 98,254,928 shares of the registrant's common stock were\
+      \ outstanding. DOCUMENTS INCORPORATED BY REFERENCE Part III \u2013 Portions\
+      \ of the registrant's definitive prox"
+    cover_shares_outstanding: 98254928.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1101239/000110123926000032/eqix-20251231.htm
+  EQT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-18'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000033213'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized Measure (a) | total cell 9,262
+      (x1,000,000)'
+    pv10_standardized_measure_usd: 9262000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/33213/000003321326000018/eqt-20251231.htm
+  ESS:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-20'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000920522
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/920522/000092052226000003/ess-20251231.htm
+  ETN:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: Using this criterion, total backlog at December 31, 2025 was
+      approximately $19.8 billion.
+    backlog_usd: 19800000000.0
+    book_to_bill: 1.2
+    cik: 0001551182
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1551182/000155118226000007/etn-20251231.htm
+  ETR:
+    allowed_roe_evidence: The 2022 test year evaluation report produced an electric
+      earned return on equity of 7.34% and a gas earned return on equity of 3.52%
+      compared to the authorized return on equity for each of 9.35%.
+    allowed_roe_pct: 9.28
+    allowed_roe_values:
+    - 3.52
+    - 5.87
+    - 7.18
+    - 7.34
+    - 7.56
+    - 7.78
+    - 7.97
+    - 8.26
+    - 8.32
+    - 8.66
+    - 9.09
+    - 9.15
+    - 9.24
+    - 9.32
+    - 9.35
+    - 9.44
+    - 9.49
+    - 9.65
+    - 10.12
+    - 10.94
+    - 10.98
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000065984
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/65984/000006598426000174/etr-20251231.htm
+  EXC:
+    allowed_roe_evidence: 'Registrant Initial Revenue Requirement Increase (Decrease)
+      Annual Reconciliation Increase (Decrease) Total Revenue Requirement Increase
+      (Decrease) Allowed Return on Rate Base Allowed ROE ComEd $ 78 $ 49 $ 127 8.13
+      % 11.50 % PECO $ 9 $ 13 $ 22 7.54 % 10.35 % BGE $ 21 $ 21 $ 35 7.53 % 10.50
+      % Pepco $ '
+    allowed_roe_pct: 9.01
+    allowed_roe_values:
+    - 7.02
+    - 7.16
+    - 7.23
+    - 7.48
+    - 7.5
+    - 7.53
+    - 7.54
+    - 7.71
+    - 8.13
+    - 9.89
+    - 10.21
+    - 10.35
+    - 10.5
+    - 10.75
+    - 11.5
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001109357
+    cover_shares_evidence: 'ary 31, 2026 was as follows: Exelon Corporation Common
+      Stock, without par value 1,022,892,585 Commonwealth Edison Company Common Stock,
+      $12.50 par value 127,021,422 PECO Energy Company Common Stock, without par value
+      170,478,507 Baltimore G'
+    cover_shares_outstanding: 1022892585.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1109357/000110935726000018/exc-20251231.htm
+  EXE:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-18'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000895126
+    cover_shares_evidence: e 30, 2025 was approximately $19.6 billion. As of February
+      11, 2026, there were 240,398,260 shares of our common stock outstanding. __________________________________________
+      DOCUMENTS INCORPORATED BY REFERENCE Portions of the proxy stateme
+    cover_shares_outstanding: 240398260.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized measure of discounted future net
+      cash flows | total cell 4,477 (x1,000,000)'
+    pv10_standardized_measure_usd: 4477000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/895126/000089512626000011/exe-20251231.htm
+  FANG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001539838
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized measure of discounted future net
+      cash flows (2) | total cell 27,058 (x1,000,000)'
+    pv10_standardized_measure_usd: 27058000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1539838/000153983826000010/fang-20251231.htm
+  FCX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000831259
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/831259/000083125926000012/fcx-20251231.htm
+  FRT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000034903
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/34903/000003490326000017/frt-20251231.htm
+  GEV:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-01-29'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001996810
+    cover_shares_evidence: "stock symbol \u201CGEV\u201D on the New York Stock Exchange.\
+      \ On April 2, 2024, there were 274,085,523 shares of GE Vernova common stock\
+      \ outstanding. On December 31, 2025, there were 269,529,464 shares of GE Vernova\
+      \ common stock outstanding. On Decemb"
+    cover_shares_outstanding: 274085523.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1996810/000199681026000015/gev-20251231.htm
+  HST:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001070750'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1070750/000107075026000054/hst-20251231.htm
+  ITW:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000049826
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/49826/000004982626000008/itw-20251231.htm
+  JCI:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-11-12'
+    backlog_evidence: "The Company believes the percentage of net debt to net capitalization\
+      \ is useful to understanding the Company\u2019s financial condition as it provides\
+      \ a view of the extent to which the Company relies on external debt financing\
+      \ for its funding and is a measure of risk to its shareholders. \u2022The Company's\
+      \ m"
+    backlog_usd: 900000000.0
+    book_to_bill: null
+    cik: 0000833444
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/833444/000083344426000108/jci-20260930.htm
+  KIM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-20'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000879101
+    cover_shares_evidence: latest practicable date. As of February 10, 2026, Kimco
+      Realty Corporation had 674,066,654 shares of common stock outstanding. DOCUMENTS
+      INCORPORATED BY REFERENCE Part III incorporates certain information by reference
+      to the Kimco Realty C
+    cover_shares_outstanding: 674066654.0
+    noi_evidence: "Financial Highlights The following highlights the Company\u2019\
+      s significant transactions, events and results that occurred during the year\
+      \ ended December 31, 2025: Financial and Portfolio Information: \u2022 Net income\
+      \ available to the Company\u2019s common shareholders was $554.4 million, or\
+      \ $0.82 per diluted sh"
+    noi_usd: 1570000000.0
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/879101/000119312526060760/kim-20251231.htm
+  LIN:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: At December 31, 2025, Linde's sale of gas backlog of large projects
+      under construction was approximately $7.3 billion.
+    backlog_usd: 7300000000.0
+    book_to_bill: null
+    cik: 0001707925
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1707925/000162828026011430/lin-20251231.htm
+  LRCX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-08-07'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000707549
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/707549/000070754926000037/lrcx-20260628.htm
+  MA:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-11'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001141391
+    cover_shares_evidence: "t for the registrant\u2019s Class B common stock. As of\
+      \ February 6, 2026, there were 885,216,386 shares outstanding of the registrant\u2019\
+      s Class A common stock and 6,595,925 shares outstanding of the registrant\u2019\
+      s Class B common stock. Portions of t"
+    cover_shares_outstanding: 885216386.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1141391/000114139126000013/ma-20251231.htm
+  MLM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000916076
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/916076/000119312526059193/mlm-20251231.htm
+  MMM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-03'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000066740'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/66740/000006674026000014/mmm-20251231.htm
+  MPC:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001510295
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1510295/000151029526000009/mpc-20251231.htm
+  NEE:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000753308
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/753308/000075330826000015/nee-20251231.htm
+  NEM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001164727'
+    cover_shares_evidence: "n the closing sale price as reported on the New York Stock\
+      \ Exchange. There were 1,087,874,212 shares of common stock outstanding on February\
+      \ 12, 2026. DOCUMENTS INCORPORATED BY REFERENCE Portions of Registrant\u2019\
+      s definitive Proxy Statement f"
+    cover_shares_outstanding: 1087874212.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1164727/000116472726000010/nem-20251231.htm
+  NUE:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: "Backlog In the steel mills segment, Nucor\u2019s backlog of\
+      \ orders was approximately $3.35 billion and $2.13 billion at December 31, 2025\
+      \ and 2024, respectively."
+    backlog_usd: 3350000000.0
+    book_to_bill: null
+    cik: 0000073309
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/73309/000119312526071575/nue-20251231.htm
+  O:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000726728
+    cover_shares_evidence: onclusive determination for other purposes. As of February
+      20, 2026, there were 932,440,218 shares of common stock outstanding. DOCUMENTS
+      INCORPORATED BY REFERENCE Part III, Items 10, 11, 12, 13, and 14 incorporate
+      by reference certain spec
+    cover_shares_outstanding: 932440218.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/726728/000072672826000011/o-20251231.htm
+  OKE:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001039684
+    cover_shares_evidence: 'rice on June 30, 2025, was $51.1 billion. On February
+      16, 2026, the Company had 629,783,634 shares of common stock outstanding. DOCUMENTS
+      INCORPORATED BY REFERENCE: Portions of the definitive proxy statement to be
+      delivered to shareholders'
+    cover_shares_outstanding: 629783634.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1039684/000103968426000006/oke-20251231.htm
+  OVV:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-23'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001792580
+    cover_shares_evidence: shares of common stock outstanding as of February 13, 2026,
+      at $0.01 par value 283,335,463 Documents Incorporated by Reference The information
+      required by Part III of this Annual Report on Form 10-K, to the extent not set
+      forth herein, is
+    cover_shares_outstanding: 283335463.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1792580/000119312526064309/ovv-20251231.htm
+  OXY:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-18'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000797468
+    cover_shares_evidence: "per share of Common Stock on June 30, 2025. As of January\
+      \ 31, 2026, there were 986,266,656 shares of Common Stock outstanding, par value\
+      \ $0.20 per share. DOCUMENTS INCORPORATED BY REFERENCE Portions of the registrant\u2019\
+      s definitive Proxy Sta"
+    cover_shares_outstanding: 986266656.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized measure of discounted future net
+      cash flows | total cell 36,627 (x1,000,000)'
+    pv10_standardized_measure_usd: 36627000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/oxy-20251231.htm
+  PBF:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001534504'
+    cover_shares_evidence: "4.6) $ (456.1) $ 1,477.3 Weighted-average shares outstanding\
+      \ of PBF Energy Inc. 114,052,733 116,248,827 124,953,858 Conversion of PBF LLC\
+      \ Series A Units (4) 862,780 862,780 899,519 Common stock equivalents (5) \u2014\
+      \ \u2014 4,656,071 Fully-converted"
+    cover_shares_outstanding: 114052733.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1534504/000153450426000010/pbf-20251231.htm
+  PCG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001004980
+    cover_shares_evidence: r value, authorized 3,600,000,000 and 3,600,000,000 shares
+      at respective dates; 2,197,942,874 and 2,193,573,536 shares outstanding at respective
+      dates 31,636 31,555 Reinvested earnings (650) (2,966) Accumulated other comprehensive
+      loss (25)
+    cover_shares_outstanding: 2197942874.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1004980/000100498026000009/pcg-20251231.htm
+  PEG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000788784
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/788784/000119312526077446/peg-20251231.htm
+  PH:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-08-21'
+    backlog_evidence: Our backlog was $12.8 billion at June 30, 2026 and $11.0 billion
+      at June 30, 2025.
+    backlog_usd: 12800000000.0
+    book_to_bill: null
+    cik: '0000076334'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/76334/000007633426000105/ph-20260630.htm
+  PLD:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001045609
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1045609/000119312526051453/pld-20251231.htm
+  PR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001658566
+    cover_shares_evidence: r Class A Common Stock as of June 30, 2025. As of February
+      20, 2026, there were 836,261,421 shares of total common stock outstanding, including
+      812,013,436 shares of Class A Common Stock, par value $0.0001 per share, and
+      24,247,985 shares o
+    cover_shares_outstanding: 836261421.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2023): Standardized measure of discounted future net
+      cash flows (1) | total cell 9,526,217 (x1,000,000) [rejected at harvest: 9,526,217,000,000
+      outside 0.02-3x market cap 17,353,237,209]'
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1658566/000165856626000035/pr-20251231.htm
+  PSA:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001393311
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: 'The following table sets forth our ancillary operations: Year Ended
+      December 31, 2025 2024 Change (Amounts in thousands) Revenues: Tenant reinsurance
+      premiums $ 250,674 $ 226,595 $ 24,079 Merchandise 25,050 26,970 (1,920) Third
+      party property management 58,976 46,058 12,918 Total revenues 334,700 29 [rejected
+      at harvest: 24,100,000 outside 0.5%-50% of market cap 61,131,438,275]'
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1393311/000162828026007696/psa-20251231.htm
+  PSX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-20'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001534701'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1534701/000153470126000006/psx-20251231.htm
+  PWR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: Our remaining performance obligations and backlog were $23.76
+      billion and $43.98 billion as of December 31, 2025, representing increases of
+      41.8%, and 27.3% relative to December 31, 2024.
+    backlog_usd: 43980000000.0
+    book_to_bill: null
+    cik: 0001050915
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1050915/000105091526000006/pwr-20251231.htm
+  REG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-13'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000910606
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/910606/000119312526051668/reg-20251231.htm
+  RRC:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000315852
+    cover_shares_evidence: "strant are not included in the computation. As of February\
+      \ 20, 2026, there were 235,381,000 shares of Range Resources Corporation common\
+      \ stock outstanding. DOCUMENTS INCORPORATED BY REFERENCE Portions of the registrant\u2019\
+      s definitive proxy st"
+    cover_shares_outstanding: 235381000.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): After income tax (Standardized Measure) | total
+      cell 160 (x1,000,000) [rejected at harvest: 160,000,000 outside 0.02-3x market
+      cap 11,198,463,139]'
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/315852/000119312526067292/rrc-20251231.htm
+  RTX:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-06'
+    backlog_evidence: Total backlog was $268 billion and $218 billion as of December
+      31, 2025 and 2024, respectively.
+    backlog_usd: 268000000000.0
+    book_to_bill: null
+    cik: 0000101829
+    cover_shares_evidence: "rectors and executive officers are affiliates. At December\
+      \ 31, 2025, there were 1,342,287,676 shares of Common Stock outstanding. DOCUMENTS\
+      \ INCORPORATED BY REFERENCE Portions of the Registrant\u2019s Definitive Proxy\
+      \ Statement for its 2026 Annua"
+    cover_shares_outstanding: 1342287676.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/101829/000010182926000006/rtx-20251231.htm
+  SCCO:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001001838
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1001838/000110465926021492/scco-20251231x10k.htm
+  SM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000893538
+    cover_shares_evidence: ve determination for other purposes. As of February 2,
+      2026, the registrant had 238,359,166 shares of common stock outstanding. DOCUMENTS
+      INCORPORATED BY REFERENCE Certain information required by Items 10, 11, 12,
+      13, and 14 of Part III of
+    cover_shares_outstanding: 238359166.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Standardized measure of discounted future net
+      cash flows (GAAP) | total cell 6,280 (x1,000,000)'
+    pv10_standardized_measure_usd: 6280000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/893538/000089353826000032/sm-20251231.htm
+  SO:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000092122
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/92122/000009212226000006/so-20251231.htm
+  SPG:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001063761'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1063761/000110465926019419/spg-20251231x10k.htm
+  SRE:
+    allowed_roe_evidence: "MD&A \u2013 Capital Resources and Liquidity \u2013 Sempra\
+      \ Texas Utilities.\u201D Capital Structure and Return on Equity In April 2023,\
+      \ the PUCT issued a final order in a comprehensive base rate review that set\
+      \ Oncor\u2019s authorized regulatory capital structure ratio at 57.5% debt to\
+      \ 42.5% equity, its authorized ROE a"
+    allowed_roe_pct: 7.04
+    allowed_roe_values:
+    - 4.39
+    - 9.7
+    as_of: '2026-02-26'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001032208
+    cover_shares_evidence: '$0 Common stock, without par value, outstanding as of
+      February 19, 2026: Sempra 653,284,140 shares San Diego Gas & Electric Company
+      Wholly owned by Enova Corporation, which is wholly owned by Sempra Southern
+      California Gas Company Wholly ow'
+    cover_shares_outstanding: 653284140.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1032208/000103220826000010/sre-20251231.htm
+  STLD:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001022671'
+    cover_shares_evidence: "trol with the registrant. \u200B As of February 25, 2026,\
+      \ Registrant had outstanding 144,882,401 shares of common stock. \u200B DOCUMENTS\
+      \ INCORPORATED BY REFERENCE \u200B Portions of registrant\u2019s definitive\
+      \ proxy statement for the 2026 Annual Meeting of S"
+    cover_shares_outstanding: 144882401.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1022671/000110465926021395/stld-20251231x10k.htm
+  STZ:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-04-22'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000016918
+    cover_shares_evidence: ass Number of Shares Outstanding Class A Common Stock,
+      par value $.01 per share 172,172,544 Class 1 Common Stock, par value $.01 per
+      share 25,923 DOCUMENTS INCORPORATED BY REFERENCE Portions of the Proxy Statement
+      of Constellation Brands, I
+    cover_shares_outstanding: 172172544.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/16918/000001691826000011/stz-20260228.htm
+  T:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-09'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000732717'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/732717/000073271726000120/t-20251231.htm
+  TMUS:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-11'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001283699
+    cover_shares_evidence: reported on the NASDAQ Global Select Market. As of February
+      6, 2026, there were 1,101,862,739 shares of common stock outstanding. DOCUMENTS
+      INCORPORATED BY REFERENCE Part III of this Annual Report on Form 10-K will be
+      incorporated by refere
+    cover_shares_outstanding: 1101862739.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1283699/000128369926000010/tmus-20251231.htm
+  TRGP:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001389170
+    cover_shares_evidence: "ew York Stock Exchange (NYSE) on such date. As of February\
+      \ 13, 2026, there were 214,951,798 shares of the registrant\u2019s common stock,\
+      \ $0.001 par value, outstanding. DOCUMENTS INCORPORATED BY REFERENCE Portions\
+      \ of the registrant\u2019s definitive"
+    cover_shares_outstanding: 214951798.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1389170/000119312526059296/trgp-20251231.htm
+  TT:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-05'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001466258
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1466258/000162828026005731/tt-20251231.htm
+  UDR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-17'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000074208
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/74208/000007420826000013/udr-20251231x10k.htm
+  UNP:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-06'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000100885
+    cover_shares_evidence: "shares outstanding of the registrant\u2019s Common Stock\
+      \ as of January 30, 2026, was 593,391,460. Table of Contents Documents Incorporated\
+      \ by Reference \u2013 Portions of the registrant\u2019s definitive Proxy Statement\
+      \ for the Annual Meeting of Sharehold"
+    cover_shares_outstanding: 593391460.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/100885/000010088526000037/unp-20251231.htm
+  UPS:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-17'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001090727
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1090727/000162828026008432/ups-20251231.htm
+  V:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-11-05'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001403161'
+    cover_shares_evidence: tock outstanding were as follows. Class Shares outstanding
+      Class A common stock 1,724,473,215 Class B-1 common stock 2,180,148 Class B-2
+      common stock 486,669 Class B-3 common stock 60,589,871 Class C common stock
+      9,080,220 DOCUMENTS INCORPO
+    cover_shares_outstanding: 1724473215.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/v-20260930.htm
+  VLO:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0001035002'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1035002/000162828026011499/vlo-20251231.htm
+  VMC:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-19'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001396009
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1396009/000162828026009546/vmc-20251231.htm
+  VST:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-27'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0001692819
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm
+  VTR:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-06'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000740260'
+    cover_shares_evidence: vtr-20251231 00007402602025FYfalse474,965,224threehttp://fasb.org/us-gaap/2025#OtherAssetshttp://fasb.org/us-gaap/2025#OtherAssetshttp://fasb.org/us-gaap/2025#AccountsPayableAndAccruedLiabilitie
+    cover_shares_outstanding: 474965224.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/740260/000074026026000006/vtr-20251231.htm
+  VZ:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-17'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000732712'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/732712/000073271226000007/vz-20251231.htm
+  WEC:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-20'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000783325
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/783325/000078332526000018/wec-20251231.htm
+  WELL:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-12'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000766704'
+    cover_shares_evidence: "fiscal quarter was $102,303,567,000. As of February 6,\
+      \ 2026, the registrant had 697,752,530 shares of common stock outstanding. DOCUMENTS\
+      \ INCORPORATED BY REFERENCE Portions of the registrant\u2019s definitive proxy\
+      \ statement for the annual stock"
+    cover_shares_outstanding: 697752530.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/766704/000076670426000010/well-20251231.htm
+  WM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-09'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000823768
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/823768/000110465926012049/wm-20251231x10k.htm
+  WMB:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-24'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0000107263'
+    cover_shares_evidence: null
+    cover_shares_outstanding: null
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/107263/000010726326000006/wmb-20251231.htm
+  XEL:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-25'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: 0000072903
+    cover_shares_evidence: "filiates of the Registrant was $40,260,845,645. As of\
+      \ Feb. 19, 2026, there were 623,876,813 shares of common stock outstanding,\
+      \ $2.50 par value. DOCUMENTS INCORPORATED BY REFERENCE Portions of the Registrant\u2019\
+      s definitive Proxy Statement for"
+    cover_shares_outstanding: 623876813.0
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: null
+    pv10_standardized_measure_usd: null
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/72903/000007290326000009/xel-20251231.htm
+  XOM:
+    allowed_roe_evidence: null
+    allowed_roe_pct: null
+    allowed_roe_values: []
+    as_of: '2026-02-18'
+    backlog_evidence: null
+    backlog_usd: null
+    book_to_bill: null
+    cik: '0002115436'
+    noi_evidence: null
+    noi_usd: null
+    pv10_evidence: 'Table row (2025): Total consolidated and equity interests in standardized
+      measure of discounted future net cash flows | total cell 149,129 (x1,000,000)'
+    pv10_standardized_measure_usd: 149129000000.0
+    source_form: 10-K
+    source_url: https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231.htm
+note: Deterministic regex harvest of latest 10-K text (D3/D4). Every value carries
+  its source sentence; valuation applies a 540d staleness guard. Missing field = not
+  stated/found in that filing, never estimated.
+version: 1

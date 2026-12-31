@@ -5,6 +5,7 @@ import json
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
+from dataclasses import replace as _dc_replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -251,6 +252,19 @@ def resolve_cik(identifier: str, ticker_map: dict[str, dict[str, str]]) -> str:
     return match["cik"]
 
 
+def _predecessor_cik(cik: str) -> str | None:
+    """Predecessor CIK for a successor filer (fundamentals.yaml
+    `cik_predecessors`), when the ticker's legal CIK changed and the
+    economic history lives under the old CIK (XOM 2026-12-30 case)."""
+    try:
+        import yaml as _yaml
+
+        doc = _yaml.safe_load((get_settings().config_dir / "fundamentals.yaml").read_text())
+    except Exception:
+        return None
+    return ((doc or {}).get("cik_predecessors") or {}).get(cik)
+
+
 def facts_needed(stored_max: date | None, payload_max: date | None, *, force: bool = False) -> bool:
     """Fetch companyfacts only when submissions show a newer filing than
     the DB holds (or nothing is stored yet). Facts payloads are large;
@@ -415,6 +429,58 @@ def ingest_company(
             cur.executemany(insert_fact, batch)
             facts_written += len(batch)
 
+    # Predecessor inheritance: when this CIK is the successor in
+    # fundamentals.yaml `cik_predecessors`, also pull the predecessor's
+    # facts + filings under THIS cik (same conflict keys dedupe overlaps).
+    # Bounded by the predecessor payload fetched in this run; raw copies are
+    # stored content-deduped like every other SEC payload.
+    predecessor_facts = 0
+    pred_cik = _predecessor_cik(cik)
+    if pred_cik and fetch_facts:
+        pred_facts_url = FACTS_URL.format(cik=pred_cik)
+        pred_resp = client.get(pred_facts_url, accept="application/json")
+        pred_ref = write_raw(
+            source="sec", dataset="companyfacts", as_of=moment,
+            content=pred_resp.content, url=pred_facts_url,
+            http_status=pred_resp.status_code,
+            etag=pred_resp.headers.get("etag"),
+        )
+        record_raw(conn, pred_ref, handle.run_id if handle else None)
+        if handle:
+            handle.add_bytes(pred_ref.bytes)
+        pred_batch: list[tuple[Any, ...]] = []
+        with conn.cursor() as cur:
+            for row in iter_facts(pred_resp.json(), cik):
+                pred_batch.append(row)
+                if len(pred_batch) >= 2000:
+                    cur.executemany(insert_fact, pred_batch)
+                    predecessor_facts += len(pred_batch)
+                    pred_batch.clear()
+            if pred_batch:
+                cur.executemany(insert_fact, pred_batch)
+                predecessor_facts += len(pred_batch)
+        pred_sub_url = SUBMISSIONS_URL.format(cik=pred_cik)
+        pred_sub_resp = client.get(pred_sub_url, accept="application/json")
+        _pred_company, pred_filings = parse_submissions(pred_sub_resp.json())
+        if pred_filings:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """
+                    insert into filing
+                      (filing_id, cik, form, filed_at, period_end, primary_doc_url,
+                       is_amendment, items)
+                    values (%s, %s, %s, %s, %s, %s, %s, %s)
+                    on conflict (filing_id) do nothing
+                    """,
+                    [
+                        (
+                            _dc_replace(f, cik=cik).filing_id, cik, f.form, f.filed_at,
+                            f.period_end, f.primary_doc_url, f.is_amendment, f.items,
+                        )
+                        for f in pred_filings
+                    ],
+                )
+
     conn.commit()
     if handle:
         handle.add_rows(facts_written)
@@ -426,6 +492,7 @@ def ingest_company(
         "securities": len(company.tickers),
         "filings": len(filings),
         "facts": facts_written,
+        "predecessor_facts": predecessor_facts,
         "facts_skipped": not fetch_facts,
     }
     log.info(

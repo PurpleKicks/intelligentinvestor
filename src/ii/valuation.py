@@ -43,6 +43,7 @@ METHOD_LABELS = {
     "residual_income": "Residual income",
     "midcycle_ebitda": "Mid-cycle EBITDA",
     "ffo": "FFO (proxy: NI + D&A)",
+    "pv10_nav": "PV-10 standardized measure (SEC deck, cross-check)",
 }
 
 
@@ -1605,6 +1606,8 @@ def compute_valuation(
     peer_norm_ni: dict[str, float | None] | None = None,
     exposure: dict[str, Any] | None = None,
     pipeline_programs: list[dict[str, Any]] | None = None,
+    filing_signal: dict[str, Any] | None = None,
+    price_deck_cfg: dict[str, Any] | None = None,
     peak_registry: list[dict[str, Any]] | None = None,
     rnpv_cfg: dict[str, Any] | None = None,
     promise_cfg: dict[str, Any] | None = None,
@@ -1625,6 +1628,107 @@ def compute_valuation(
         peer_growth=peer_growth,
         peer_norm_ni=peer_norm_ni,
     )
+    # Filing-text signals (D3/D4): fresh registry entry (<=540d at price
+    # date) surfaces backlog/allowed-ROE/PV-10 harvested from the latest
+    # 10-K. PV-10 standardized measure becomes a cross-check method for
+    # upstream/integrated names (never primary: the SEC deck is a trailing
+    # 12-month average price, and the D2 probability-weighted deck needs
+    # reserve volumes that are not yet ingested). Stale/absent entries keep
+    # the honest *_not_in_value flags in sector_recipe.
+    # D2 deck: probability-weighted scenario context for reserve-based
+    # names (weights annotate the NAV gap; they do not revalue PV-10).
+    if price_deck_cfg and str(company.get("archetype") or "") in _NAV_GAP_ARCHETYPES:
+        diagnostics["price_deck"] = {
+            "as_of": price_deck_cfg.get("as_of"),
+            "series": price_deck_cfg.get("series"),
+            "current": price_deck_cfg.get("current"),
+            "stationary_weights": (price_deck_cfg.get("weights") or {}).get("stationary"),
+            "tiers": [
+                {k: t.get(k) for k in ("regime", "lower", "upper")}
+                for t in (price_deck_cfg.get("tiers") or [])
+            ],
+            "note": (
+                "Scenario weights for a future reserve NAV deck (D2): "
+                "historical regime-transition stationary distribution, "
+                "oil only. Current PV-10 cross-check uses the filing's "
+                "own SEC deck."
+            ),
+        }
+
+    _fs_fresh = False
+    if filing_signal:
+        from .extract.filing_signals import is_fresh as _fs_is_fresh
+
+        _pd = company.get("price_date")
+        _fs_fresh = _fs_is_fresh(
+            filing_signal, _pd if isinstance(_pd, date) else date.today()
+        )
+    if _fs_fresh and filing_signal:
+        diagnostics["filing_signals"] = {
+            k: filing_signal.get(k)
+            for k in (
+                "as_of", "source_form", "source_url", "backlog_usd",
+                "backlog_evidence", "book_to_bill", "allowed_roe_pct",
+                "allowed_roe_evidence", "pv10_standardized_measure_usd",
+                "pv10_evidence", "noi_usd", "noi_evidence",
+                "cover_shares_outstanding", "cover_shares_evidence",
+            )
+            if filing_signal.get(k) is not None
+        }
+        _recipe = diagnostics.get("sector_recipe") or {}
+        _niv = list(_recipe.get("not_in_value") or [])
+        _notes = dict(_recipe.get("not_in_value_notes") or {})
+        if filing_signal.get("backlog_usd") and "backlog_not_in_value" in _niv:
+            _niv.remove("backlog_not_in_value")
+            _notes.pop("backlog_not_in_value", None)
+        if (
+            filing_signal.get("allowed_roe_pct") is not None
+            and "allowed_roe_not_in_value" in _niv
+        ):
+            _niv.remove("allowed_roe_not_in_value")
+            _notes.pop("allowed_roe_not_in_value", None)
+        _recipe["not_in_value"] = _niv
+        _recipe["not_in_value_notes"] = _notes
+        diagnostics["sector_recipe"] = _recipe
+        _pv10 = filing_signal.get("pv10_standardized_measure_usd")
+        _arch = str(company.get("archetype") or "")
+        if _pv10 and _arch in {"upstream", "integrated"}:
+            _shares = company.get("shares")
+            _eq = (
+                float(_pv10)
+                - float(company.get("total_debt") or 0.0)
+                + float(company.get("cash") or 0.0)
+            )
+            _val = _eq / float(_shares) if _shares and _eq > 0 else None
+            _price = company.get("price")
+            _detail: dict[str, Any] = {
+                "label": METHOD_LABELS["pv10_nav"],
+                "formula": (
+                    "(SEC standardized measure of discounted future net cash "
+                    "flows from proved reserves - total debt + cash) / shares; "
+                    "cross-check only, SEC trailing-12m-average price deck"
+                ),
+                "company_input": _pv10,
+                "input_label": "PV-10 standardized measure (latest 10-K)",
+                "registry_as_of": filing_signal.get("as_of"),
+                "evidence": filing_signal.get("pv10_evidence"),
+            }
+            if _val is not None and _price and not (
+                float(_price) / 10.0 <= _val <= float(_price) * 10.0
+            ):
+                _detail["reason"] = "outside 10x plausibility band vs price"
+                _val = None
+            if _val is not None and _val > 0:
+                methods["pv10_nav"] = _val
+                diagnostics["method_details"]["pv10_nav"] = {
+                    **_detail, "accepted": True, "value": _val,
+                }
+            else:
+                diagnostics["method_details"]["pv10_nav"] = {
+                    **_detail, "accepted": False,
+                    "reason": _detail.get("reason") or "missing or non-positive input",
+                }
+
     values = [value for value in methods.values() if value is not None and value > 0]
     fair_low = min(values) if values else None
     fair_high = max(values) if values else None
@@ -1931,6 +2035,19 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
         mc_cfg = biotech_mc.load_mc_config()
     except Exception:
         mc_cfg = None
+    try:
+        from .extract.filing_signals import entry_for_ticker, load_registry
+
+        filing_signals_cfg = load_registry()
+    except Exception:
+        filing_signals_cfg = None
+        entry_for_ticker = lambda _cfg, _t: None  # noqa: E731
+    try:
+        from . import deck as _deck_mod
+
+        price_deck_cfg = _deck_mod.load_registry()
+    except Exception:
+        price_deck_cfg = None
     _nyears_cfg = (config.get("valuation", {}) or {}).get(
         "normalized_years_by_archetype"
     ) or {}
@@ -1967,6 +2084,34 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             if r.get("ticker")
         }
         history = annual_history(conn, company["cik"], as_of=as_of)
+        # Cover-page share substitution (filing_signals registry): filers
+        # with no usable XBRL share facts (Visa, Constellation) state the
+        # count on the 10-K cover. Fresh registry entry + >2x disagreement
+        # with the snapshot count -> use the harvested count, recorded in
+        # diagnostics inputs; otherwise XBRL stands untouched.
+        _fs_entry = entry_for_ticker(
+            filing_signals_cfg, str(company.get("ticker") or "")
+        )
+        if _fs_entry:
+            from .extract.filing_signals import is_fresh as _fs_is_fresh2
+
+            _cover = _fs_entry.get("cover_shares_outstanding")
+            _snap_shares = company.get("shares")
+            if (
+                _cover
+                and _fs_is_fresh2(_fs_entry, as_of)
+                and (
+                    not _snap_shares
+                    or float(_cover) > 2 * float(_snap_shares)
+                    or float(_cover) < 0.5 * float(_snap_shares)
+                )
+            ):
+                company = {
+                    **company,
+                    "shares": float(_cover),
+                    "shares_source": "filing_cover_harvest",
+                    "shares_as_of": _fs_entry.get("as_of"),
+                }
         exposure = exposures.get(company["company_id"])
         price = company.get("price")
         result = compute_valuation(
@@ -1979,6 +2124,10 @@ def build(conn, *, as_of: date | None = None) -> dict[str, Any]:
             peer_norm_ni=peer_norm_ni,
             exposure=exposure,
             pipeline_programs=pipeline_by_company.get(company["company_id"], []),
+            filing_signal=entry_for_ticker(
+                filing_signals_cfg, str(company.get("ticker") or "")
+            ),
+            price_deck_cfg=price_deck_cfg,
             peak_registry=peak_registry,
             rnpv_cfg=rnpv_cfg,
             promise_cfg=promise_cfg,

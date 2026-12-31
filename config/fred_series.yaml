@@ -13,3 +13,4 @@ series:
   VIXCLS:     {name: VIX, frequency: daily}
   DTWEXBGS:   {name: broad dollar index, frequency: daily}
   DEXUSEU:    {name: euro/US dollar exchange rate (USD per EUR, IFRS fact conversion), frequency: daily}
+  DCOILWTICO: {name: WTI crude oil price (USD/barrel; D2 NAV deck regime weights), frequency: daily}

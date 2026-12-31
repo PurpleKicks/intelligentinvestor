@@ -4,6 +4,14 @@
 version: 1
 as_of: 2026-12-07
 
+# Successor/predecessor CIK pairs (2026-12-30 data fix): XOM's ticker now sits
+# on ExxonMobil Holdings Corp (0002115436, ~98 XBRL tags, no 10-K history in
+# the filing index) while the full economic history lives under the
+# predecessor Exxon Mobil Corp (0000034088, ~438 tags). SEC ingest inherits
+# predecessor facts + filings under the successor CIK (conflict-deduped).
+cik_predecessors:
+  "0002115436": "0000034088"
+
 metrics:
   revenue:
     kind: duration
@@ -117,6 +125,7 @@ metrics:
     unit: shares
     tags:
       - {taxonomy: us-gaap, tag: WeightedAverageNumberOfDilutedSharesOutstanding}
+      - {taxonomy: us-gaap, tag: WeightedAverageNumberOfDilutedSharesOutstandingIncludingParticipatingSecurities}
       - {taxonomy: us-gaap, tag: WeightedAverageNumberOfSharesOutstandingBasic}
   depreciation_amortization:
     kind: duration
@@ -304,8 +313,8 @@ valuation:
     household_products: [pe, pe_normalized, ev_sales, fcf_yield, dcf, epv, residual_income]
     tobacco: [pe, pe_normalized, fcf_yield, dcf, epv]
     distributor_staples: [pe_normalized, pe, fcf_yield, epv]
-    upstream: [pe_normalized, midcycle_ebitda, pe, dcf, fcf_yield]
-    integrated: [pe_normalized, midcycle_ebitda, pe, dcf, epv, fcf_yield]
+    upstream: [pe_normalized, pv10_nav, midcycle_ebitda, pe, dcf, fcf_yield]
+    integrated: [pe_normalized, pv10_nav, midcycle_ebitda, pe, dcf, epv, fcf_yield]
     midstream: [pe_normalized, midcycle_ebitda, fcf_yield, dcf, pe]
     oilfield_services: [pe_normalized, midcycle_ebitda, ev_sales, pe, dcf]
     energy_other: [pe_normalized, midcycle_ebitda, pe, ev_sales, dcf, fcf_yield]
@@ -347,9 +356,27 @@ valuation:
   # archetype label.
   peer_groups:
     ALB: specialty_chemicals
-    APD: industrial_gases
-    LIN: industrial_gases
+    APD: specialty_gases
+    LIN: specialty_gases
+    ECL: specialty_gases
     BWXT: nuclear_components
+    # D1 path (2026-12-30): curated economic groups inside the existing
+    # 20/sector universe (no expansion, no extra fragmentation). Each group
+    # replaces the 1-2 name reciprocal archetype median with economically
+    # comparable names; archetype recipes still govern the anchor method.
+    GOOGL: mega_platforms
+    META: mega_platforms
+    AMZN: mega_platforms
+    XOM: integrated_majors
+    CVX: integrated_majors
+    COP: integrated_majors
+    MPC: refiners
+    PSX: refiners
+    VLO: refiners
+    PBF: refiners
+    V: transaction_tolls
+    MA: transaction_tolls
+    CME: transaction_tolls
   # Guard against a broken peer median producing an absurd per-share value.
   # Rejected methods are recorded, never silently used.
   max_multiple_of_price: 10.0

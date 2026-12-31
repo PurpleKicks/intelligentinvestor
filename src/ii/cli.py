@@ -1155,6 +1155,43 @@ def cmd_signals_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signals_deck(args: argparse.Namespace) -> int:
+    from . import deck as deck_mod
+
+    conn = db.connect()
+    try:
+        result = deck_mod.write_registry(conn)
+    finally:
+        conn.close()
+    print(result.get("current"), result.get("weights", {}).get("stationary"))
+    return 0
+
+
+def cmd_signals_harvest(args: argparse.Namespace) -> int:
+    from .extract.filing_signals import DEFAULT_WATCHLIST, harvest_tickers
+    from .http import HttpClient
+
+    tickers = [t.upper() for t in (args.tickers or [])] or DEFAULT_WATCHLIST
+    conn = db.connect()
+    try:
+        with HttpClient() as client:
+            result = harvest_tickers(conn, client, tickers)
+    finally:
+        conn.close()
+    for ticker, entry in sorted(result["harvested"].items()):
+        if "error" in entry:
+            print(f"{ticker}: ERROR {entry['error']}")
+        else:
+            print(
+                f"{ticker}: backlog={entry.get('backlog_usd')} "
+                f"btb={entry.get('book_to_bill')} roe={entry.get('allowed_roe_pct')} "
+                f"pv10={entry.get('pv10_standardized_measure_usd')} "
+                f"noi={entry.get('noi_usd')} as_of={entry.get('as_of')}"
+            )
+    print(f"\nregistry companies: {result['companies_total']}")
+    return 0
+
+
 def cmd_signals_refresh(args: argparse.Namespace) -> int:
     from . import signals
 
@@ -1771,6 +1808,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="sector_key to study (default health_care); 'all' = per-sector studies",
     )
     signals_val.set_defaults(func=cmd_signals_validate)
+    signals_deck = signals_sub.add_parser(
+        "deck", help="recompute probability-weighted oil price deck -> price_deck.yaml"
+    )
+    signals_deck.set_defaults(func=cmd_signals_deck)
+    signals_harvest = signals_sub.add_parser(
+        "harvest", help="deterministic 10-K text harvest: backlog/allowed-ROE/PV-10/NOI -> filing_signals.yaml"
+    )
+    signals_harvest.add_argument(
+        "tickers", nargs="*", help="subset of tickers (default: built-in watchlist)"
+    )
+    signals_harvest.set_defaults(func=cmd_signals_harvest)
     signals_refresh = signals_sub.add_parser(
         "refresh", help="derive signals from CT.gov/openFDA/SEC evidence -> signal_overlay.yaml"
     )

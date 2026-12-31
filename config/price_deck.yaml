@@ -1,0 +1,63 @@
+as_of: '2026-12-31'
+current:
+  annual_avg_price: 86.91
+  regime: mid_high
+  year: 2026
+first_year: 2002
+last_year: 2026
+n_observations: 9575
+note: 'D2 probability-weighted deck: quartile regimes of annual-average WTI over the
+  trailing 25 years; weights = stationary distribution of observed year-to-year transitions.
+  Oil only; in-sample tiers move as history grows. Applies to scenario NAVs once reserve
+  volumes are ingested.'
+series: DCOILWTICO
+tiers:
+- lower: null
+  n_years: 6
+  regime: trough
+  share: 0.24
+  upper: 50.8
+- lower: 50.8
+  n_years: 6
+  regime: low_mid
+  share: 0.24
+  upper: 66.05
+- lower: 66.05
+  n_years: 6
+  regime: mid_high
+  share: 0.24
+  upper: 86.91
+- lower: 86.91
+  n_years: 7
+  regime: peak
+  share: 0.28
+  upper: null
+version: 1
+weights:
+  n_transitions: 24
+  stationary:
+    low_mid: 0.2804
+    mid_high: 0.2504
+    peak: 0.3004
+    trough: 0.1803
+  transition:
+    low_mid:
+      low_mid: 0.4286
+      mid_high: 0.4286
+      peak: 0.0
+      trough: 0.1429
+    mid_high:
+      low_mid: 0.2
+      mid_high: 0.2
+      peak: 0.6
+      trough: 0.0
+    peak:
+      low_mid: 0.1667
+      mid_high: 0.1667
+      peak: 0.5
+      trough: 0.1667
+    trough:
+      low_mid: 0.3333
+      mid_high: 0.1667
+      peak: 0.0
+      trough: 0.5
