@@ -100,3 +100,10 @@ risk-on window. Levels trustworthy, ranking weak.
 | electric_utility (7) | **Decision-grade** | pe med 1.09; same caveats |
 | gas_utility (1) | Screen-only | ATO only after CQP → midstream |
 | water_utility (0) | Not-yet | No members in book |
+
+**D-pass update (2026-12-31).** Allowed ROE harvested from 10-K text for 7 utilities
+(AEE 10.04%, AEP 9.76%, DUK 9.8%, ETR 9.28%, ATO 9.25%, EXC 9.01%, SRE 7.04% — median of
+jurisdictional values stated in filings, evidence sentences stored); the
+`allowed_roe_not_in_value` flag clears for those names while fresh, and remains for the
+rest (D/ED/SO/NEE/CEG/VST/WEC/XEL/PEG/PCG phrasing varies). Diversified/electric stay
+decision-grade, now with filed ROE context on part of the sleeve.
