@@ -107,3 +107,8 @@ extremes discriminate, middle does not. Mixed horizons/beta caveats apply.
 | restaurant (0) / apparel (1) | Not-yet / Screen-only | TJX 1.22 sane; no restaurant members in book |
 | auto_oem (1) | Not-yet | Single-member archetype (TSLA) |
 | homebuilder (0) | Not-yet | Recipe shipped, no members |
+
+**D-pass update (2026-12-31).** AMZN repaired: its stored share count stopped at the 2022
+split (509M); forced SEC re-ingest gives 10.8B shares and the anchor moved median-fallback
+8.12x -> `pe_normalized` 1.53x price. Retailer stays screen-only (AMZN sane now; COST/CVNA
+tails unchanged, membership unchanged per D1 no-expansion).
