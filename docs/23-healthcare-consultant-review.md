@@ -233,3 +233,20 @@ cycles ~4-5y); PIT bucket-0 for IT improved +203% -> +113% (inversion mitigated,
 eliminated; grade stays screen-only). **D8** graph pick: `platform:llm_models` template
 (docs/12 §3 sketch, reuses ai_accelerators subtree nodes; seeded+computed). **D9** sequence
 agreed: data fixes first, then NAV, then backlog, then rest.
+
+## D-build pass (2026-12-31): data fixes, peer groups, filing harvester, deck
+
+Per D1-D9: no universe expansion (curated `peer_groups` inside the current universe
+instead); share-count sanity (D5) plus book-wide stale-share audit (AMZN/AAPL/V repaired
+by forced re-ingest; MAX_PLAUSIBLE_SHARES raised 10B -> 100B after GOOGL's 12.3B diluted
+shares were being dropped); predecessor-CIK inheritance in SEC ingest (XOM repaired:
+successor facts +$149.1B PV-10 harvested); deterministic filing-text harvester
+(`ii signals harvest`, 96-company registry: backlog x12, allowed ROE x7, PV-10 x9 after
+market-cap plausibility filtering, NOI x1 after scale/plausibility filters, cover shares
+x33 with >2x-disagreement substitution for V/STZ); D2 deck registry (`ii signals deck`:
+trailing-25y WTI quartile tiers, stationary weights 18/28/25/30%). Live results: valued
+275 -> 278 names; GOOGL 6.77x -> 1.54x, AMZN 8.12x -> 1.53x, V 3.45x -> 0.94x, XOM now
+valued at 1.05x. Still open, honestly: reserve-volume NAV (deck weights have no volumes
+to weight yet), mining SK 1300 NAV, cap-rate REIT NAV, most NOI/ROE/backlog coverage
+beyond the harvested names (flags remain until harvested fresh), BN/BRK-B dead-end share
+data, graph company-edge attach. Per-sector details in docs 12-21 addenda.
