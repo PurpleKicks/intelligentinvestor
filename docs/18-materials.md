@@ -107,3 +107,12 @@ horizons, beta, tiny peer sets.
 | construction_materials (2) | Screen-only | AMRZ 0.82 / CRH 1.21 sane |
 | materials_other (8) | Screen-only | Med 1.14; ALB fallback |
 | packaging (2) | Screen-only | PKG 1.10 / SW 0.91 sane, n=2 |
+
+**D-pass update (2026-12-31).** Specialty-gases peer group (APD/LIN/ECL) replaces the
+1-name reciprocals: LIN 0.31 -> 1.17, ECL 0.86. APD stays 0.31 for an identified reason,
+not a bug: impairment years collapsed its net income (3.83B -> -0.39B -> 0.53B), so the
+median-3y anchor faithfully reports trough earnings against a recovery-priced stock.
+Chemicals stays not-yet/screen-only borderline -> screen-only for LIN/ECL, APD explained.
+Mining NAV remains unbuilt (no SK 1300 reserve ingest; PV-10 harvest does not apply to
+miners). PIT materials rerun (n=53): still inverted at the cheap end (bucket 0 +73% vs
+bucket 4 +45%).
