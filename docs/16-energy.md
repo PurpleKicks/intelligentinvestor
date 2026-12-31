@@ -122,3 +122,16 @@ the healthcare pass, and uncalibrated narrative weights would manufacture false 
 Benefit vs equal-weighted range: a probability-weighted expected NAV plus an honest
 "probability the deck is in the trough regime" output. Prerequisite is the reserve/PV-10
 ingest itself; deck weights without reserves would be decoration.
+
+**D-pass update (2026-12-31).** XOM repaired via predecessor-CIK inheritance (successor
+0002115436 inherits 0000034088 facts/filings in SEC ingest, `cik_predecessors` config):
+XOM valued 1.05x on `pe_normalized`. Peer groups split integrated majors (XOM/CVX/COP:
+1.05/0.79/1.23) from refiners (MPC/PSX/VLO/PBF). PV-10 cross-check live from harvested
+SEC standardized measures (XOM $149.1B FY25 table, CVX $111.8B, EOG/FANG/OXY/AR/EQT/EXE/SM
+smaller; PR/RRC mis-parses rejected by a market-cap plausibility filter at harvest).
+D2 deck registry built (`ii signals deck`, config/price_deck.yaml): trailing-25y WTI
+quartile tiers (trough <$50.8 / low-mid $50.8-66.1 / mid-high $66.1-86.9 / peak >$86.9),
+stationary weights 18/28/25/30%, current regime mid_high (2026 avg $86.9). Grades stay
+screen-only: PV-10 is a filed cross-check at the SEC deck, not yet a probability-weighted
+reserve NAV (reserve volumes not ingested). PIT energy rerun (n=72): bucket 0 +24.9%,
+bucket 4 +79.2% (hit 100%).
